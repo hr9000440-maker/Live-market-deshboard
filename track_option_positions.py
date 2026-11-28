@@ -43,7 +43,9 @@ def contract_expiry_passed(contract, now=None):
     except ValueError:
         return False
     current = now or datetime.now(timezone.utc)
-    return expiry_date < current.date()
+    # Deribit standard option expiry is 08:00 UTC on the contract date.
+    expiry_at = datetime.combine(expiry_date, datetime.min.time(), tzinfo=timezone.utc).replace(hour=8)
+    return current >= expiry_at
 
 
 def main():
