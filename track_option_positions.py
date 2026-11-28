@@ -33,6 +33,19 @@ def telegram(msg):
             if e.code!=401: break
     raise RuntimeError("Telegram send failed: "+"; ".join(errors))
 
+def contract_expiry_passed(contract, now=None):
+    """Return True only when a recognizable Deribit-style expiry date is in the past."""
+    parts = str(contract or "").split("-")
+    if len(parts) < 2:
+        return False
+    try:
+        expiry_date = datetime.strptime(parts[1].upper(), "%d%b%y").date()
+    except ValueError:
+        return False
+    current = now or datetime.now(timezone.utc)
+    return expiry_date < current.date()
+
+
 def main():
     try:
         with open(PATH,encoding="utf-8") as f: positions=json.load(f)
@@ -43,6 +56,21 @@ def main():
         raise SystemExit(1)
     changed=False
     cache={}
+    # Share the latest warning timestamp across duplicate ledger entries for one contract.
+    warning_time_by_contract={}
+    for item in positions:
+        if item.get("status") != "ACTIVE":
+            continue
+        warning_key=str(item.get("coin",""))+"|"+str(item.get("contract",""))
+        warning_value=item.get("last_data_warning_at")
+        try:
+            warning_dt=datetime.fromisoformat(str(warning_value).replace("Z","+00:00")) if warning_value else None
+        except ValueError:
+            warning_dt=None
+        if warning_dt is not None:
+            previous=warning_time_by_contract.get(warning_key)
+            if previous is None or warning_dt > previous:
+                warning_time_by_contract[warning_key]=warning_dt
     for p in positions:
         # Retry an undelivered Telegram result/risk alert, including for positions already closed.
         pending=p.get("pending_telegram")
@@ -56,6 +84,15 @@ def main():
                 continue
         if p.get("status")!="ACTIVE": continue
         coin=p["coin"]
+        # Deribit removes expired contracts from its live instruments/summary APIs.
+        # Stop tracking them as EXPIRED instead of repeatedly reporting a missing quote.
+        if contract_expiry_passed(p.get("contract")):
+            p["status"]="EXPIRED"
+            p["expired_at"]=datetime.now(timezone.utc).isoformat()
+            p["monitor_note"]="Expiry date passed; live premium/SL tracking is no longer available."
+            changed=True
+            print(coin+" "+str(p.get("contract"))+": EXPIRED; live quote monitoring stopped")
+            continue
         try:
             if coin not in cache: cache[coin]=get_json(API.format(coin=coin))
             payload=cache[coin]
@@ -155,11 +192,14 @@ def main():
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
             # A failed quote check is itself important: never imply that SL monitoring is healthy.
             now=datetime.now(timezone.utc)
-            last_warning=p.get("last_data_warning_at")
-            try:
-                last_dt=datetime.fromisoformat(str(last_warning).replace("Z","+00:00")) if last_warning else None
-            except ValueError:
-                last_dt=None
+            warning_key=coin+"|"+str(p.get("contract",""))
+            last_dt=warning_time_by_contract.get(warning_key)
+            if last_dt is None:
+                last_warning=p.get("last_data_warning_at")
+                try:
+                    last_dt=datetime.fromisoformat(str(last_warning).replace("Z","+00:00")) if last_warning else None
+                except ValueError:
+                    last_dt=None
             if last_dt is None or (now-last_dt).total_seconds()>=3600:
                 warning=("🚨 OPTION MONITOR DATA DELAY\n"+coin+" "+str(p.get("contract"))+
                          "\nLive premium quote unavailable; automatic SL tracking is temporarily unverified."+
@@ -172,6 +212,7 @@ def main():
                     p["pending_telegram"]=warning
                     print("WARN Telegram data-delay alert queued for retry: "+str(notify_error))
                 p["last_data_warning_at"]=now.isoformat()
+                warning_time_by_contract[warning_key]=now
                 changed=True
     if changed:
         os.makedirs("state",exist_ok=True)
