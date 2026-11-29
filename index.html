@@ -294,6 +294,21 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <div class="result"><small>BNBUSDT • 15m FUTURES</small><strong id="sig-BNB">लोड हो रहा है…</strong><p class="note" id="siginfo-BNB">कैंडल डेटा जाँचा जा रहा है</p></div>
 <div class="result"><small>ZECUSDT • 15m FUTURES</small><strong id="sig-ZEC">लोड हो रहा है…</strong><p class="note" id="siginfo-ZEC">कैंडल डेटा जाँचा जा रहा है</p></div>
 </div>
+<section class="panel" id="market-data-health">
+<h2>🩺 LIVE MARKET DATA HEALTH</h2>
+<p class="note">यह जाँच केवल डेटा feed/API की उपलब्धता दिखाती है। API OK होने का अर्थ BUY/SELL signal की पुष्टि नहीं है।</p>
+<button type="button" onclick="loadMarketDiagnostics()">चारों कॉइन का डेटा जाँचें</button>
+<p class="note" id="marketDiagnosticsUpdated">जाँच अभी नहीं हुई है।</p>
+<div class="option-table-wrap"><table class="option-table" style="min-width:650px"><thead><tr><th>Coin</th><th>Spot</th><th>Futures</th><th>Options</th><th>Contracts</th><th>Errors</th></tr></thead><tbody id="marketDiagnosticsRows"><tr><td colspan="6">जाँच के लिए ऊपर बटन दबाएँ।</td></tr></tbody></table></div>
+<p class="note" id="marketStreamStatus">CoinSwitch Futures live stream: जाँच बाकी।</p>
+</section>
+<section class="panel" id="saved-option-positions">
+<h2>📌 SAVED ACTIVE SIGNAL RECORDS</h2>
+<p class="note">ये backend ledger में सेव रिकॉर्ड हैं, अपने-आप नए/live trade signals नहीं। 3 मिनट से पुरानी जाँच को STALE दिखाया जाएगा। कोई order place नहीं होगा।</p>
+<div class="grid"><div class="result"><small>Saved ACTIVE Records</small><strong id="savedActiveCount">—</strong></div><div class="result"><small>Last Server Refresh</small><strong id="savedActiveUpdated">—</strong></div></div>
+<div class="option-table-wrap"><table class="option-table" style="min-width:1000px"><thead><tr><th>Coin</th><th>Contract</th><th>Signal</th><th>Entry</th><th>SL (25%)</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Last Checked</th><th>Status</th></tr></thead><tbody id="savedActiveRows"><tr><td colspan="10">रिकॉर्ड लोड हो रहे हैं…</td></tr></tbody></table></div>
+<p class="note" id="savedActiveNote">रिकॉर्ड की ताज़गी की जाँच हो रही है।</p>
+</section>
 <section class="panel" id="dashboard-signal-history">
 <h2>📋 DASHBOARD SIGNAL HISTORY</h2>
 <p class="note">Dashboard पर बने मजबूत BUY/SELL signals यहाँ रिकॉर्ड होंगे। Records इसी browser के Local Storage में सुरक्षित होंगे।</p>
@@ -1455,7 +1470,49 @@ function calculate(){
  document.getElementById('rr').textContent=valid&&riskPer>0&&rewardPer>0?(rewardPer/riskPer).toFixed(2)+' : 1':'—';
  document.getElementById('warning').textContent=!valid?'Entry, SL, Target और Quantity भरें।':(riskPer<=0||rewardPer<=0?'जाँचें: खरीद में SL एंट्री से नीचे और टारगेट ऊपर होना चाहिए। बिक्री में SL एंट्री से ऊपर और टारगेट नीचे होना चाहिए।':'यह अनुमानित गणना है। ब्रोकरेज, टैक्स, स्लिपेज, लॉट साइज़ और फंडिंग शामिल नहीं हैं।');
 }
-document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAllCryptoSignals();});window.addEventListener('online',()=>loadAllCryptoSignals());});
+async function loadSavedOptionPositions(){
+ const body=document.getElementById('savedActiveRows'),note=document.getElementById('savedActiveNote');
+ if(!body||!note)return;
+ try{
+  const response=await fetchWithTimeout('https://live-market-deshboard.onrender.com/api/option-positions?ts='+Date.now(),10000,{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok||!Array.isArray(data.records))throw new Error(data.error||'HTTP '+response.status);
+  const fmtValue=v=>v===null||v===undefined||v===''?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:4});
+  const esc=v=>String(v??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  document.getElementById('savedActiveCount').textContent=data.count;
+  document.getElementById('savedActiveUpdated').textContent=new Date(data.updated_at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'});
+  body.innerHTML=data.records.length?data.records.map(r=>{
+   const stale=r.freshness!=='RECENT';
+   const checked=r.last_checked?new Date(r.last_checked).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
+   return '<tr><td>'+esc(r.coin)+'</td><td>'+esc(r.contract)+'</td><td>'+esc(r.signal)+'</td><td>'+fmtValue(r.entry)+'</td><td>'+fmtValue(r.sl)+'</td><td>'+fmtValue(r.tp1)+'</td><td>'+fmtValue(r.tp2)+'</td><td>'+fmtValue(r.tp3)+'</td><td>'+esc(checked)+'</td><td class="'+(stale?'history-stop':'history-open')+'">'+(stale?'STALE • LIVE नहीं':'RECENT CHECK')+'</td></tr>';
+  }).join(''):'<tr><td colspan="10">कोई saved ACTIVE record नहीं है।</td></tr>';
+  note.textContent=data.note||'Ledger refresh पूरा हुआ।';
+ }catch(e){
+  body.innerHTML='<tr><td colspan="10">डेटा उपलब्ध नहीं: '+String(e.message||e)+'</td></tr>';
+  note.textContent='Backend ledger पढ़ने में समस्या आई।';
+ }
+}
+async function loadMarketDiagnostics(){
+ const rows=document.getElementById('marketDiagnosticsRows'),updated=document.getElementById('marketDiagnosticsUpdated'),stream=document.getElementById('marketStreamStatus');
+ if(!rows)return;
+ rows.innerHTML='<tr><td colspan="6">चारों कॉइन के API जाँचे जा रहे हैं…</td></tr>';
+ updated.textContent='जाँच जारी है…';
+ try{
+  const response=await fetchWithTimeout('https://live-market-deshboard.onrender.com/api/diagnostics?ts='+Date.now(),45000,{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok||!Array.isArray(data.coin_checks))throw new Error(data.error||'HTTP '+response.status);
+  const label=v=>v==='OK'?'OK':v||'UNKNOWN';
+  rows.innerHTML=data.coin_checks.map(c=>'<tr><td>'+c.coin+'</td><td>'+label(c.spot)+'</td><td>'+label(c.futures)+'</td><td>'+label(c.options)+'</td><td>'+Number(c.option_count||0)+'</td><td>'+((c.errors||[]).join(' | ')||'—')+'</td></tr>').join('');
+  updated.textContent='जाँच समय: '+new Date(data.checked_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+  const s=data.coinswitch_stream||{},coins=s.coins||{};
+  stream.textContent='CoinSwitch stream: '+(s.connection||'UNKNOWN')+' • '+Object.entries(coins).map(([coin,v])=>coin+': '+(v.fresh?'FRESH':(v.candles?'STALE':'NO CANDLES'))).join(' • ')+(s.last_error?' • Error: '+s.last_error:'');
+ }catch(e){
+  rows.innerHTML='<tr><td colspan="6">जाँच विफल: '+String(e.message||e)+'</td></tr>';
+  updated.textContent='डेटा health जाँच पूरी नहीं हुई।';
+  stream.textContent='Stream स्थिति उपलब्ध नहीं।';
+ }
+}
+document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAllCryptoSignals();});window.addEventListener('online',()=>loadAllCryptoSignals());});
 </script>
 <script src="/diagnostics.js" defer></script>\n</body>
 </html>
