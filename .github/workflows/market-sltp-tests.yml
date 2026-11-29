@@ -1,0 +1,20 @@
+name: Market SLTP tests
+
+on:
+  push:
+    branches:
+      - work/market-based-sltp-clean-20261129
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  market-sltp-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run market SLTP tests
+        run: python -m unittest discover -s tests -p "test_market_sltp.py" -v
