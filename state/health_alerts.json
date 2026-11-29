@@ -1,4 +1,10 @@
 {
-  "active_issues": [],
-  "alerted_issues": []
+  "active_issues": [
+    "CoinSwitch futures klines feed",
+    "Option market SL/TP validation failed"
+  ],
+  "alerted_issues": [
+    "CoinSwitch futures klines feed",
+    "Option market SL/TP validation failed"
+  ]
 }
