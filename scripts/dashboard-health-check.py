@@ -316,6 +316,7 @@ def main():
     check_option_level_math()
     check_options()
     for filename, label in (
+        ("app.py", "Market data/API gateway"),
         ("options_strong_signals.py", "Option scanner"),
         ("track_option_positions.py", "Option premium monitor"),
     ):
