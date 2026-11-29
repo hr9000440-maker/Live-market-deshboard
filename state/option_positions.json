@@ -717,8 +717,8 @@
     "stage": 0,
     "status": "ACTIVE",
     "created_at": "2026-11-28T09:51:38.725052+00:00",
-    "last_premium": 2636.593405,
-    "last_checked": "2026-11-29T04:13:42.066196+00:00"
+    "last_premium": 2637.896365,
+    "last_checked": "2026-11-29T04:23:32.519868+00:00"
   },
   {
     "key": "ETH|ETH-29NOV26-1720-P|STRONG BUY PUT|1795858200000",
@@ -752,8 +752,8 @@
     "stage": 0,
     "status": "ACTIVE",
     "created_at": "2026-11-28T09:51:40.562383+00:00",
-    "last_premium": 74.70645,
-    "last_checked": "2026-11-29T04:13:47.270008+00:00"
+    "last_premium": 73.92644999999999,
+    "last_checked": "2026-11-29T04:23:34.208652+00:00"
   },
   {
     "key": "BTC|BTC-29NOV26-59000-P|STRONG BUY PUT|1795861800000",
@@ -965,7 +965,7 @@
     "stage": 0,
     "status": "ACTIVE",
     "created_at": "2026-11-28T13:50:17.681989+00:00",
-    "last_premium": 0.0135,
-    "last_checked": "2026-11-29T04:13:49.728652+00:00"
+    "last_premium": 0.01348,
+    "last_checked": "2026-11-29T04:23:36.286985+00:00"
   }
 ]
