@@ -47,8 +47,8 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <div class="grid" style="margin-top:12px"><div class="result"><small>Underlying Price</small><strong id="optUnderlying">—</strong></div><div class="result"><small>Listed Contracts</small><strong id="optCount">—</strong></div><div class="result"><small>Data Updated</small><strong id="optUpdated">—</strong></div></div>
 <div class="result" style="margin-top:10px"><small>OPTION CHAIN POSITION MAP — Call/Put OI, top strikes और visible bid/ask liquidity</small><strong id="optChainSummary" style="font-size:13px;line-height:1.6;white-space:normal">Option chain analysis लोड हो रहा है…</strong></div>
 <p id="optStatus" class="note" aria-live="polite">Options data लोड हो रहा है…</p>
-<div class="option-table-wrap"><table class="option-table"><thead><tr><th>Contract</th><th>Strike</th><th>Type</th><th>ITM / OTM</th><th>Bid (USD)</th><th>Ask (USD)</th><th>Mark (USD)</th><th>Spread (%)</th><th>Entry (USD)</th><th>SL (25%)</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Bid Size</th><th>Ask Size</th><th>Delta</th><th>Gamma</th><th>Vega</th><th>Theta</th><th>IV (API)</th><th>OI</th><th>24h Vol</th><th>Trade Signal</th></tr></thead><tbody id="optRows"><tr><td colspan="23">डेटा लोड हो रहा है…</td></tr></tbody></table></div>
-<p class="note">Option chain में provider से उपलब्ध Delta/Gamma/Vega/Theta/IV, OI, volume और top-of-book Bid/Ask size दिखते हैं। यह full-depth order book नहीं है। OI में हर contract पर buyer और seller दोनों होते हैं; OI से अकेले buyer/seller की पहचान नहीं होती। Call/Put OI concentration केवल संभावित support/resistance क्षेत्र का संकेत है। जहाँ provider Greeks या size नहीं देता वहाँ — दिखेगा, अनुमान नहीं। Signal के लिए live bid/ask, spread और liquidity जाँचे जाते हैं। Option premium SL = Entry से 25% नीचे; TP1/TP2/TP3 = Entry से 25%/50%/75% ऊपर। कोई automatic order place नहीं होता।</p>
+<div class="option-table-wrap"><table class="option-table"><thead><tr><th>Contract</th><th>Strike</th><th>Type</th><th>ITM / OTM</th><th>Bid (USD)</th><th>Ask (USD)</th><th>Mark (USD)</th><th>Spread (%)</th><th>Entry (USD)</th><th>SL (Delta-ATR)</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Bid Size</th><th>Ask Size</th><th>Delta</th><th>Gamma</th><th>Vega</th><th>Theta</th><th>IV (API)</th><th>OI</th><th>24h Vol</th><th>Trade Signal</th></tr></thead><tbody id="optRows"><tr><td colspan="23">डेटा लोड हो रहा है…</td></tr></tbody></table></div>
+<p class="note">Option chain में provider से उपलब्ध Delta/Gamma/Vega/Theta/IV, OI, volume और top-of-book Bid/Ask size दिखते हैं। यह full-depth order book नहीं है। OI में हर contract पर buyer और seller दोनों होते हैं; OI से अकेले buyer/seller की पहचान नहीं होती। Call/Put OI concentration केवल संभावित support/resistance क्षेत्र का संकेत है। जहाँ provider Greeks या size नहीं देता वहाँ — दिखेगा, अनुमान नहीं। Signal के लिए live bid/ask, spread और liquidity जाँचे जाते हैं। Option premium SL/TP live option Delta और underlying 5m ATR से निकलते हैं; Greeks/ATR न मिलें तो स्तर उपलब्ध नहीं दिखेंगे। कोई automatic order place नहीं होता।</p>
 </section>
 
 
@@ -306,7 +306,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 
 <section class="panel" id="crypto-signals">
 <h2>🚦 CRYPTO 15 MIN SIGNALS — BTC / ETH OPTIONS + BNB / ZEC FUTURES</h2>
-<p class="note">LIVE MARKET TRADE SIGNAL MODE — BTC/ETH/BNB/ZEC के public market data पर signals refresh होंगे। Signal के लिए एक पूरी बंद 15m candle में EMA9/EMA21 की दिशा, EMA21 slope, RSI और candle close की position जाँची जाती है। Volume और candle-body quality जानकारी हैं, signal रोकने वाली अनिवार्य शर्तें नहीं। अधूरी 15m candle से signal नहीं बनेगा। Bullish नियम: Close > EMA9 > EMA21, EMA21 ऊपर/स्थिर, RSI 42–78 और candle close range के ऊपरी 45% में। Bearish नियम: Close < EMA9 < EMA21, EMA21 नीचे/स्थिर, RSI 22–58 और candle close range के निचले 45% में। BTC/ETH के लिए BUY CALL / BUY PUT option direction; BNB/ZEC के लिए BUY/LONG या SELL/SHORT। अब 1m शुरुआती trigger + 5m entry confirmation + 15m trend alignment लागू है। Underlying Entry/SL/TP ATR-based हैं; option premium पर ASK entry के आधार पर 25% SL और 25%/50%/75% TP levels सुरक्षित हैं। यह signal-only dashboard है; अपने-आप order place नहीं होगा।</p>
+<p class="note">LIVE MARKET TRADE SIGNAL MODE — BTC/ETH/BNB/ZEC के public market data पर signals refresh होंगे। Signal के लिए एक पूरी बंद 15m candle में EMA9/EMA21 की दिशा, EMA21 slope, RSI और candle close की position जाँची जाती है। Volume और candle-body quality जानकारी हैं, signal रोकने वाली अनिवार्य शर्तें नहीं। अधूरी 15m candle से signal नहीं बनेगा। Bullish नियम: Close > EMA9 > EMA21, EMA21 ऊपर/स्थिर, RSI 42–78 और candle close range के ऊपरी 45% में। Bearish नियम: Close < EMA9 < EMA21, EMA21 नीचे/स्थिर, RSI 22–58 और candle close range के निचले 45% में। BTC/ETH के लिए BUY CALL / BUY PUT option direction; BNB/ZEC के लिए BUY/LONG या SELL/SHORT। अब 1m शुरुआती trigger + 5m entry confirmation + 15m trend alignment लागू है। Underlying Entry/SL/TP ATR-based हैं; option premium के SL/TP live Delta × 5m ATR से निकलेंगे। यह signal-only dashboard है; अपने-आप order place नहीं होगा।</p>
 <div class="grid">
 <div class="result"><small>BTCUSDT • 15m OPTION SIGNAL</small><strong id="sig-BTC">लोड हो रहा है…</strong><p class="note" id="siginfo-BTC">कैंडल डेटा जाँचा जा रहा है</p></div>
 <div class="result"><small>ETHUSDT • 15m OPTION SIGNAL</small><strong id="sig-ETH">लोड हो रहा है…</strong><p class="note" id="siginfo-ETH">कैंडल डेटा जाँचा जा रहा है</p></div>
@@ -323,9 +323,9 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 </section>
 <section class="panel" id="saved-option-positions">
 <h2>📌 PAPER OPTION TRACKING — ENTRY + RESULT</h2>
-<p class="note">यहाँ Entry Pending और Simulated Paper Active रिकॉर्ड दिखेंगे। Current premium, P/L, 25% SL और TP1/TP2/TP3 दिखेंगे। 3 मिनट से पुरानी जाँच UNVERIFIED होगी। कोई वास्तविक order place नहीं होगा।</p>
+<p class="note">यहाँ Entry Pending, Simulated Paper Active और risk-data unavailable रिकॉर्ड दिखेंगे। Current premium, P/L और market-derived SL/TP दिखेंगे। 3 मिनट से पुरानी जाँच UNVERIFIED होगी। कोई वास्तविक order place नहीं होगा।</p>
 <div class="grid"><div class="result"><small>Pending + Paper Active Records</small><strong id="savedActiveCount">—</strong></div><div class="result"><small>Last Server Refresh</small><strong id="savedActiveUpdated">—</strong></div></div>
-<div class="option-table-wrap"><table class="option-table" style="min-width:1000px"><thead><tr><th>Coin</th><th>Contract</th><th>Signal</th><th>Limit Entry</th><th>Simulated Entry</th><th>Current</th><th>P/L %</th><th>SL (25%)</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Last Checked</th><th>Status</th></tr></thead><tbody id="savedActiveRows"><tr><td colspan="13">रिकॉर्ड लोड हो रहे हैं…</td></tr></tbody></table></div>
+<div class="option-table-wrap"><table class="option-table" style="min-width:1000px"><thead><tr><th>Coin</th><th>Contract</th><th>Signal</th><th>Limit Entry</th><th>Simulated Entry</th><th>Current</th><th>P/L %</th><th>Market SL</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Last Checked</th><th>Status</th></tr></thead><tbody id="savedActiveRows"><tr><td colspan="13">रिकॉर्ड लोड हो रहे हैं…</td></tr></tbody></table></div>
 <p class="note" id="savedActiveNote">रिकॉर्ड की ताज़गी की जाँच हो रही है।</p>
 </section>
 <section class="panel" id="dashboard-signal-history">
@@ -339,7 +339,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <button type="button" onclick="enableSignalNotifications()">🔔 Trade Signal Notification चालू करें</button>
 <p class="note" id="notificationStatus">Notification: बंद</p>
 <section class="panel" id="telegram-alerts"><h2>✈️ TELEGRAM SIGNAL ALERTS — BTC / ETH / BNB / ZEC</h2><p class="note">Bot token और Chat ID केवल इसी device/browser के Local Storage में रहेंगे; GitHub source में नहीं जाएंगे। ⚠️ यह तरीका सुरक्षित backend नहीं है और Telegram alert भेजने के लिए dashboard खुला तथा internet connected रहना चाहिए। 24×7 background alerts के लिए server/GitHub Actions setup आवश्यक है।</p><label for="telegramToken">Telegram Bot Token (गोपनीय रखें)</label><input id="telegramToken" type="password" autocomplete="off" placeholder="BotFather token"><label for="telegramChatId">Telegram Chat ID</label><input id="telegramChatId" type="text" inputmode="numeric" placeholder="Chat ID"><button type="button" onclick="findTelegramChatId()">Chat ID पता करें</button><button type="button" onclick="saveTelegramSettings()">सेटिंग सुरक्षित करें</button><button type="button" onclick="testTelegramAlert()">Test Message भेजें</button><p class="note" id="telegramStatus">अपने bot को Telegram में खोलें, Start दबाएँ और /start भेजें।</p></section>
-<p class="note">Telegram delivery test: ₹500 affordability filter अस्थायी रूप से बंद है ताकि eligible market signals budget के कारण न रुकें; यह केवल alerts के लिए है, कोई order place नहीं होगा। BTC/ETH: BUY CALL या BUY PUT दिशा का संकेत है, option contract/premium का live quote अलग Option Chain से जाँचें। Option premium पर Entry के 25% नीचे SL और 25%/50%/75% ऊपर TP1/TP2/TP3 indicative levels हैं; underlying Entry/SL/TP अलग हैं। BNB/ZEC: Entry, SL और targets underlying USDT price levels हैं। Spot data futures basis, fees, funding और slippage से अलग हो सकता है।</p>
+<p class="note">Telegram delivery test: ₹500 affordability filter अस्थायी रूप से बंद है ताकि eligible market signals budget के कारण न रुकें; यह केवल alerts के लिए है, कोई order place नहीं होगा। BTC/ETH: BUY CALL या BUY PUT दिशा का संकेत है। Option premium SL/TP live Delta × 5m ATR से निकलेंगे; जरूरी inputs न मिलें तो levels/alert नहीं बनेगा। Underlying Entry/SL/TP अलग हैं। BNB/ZEC: Entry, SL और targets underlying USDT price levels हैं। Spot data futures basis, fees, funding और slippage से अलग हो सकता है।</p>
 </section>
 
 
@@ -354,7 +354,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 </section>
 <section class="panel" id="manual-option-movement-tracker">
 <h2>📝 OPTION MOVEMENT TRACKER — CHART UNAVAILABLE BACKUP</h2>
-<p class="note">Normal BUY CALL / BUY PUT option signal के matching contract का live Mark Premium अपने-आप track होगा। TP1 (+25%) पर SL Entry पर, TP2 (+50%) पर SL TP1 पर और उसके बाद peak से 15% trailing SL चलेगा। TP3 (+75%) पर FINAL PROFIT BOOK alert; SL hit होने पर EXIT alert। Manual snapshot भी उपलब्ध है।</p>
+<p class="note">Normal BUY CALL / BUY PUT option signal के matching contract का live Mark Premium अपने-आप track होगा। Market-derived TP1/TP2 पर SL क्रमशः simulated Entry और TP1 पर आएगा; उसके बाद peak से 15% trailing SL चलेगा। Final market target पर PROFIT BOOK alert; SL hit होने पर EXIT alert। Manual snapshot भी उपलब्ध है।</p>
 <div class="option-controls">
 <div><label for="trackContract">Contract / Strike</label><input id="trackContract" value="BTC 50000 CALL" placeholder="BTC 50000 CALL"></div>
 <div><label for="trackEntry">Entry Premium</label><input id="trackEntry" type="number" value="8000" step="any"></div>
@@ -709,6 +709,13 @@ function cryptoOptionStrike(x){
 function cryptoOptionExpiry(x){
  return String(x?.expiry||optionDate(String(x?.instrument_name||''))||'');
 }
+function calculateOptionPremiumRisk(entry,atr,delta){
+ const e=Number(entry),a=Number(atr),d=Math.abs(Number(delta));
+ if(!Number.isFinite(e)||!Number.isFinite(a)||!Number.isFinite(d)||e<=0||a<=0||d<=0||d>1)return null;
+ const risk=a*d;
+ if(!Number.isFinite(risk)||risk<=0||risk>=e)return null;
+ return {delta:d,riskUnit:risk,sl:e-risk,tp1:e+1.5*risk,tp2:e+2.5*risk,tp3:e+4*risk};
+}
 function renderCryptoOptions(){
  const coin=document.getElementById('optCurrency').value,expiry=document.getElementById('optExpiry').value,type=document.getElementById('optType').value,search=document.getElementById('optSearch').value.trim(),moneyness=document.getElementById('optMoneyness')?.value||'ALL',underlying=cryptoOptionUnderlying[coin];
  const rows=(cryptoOptionData[coin]||[]).filter(x=>{
@@ -734,9 +741,10 @@ function renderCryptoOptions(){
     // Always calculate the live option-chain Entry and targets from the current ASK quote in the same unit. Ignore stale browser-saved entries here.
   const askUsd=optionUsd(ask,underlying);
   const entryUsd=askUsd;
-  const slUsd=entryUsd>0?entryUsd*0.75:null,tp1Usd=entryUsd>0?entryUsd*1.25:null,tp2Usd=entryUsd>0?entryUsd*1.50:null,tp3Usd=entryUsd>0?entryUsd*1.75:null;
-  if(cryptoOptionDataFresh[coin]&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT')&&trend===(side==='CALL'?'BUY CALL':'BUY PUT')&&bid>0&&ask>=bid&&mark>0&&spread!==null&&spread<=0.10)autoTrackOptionPremium(coin,x.instrument_name,markUsd,signal,side,strike,contractExpiry,askUsd);
-  if((coin==='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'))||(coin!=='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'||signal==='EARLY BUY CALL'||signal==='EARLY BUY PUT')))notifyTelegramStrongOption(coin,x.instrument_name,signal,entryUsd,spread,slUsd,tp1Usd,tp2Usd,tp3Usd,optionUsd(bid,underlying),optionUsd(ask,underlying),side,strike,contractExpiry,underlying,why);
+  const optionRisk=calculateOptionPremiumRisk(entryUsd,window.cryptoLastGoodSignals?.[coin]?.atr,x.delta);
+  const slUsd=optionRisk?.sl??null,tp1Usd=optionRisk?.tp1??null,tp2Usd=optionRisk?.tp2??null,tp3Usd=optionRisk?.tp3??null;
+  if(optionRisk&&cryptoOptionDataFresh[coin]&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT')&&trend===(side==='CALL'?'BUY CALL':'BUY PUT')&&bid>0&&ask>=bid&&mark>0&&spread!==null&&spread<=0.10)autoTrackOptionPremium(coin,x.instrument_name,markUsd,signal,side,strike,contractExpiry,askUsd,optionRisk);
+  if(optionRisk&&((coin==='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'))||(coin!=='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'||signal==='EARLY BUY CALL'||signal==='EARLY BUY PUT'))))notifyTelegramStrongOption(coin,x.instrument_name,signal,entryUsd,spread,slUsd,tp1Usd,tp2Usd,tp3Usd,optionUsd(bid,underlying),optionUsd(ask,underlying),side,strike,contractExpiry,underlying,why);
   const fmtGreek=v=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?'—':Number(v).toFixed(4);
   const bidSize=Number(x.bid_size||0),askSize=Number(x.ask_size||0);
   return '<tr><td>'+x.instrument_name+'</td><td>'+strike.toLocaleString('en-US')+'</td><td class="'+(side==='CALL'?'call-text':'put-text')+'">'+side+'</td><td class="'+(itm?'call-text':'')+'">'+moneynessLabel+'</td><td>'+optionMoney(optionUsd(bid,underlying))+'</td><td>'+optionMoney(optionUsd(ask,underlying))+'</td><td>'+optionMoney(markUsd)+'</td><td>'+(spread===null?'—':(spread*100).toFixed(2)+'%')+'</td><td>'+optionMoney(entryUsd)+'</td><td>'+optionMoney(slUsd)+'</td><td>'+optionMoney(tp1Usd)+'</td><td>'+optionMoney(tp2Usd)+'</td><td>'+optionMoney(tp3Usd)+'</td><td>'+fmtGreek(bidSize)+'</td><td>'+fmtGreek(askSize)+'</td><td>'+fmtGreek(x.delta)+'</td><td>'+fmtGreek(x.gamma)+'</td><td>'+fmtGreek(x.vega)+'</td><td>'+fmtGreek(x.theta)+'</td><td>'+fmtGreek(x.mark_iv)+'</td><td>'+oi.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td>'+vol.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td class="'+(signal==='WAIT'?'signal-neutral':side==='CALL'?'call-text':'put-text')+'">'+signal+(why?' ('+why+')':'')+'</td></tr>';
@@ -1012,7 +1020,7 @@ async function analyzeCryptoCoin(coin){
  const risk=sl===null?null:Math.abs(entry-sl),t1=sl===null?null:(side==='BUY / LONG'?entry+risk:entry-risk),t2=sl===null?null:(side==='BUY / LONG'?entry+2*risk:entry-2*risk),t3=sl===null?null:(side==='BUY / LONG'?entry+3*risk:entry-3*risk);
  const previous=prevSide||'कोई पिछला सिग्नल नहीं',changeReason=previous===side?'सिग्नल वही रहा':('सिग्नल बदला: '+previous+' → '+side);
  const quality='DATA: '+usedFeed+' • 1H context + 15m trend • 5m entry • ADX≥20 • 15m/5m volume≥1.20x • 15m/5m candle body≥55% • 1m RSI '+(Number.isFinite(oneRsi)?oneRsi.toFixed(1):'N/A')+' • 15m ADX '+(Number.isFinite(confirmedAdx)?confirmedAdx.toFixed(1):'N/A')+' • Supertrend '+(confirmedSupertrend?.direction||'N/A')+' • 1m early context • 5m RSI '+(Number.isFinite(fiveRsi)?fiveRsi.toFixed(1):'N/A')+' • Strict quality gate: ADX≥20, volume≥1.20x और candle body≥55% अनिवार्य';
- const signal={coin,side,strong,baseSide:side,signalType,reason,diagnostic,quality,changeReason,previous,entry,sl,t1,t2,t3,rv:Number.isFinite(fiveRsi)?fiveRsi:confirmedRsi,e9:Number.isFinite(fiveE9)?fiveE9:confirmedE9,e21:Number.isFinite(fiveE21)?fiveE21:confirmedE21,volume,avgVol,open,high,low,confirmedSide,confirmedClose,confirmedE9,confirmedE21,confirmedRsi,confirmedAdx,confirmedSupertrend,confirmationReason,fiveRsi,oneClose,multiReason,time:new Date(Number(closedCandles.at(-1)[0])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),candleTime:thisCandle};
+ const signal={coin,side,strong,baseSide:side,signalType,reason,diagnostic,quality,changeReason,previous,entry,sl,t1,t2,t3,atr:riskAtr,rv:Number.isFinite(fiveRsi)?fiveRsi:confirmedRsi,e9:Number.isFinite(fiveE9)?fiveE9:confirmedE9,e21:Number.isFinite(fiveE21)?fiveE21:confirmedE21,volume,avgVol,open,high,low,confirmedSide,confirmedClose,confirmedE9,confirmedE21,confirmedRsi,confirmedAdx,confirmedSupertrend,confirmationReason,fiveRsi,oneClose,multiReason,time:new Date(Number(closedCandles.at(-1)[0])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),candleTime:thisCandle};
  cryptoSignalLock[coin]={candleTime:thisCandle,signal};
  return signal;
 }
@@ -1163,16 +1171,18 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
  const askUsd=optionUsd(Number(best.ask_price),Number(underlying));
  const bidUsd=optionUsd(Number(best.bid_price),Number(underlying));
  if(!(askUsd>0)||!(bidUsd>0))return;
- const slUsd=askUsd*0.75,tp1Usd=askUsd*1.25,tp2Usd=askUsd*1.50,tp3Usd=askUsd*1.75;
+ const levels=calculateOptionPremiumRisk(askUsd,window.cryptoLastGoodSignals?.[coin]?.atr,best.delta);
+ if(!levels)return;
  const message='🚨 DASHBOARD OPTION SIGNAL\n'+
   'Coin: '+coin+'\n'+direction+'\nContract: '+best.instrument_name+'\n'+
   'Strike: '+cryptoOptionStrike(best)+' | Expiry: '+expiryValue+'\n'+
   'Underlying: '+Number(underlying).toFixed(4)+' USD\n'+
   'Bid: '+bidUsd.toFixed(6)+' | Ask / Entry: '+askUsd.toFixed(6)+' USD\n'+
-  '🛑 SL (-25%): '+slUsd.toFixed(6)+' USD\n'+
-  '🎯 TP1 (+25%): '+tp1Usd.toFixed(6)+' USD\n'+
-  '🎯 TP2 (+50%): '+tp2Usd.toFixed(6)+' USD\n'+
-  '🏁 TP3 (+75%): '+tp3Usd.toFixed(6)+' USD\n'+
+  '🛑 Market SL (1× Delta-ATR): '+levels.sl.toFixed(6)+' USD\n'+
+  '🎯 TP1 (1.5R): '+levels.tp1.toFixed(6)+' USD\n'+
+  '🎯 TP2 (2.5R): '+levels.tp2.toFixed(6)+' USD\n'+
+  '🏁 TP3 (4R): '+levels.tp3.toFixed(6)+' USD\n'+
+  'Risk unit: '+levels.riskUnit.toFixed(6)+' USD | Delta: '+levels.delta.toFixed(4)+'\n'+
   'Spread: '+(((Number(best.ask_price)-Number(best.bid_price))/((Number(best.ask_price)+Number(best.bid_price))/2))*100).toFixed(2)+'% (max 10%)\n'+
   'RSI: '+fmt(window.cryptoLastGoodSignals?.[coin]?.rv)+' | EMA9: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e9)+' | EMA21: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e21)+'\n'+
   'Signal: '+signal+' | '+(why||'Dashboard confirmed direction')+'\n'+
@@ -1279,16 +1289,25 @@ function notifyOptionMilestone(contract,status,current,entry){
  try{if('Notification' in window&&Notification.permission==='granted')new Notification('Option: '+status,{body:contract+' • Premium '+fmt(current)});}catch(e){}
   // Telegram profit/result updates are sent only by the server-side position ledger, which has the matching initial signal.
 }
-function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,suggestedEntry){
- if(!(current>0)||!contract)return;
+function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,suggestedEntry,marketLevels){
+ if(!(current>0)||!contract||!marketLevels?.riskUnit)return;
  let entries={};try{entries=JSON.parse(localStorage.getItem(AUTO_OPTION_ENTRY_KEY)||'{}')}catch{}
  const key=coin+'|'+contract;
- // New tracking records use the executable ASK-side limit suggestion, matching the server scanner.
- // Existing records keep their original entry so an in-progress tracker is never silently reset.
  const initialEntry=Number(suggestedEntry)>0?Number(suggestedEntry):current;
- let entry=entries[key]||{entry:initialEntry,signal,side,coin,contract,strike,expiry,started:Date.now(),peak:current,stage:0,closed:false,trailSL:initialEntry*.75};
- const e=Number(entry.entry);if(!(e>0))return;
- const t1=e*1.25,t2=e*1.50,t3=e*1.75,initialSL=e*.75;
+ let entry=entries[key];
+ if(!entry){
+  entry={entry:initialEntry,signal,side,coin,contract,strike,expiry,started:Date.now(),peak:current,stage:0,closed:false,
+   riskUnit:marketLevels.riskUnit,delta:marketLevels.delta,sl:marketLevels.sl,tp1:marketLevels.tp1,tp2:marketLevels.tp2,tp3:marketLevels.tp3,trailSL:marketLevels.sl};
+ }else if(!(Number(entry.riskUnit)>0)){
+  // Upgrade old browser records only when live Delta and ATR are available.
+  entry.riskUnit=marketLevels.riskUnit;entry.delta=marketLevels.delta;
+  entry.sl=initialEntry-marketLevels.riskUnit;entry.tp1=initialEntry+1.5*marketLevels.riskUnit;
+  entry.tp2=initialEntry+2.5*marketLevels.riskUnit;entry.tp3=initialEntry+4*marketLevels.riskUnit;
+  entry.trailSL=entry.sl;entry.entry=initialEntry;entry.stage=0;entry.closed=false;
+ }
+ const e=Number(entry.entry),risk=Number(entry.riskUnit);
+ if(!(e>0&&risk>0&&Number(entry.sl)>0&&Number(entry.tp1)>e&&Number(entry.tp2)>Number(entry.tp1)&&Number(entry.tp3)>Number(entry.tp2)))return;
+ const t1=Number(entry.tp1),t2=Number(entry.tp2),t3=Number(entry.tp3),initialSL=Number(entry.sl);
  let status='चल रहा',milestone='';
  if(!entry.closed){
   entry.peak=Math.max(Number(entry.peak||e),current);
@@ -1314,11 +1333,15 @@ function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,
  entries[key]=entry;localStorage.setItem(AUTO_OPTION_ENTRY_KEY,JSON.stringify(entries));
  const rows=getOptionTrackerRows(),last=rows.find(x=>x.contract===contract&&x.auto===true);
  if(last&&Number(last.current)===Number(current)&&last.status===status)return;
- const row={ts:Date.now(),time:new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),contract,entry:e,current,change:current-e,changePct:(current-e)/e*100,sl:initialSL,trailSL:Number(entry.trailSL),peak:Number(entry.peak),t1,t2,t3,status,stage:Number(entry.stage||0),closed:!!entry.closed,auto:true,coin,signal,side,strike,expiry};
- rows.unshift(row);if(rows.length>5000)rows.length=5000;localStorage.setItem(OPTION_TRACK_KEY,JSON.stringify(rows));renderOptionMovementTracker();
+ rows.unshift({time:Date.now(),contract,current,entry:e,sl:initialSL,tp1:t1,tp2:t2,tp3:t3,delta:entry.delta,riskUnit:risk,trailSL:Number(entry.trailSL),peak:Number(entry.peak),status,auto:true,coin,signal});
+ saveOptionTrackerRows(rows.slice(0,500));
+ document.getElementById('trackLatest').textContent=fmt(current);
+ document.getElementById('trackMovement').textContent=fmt((current/e-1)*100)+'%';
+ document.getElementById('trackStatus').textContent=status;
+ document.getElementById('trackCount').textContent=String(rows.length);
+ renderOptionTrackerRows();
  if(milestone)notifyOptionMilestone(contract,milestone,current,e);
 }
-
 function saveOptionMovementSnapshot(){
  const contract=document.getElementById('trackContract').value.trim(),entry=Number(document.getElementById('trackEntry').value),current=Number(document.getElementById('trackCurrent').value),sl=Number(document.getElementById('trackSL').value),t1=Number(document.getElementById('trackTP1').value),t2=Number(document.getElementById('trackTP2').value),t3=Number(document.getElementById('trackTP3').value);
  if(!contract||!(entry>0)||!(current>0)){alert('Contract, Entry और Current Premium भरें।');return}
@@ -1536,7 +1559,7 @@ async function loadSavedOptionPositions(){
   body.innerHTML=data.records.length?data.records.map(r=>{
    const stale=r.freshness!=='RECENT';
    const checked=r.last_checked?new Date(r.last_checked).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
-   return '<tr><td>'+esc(r.coin)+'</td><td>'+esc(r.contract)+'</td><td>'+esc(r.signal)+'</td><td>'+fmtValue(r.entry)+'</td><td>'+fmtValue(r.paper_entry_price)+'</td><td>'+fmtValue(r.last_premium)+'</td><td>'+fmtValue(r.pnl_pct)+'</td><td>'+fmtValue(r.sl)+'</td><td>'+fmtValue(r.tp1)+'</td><td>'+fmtValue(r.tp2)+'</td><td>'+fmtValue(r.tp3)+'</td><td>'+esc(checked)+'</td><td class="'+(stale?'history-stop':'history-open')+'">'+(stale?'STALE • UNVERIFIED':({'PENDING_ENTRY':'ENTRY PENDING','ACTIVE':'PAPER ACTIVE','STOPPED':'STOP LOSS','TRAIL_STOPPED':'TRAILING SL','TARGET_HIT':'TARGET HIT','EXPIRED':'EXPIRED','EXPIRED_BEFORE_ENTRY':'EXPIRED • NO ENTRY'}[r.status]||r.status))+'</td></tr>';
+   return '<tr><td>'+esc(r.coin)+'</td><td>'+esc(r.contract)+'</td><td>'+esc(r.signal)+'</td><td>'+fmtValue(r.entry)+'</td><td>'+fmtValue(r.paper_entry_price)+'</td><td>'+fmtValue(r.last_premium)+'</td><td>'+fmtValue(r.pnl_pct)+'</td><td>'+fmtValue(r.sl)+'</td><td>'+fmtValue(r.tp1)+'</td><td>'+fmtValue(r.tp2)+'</td><td>'+fmtValue(r.tp3)+'</td><td>'+esc(checked)+'</td><td class="'+(stale?'history-stop':'history-open')+'">'+(stale?'STALE • UNVERIFIED':({'PENDING_ENTRY':'ENTRY PENDING','ACTIVE':'PAPER ACTIVE','STOPPED':'STOP LOSS','TRAIL_STOPPED':'TRAILING SL','TARGET_HIT':'TARGET HIT','EXPIRED':'EXPIRED','EXPIRED_BEFORE_ENTRY':'EXPIRED • NO ENTRY','RISK_LEVELS_UNAVAILABLE':'RISK DATA MISSING'}[r.status]||r.status))+'</td></tr>';
   }).join(''):'<tr><td colspan="13">कोई pending या active paper record नहीं है।</td></tr>';
   note.textContent=data.note||'Ledger refresh पूरा हुआ।';
  }catch(e){
