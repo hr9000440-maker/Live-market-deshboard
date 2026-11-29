@@ -270,6 +270,39 @@ def five_minute_signal(coin, early=None):
         bull = bull_breakout or bull_continuation
         bear = bear_breakout or bear_continuation
         if not (bull or bear):
+            # Diagnostic-only audit: show which existing 5m gates blocked a
+            # possible CALL/PUT. No thresholds or signal eligibility change.
+            sample_closes = closes[:idx + 1]
+            sample_highs = highs[:idx + 1]
+            sample_lows = lows[:idx + 1]
+            sample_volumes = volumes[:idx + 1]
+            audit_macd_line, audit_macd_signal, audit_macd_hist = macd(sample_closes)
+            audit_adx = adx_value(sample_highs, sample_lows, sample_closes)
+            audit_st = supertrend_direction(sample_highs, sample_lows, sample_closes)
+            audit_avg_vol = sum(sample_volumes[max(0, idx - 20):idx]) / max(1, len(sample_volumes[max(0, idx - 20):idx]))
+            audit_vol_ratio = volume / audit_avg_vol if audit_avg_vol > 0 else 0.0
+            audit_e9 = ema(closes[max(0, idx - 29):idx + 1], 9)
+            audit_e21 = ema(closes[max(0, idx - 49):idx + 1], 21)
+            audit_macd_aligned_call = audit_macd_hist > 0
+            audit_macd_aligned_put = audit_macd_hist < 0
+            audit_st_call = audit_st == "BULLISH"
+            audit_st_put = audit_st == "BEARISH"
+            audit_call_cont = (early_call and close > op and close > audit_e9
+                               and audit_e9 > audit_e21 and location >= 0.60
+                               and body >= 0.40 and close >= closes[idx - 1])
+            audit_put_cont = (early_put and close < op and close < audit_e9
+                              and audit_e9 < audit_e21 and location <= 0.40
+                              and body >= 0.40 and close <= closes[idx - 1])
+            print(
+                f"{coin}: 5m GATE AUDIT | candle={candle_close_ms} | "
+                f"CALL breakout={bull_breakout} continuation={audit_call_cont} "
+                f"ADX20={audit_adx >= 20}({audit_adx:.1f}) vol1.2={audit_vol_ratio >= 1.20}({audit_vol_ratio:.2f}x) "
+                f"body.55={body >= 0.55}({body:.2f}) MACD+={audit_macd_aligned_call} STbull={audit_st_call} "
+                f"| PUT breakout={bear_breakout} continuation={audit_put_cont} "
+                f"ADX20={audit_adx >= 20}({audit_adx:.1f}) vol1.2={audit_vol_ratio >= 1.20}({audit_vol_ratio:.2f}x) "
+                f"body.55={body >= 0.55}({body:.2f}) MACD-={audit_macd_aligned_put} STbear={audit_st_put} "
+                f"| close-location={location:.2f} EMA9={audit_e9:.6f} EMA21={audit_e21:.6f} source={source}"
+            )
             continue
 
         true_ranges = []
