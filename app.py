@@ -11,6 +11,11 @@ from hybrid_advisor import build_hybrid_report
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=None)
 
+# Short per-coin cache prevents rapid refreshes from stampeding public option APIs.
+_options_cache_lock = threading.RLock()
+_options_cache = {}
+_OPTIONS_CACHE_TTL = 15
+
 # CoinSwitch public Futures V2 market-data stream. This connection is read-only:
 # no account actions, order endpoints, API secrets, or trading permissions are used.
 COINS = ("BTC", "ETH", "BNB", "ZEC")
@@ -184,6 +189,14 @@ def crypto_options(coin):
     coin = coin.upper()
     if coin not in ("BTC", "ETH", "ZEC", "DOGE", "BNB"):
         return jsonify({"error": "unsupported coin", "coin": coin}), 400
+    now = time.monotonic()
+    with _options_cache_lock:
+        cached = _options_cache.get(coin)
+        if cached and now - cached[0] < _OPTIONS_CACHE_TTL:
+            response = make_response(jsonify(cached[1]))
+            response.headers["Cache-Control"] = "no-store, max-age=0"
+            response.headers["X-Options-Cache"] = "HIT"
+            return response
     errors = []
     rows = []
     underlying = None
@@ -545,7 +558,7 @@ def crypto_options(coin):
         instruments = summaries = None
         for host in hosts:
             try:
-                payload = _fetch_json(host + "get_instruments?currency=" + coin + "&kind=option&expired=false")
+                payload = _fetch_json(host + "get_instruments?currency=" + coin + "&kind=option&expired=false", timeout=5, retries=1)
                 if isinstance(payload.get("result"), list):
                     instruments = payload["result"]
                     break
@@ -554,7 +567,7 @@ def crypto_options(coin):
                 errors.append("instruments: " + str(exc)[:140])
         for host in hosts:
             try:
-                payload = _fetch_json(host + "get_book_summary_by_currency?currency=" + coin + "&kind=option")
+                payload = _fetch_json(host + "get_book_summary_by_currency?currency=" + coin + "&kind=option", timeout=5, retries=1)
                 if isinstance(payload.get("result"), list):
                     summaries = payload["result"]
                     break
@@ -609,11 +622,11 @@ def crypto_options(coin):
             near_rows = sorted(
                 [r for r in rows if r.get("strike") and abs(float(r["strike"]) / float(underlying) - 1.0) <= 0.06],
                 key=lambda r: abs(float(r["strike"]) / float(underlying) - 1.0)
-            )[:24]
+            )[:12]
             def _deribit_ticker(row):
                 for host in hosts:
                     try:
-                        data = _fetch_json(host + "ticker?instrument_name=" + urllib.parse.quote(str(row["instrument_name"])))
+                        data = _fetch_json(host + "ticker?instrument_name=" + urllib.parse.quote(str(row["instrument_name"])), timeout=4, retries=1)
                         result = data.get("result") or {}
                         if isinstance(result, dict):
                             return row["instrument_name"], result
@@ -644,8 +657,8 @@ def crypto_options(coin):
         source = "Deribit public options API"
     else:
         try:
-            markets = _fetch_json("https://api.prod.paradex.trade/v1/markets?asset_kind=OPTION&base_asset=ZEC")
-            summaries = _fetch_json("https://api.prod.paradex.trade/v1/markets/summary?market=ALL&asset_kind=OPTION&base_asset=ZEC")
+            markets = _fetch_json("https://api.prod.paradex.trade/v1/markets?asset_kind=OPTION&base_asset=ZEC", timeout=6, retries=1)
+            summaries = _fetch_json("https://api.prod.paradex.trade/v1/markets/summary?market=ALL&asset_kind=OPTION&base_asset=ZEC", timeout=6, retries=1)
             market_list = markets.get("results") or markets.get("data") or []
             summary_list = summaries.get("results") or summaries.get("data") or []
             if not isinstance(market_list, list) or not isinstance(summary_list, list):
@@ -851,11 +864,18 @@ def crypto_options(coin):
         "top_put_oi_strikes": [{"strike": r.get("strike"), "expiry": r.get("expiry"), "oi": r.get("open_interest")} for r in _top_oi("PUT")],
         "interpretation_note": "OI is outstanding contracts, not proof of buyer or seller identity. Bid/ask sizes show visible resting liquidity only."
     }
-    return jsonify({
+    response_payload = {
         "coin": coin, "source": source, "rows": rows, "chain_analysis": chain_analysis,
         "underlying": underlying, "updated_at": _utc_now(),
         "count": len(rows), "details": errors[-4:],
-    })
+    }
+    if rows:
+        with _options_cache_lock:
+            _options_cache[coin] = (time.monotonic(), response_payload)
+    response = make_response(jsonify(response_payload))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    response.headers["X-Options-Cache"] = "MISS"
+    return response
 
 
 # Loris Tools funding context. Server-side only: the API key is never sent to the browser.
