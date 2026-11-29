@@ -95,5 +95,37 @@ class PrecisionAuditorTests(unittest.TestCase):
         self.assertFalse(report["live_strategy_changed"])
 
 
+class DataBridgeTests(unittest.TestCase):
+    def test_live_option_proxy_timestamp_is_not_fabricated(self):
+        from ai_hacker_data_bridge import normalize_option_chain
+        payload = {
+            "updated_at": "2026-11-29T03:00:00+00:00",
+            "rows": [{"instrument_name": "BTC-C", "bid_price": 1, "ask_price": 1.01,
+                      "strike": 60000, "volume": 10, "open_interest": 20}],
+        }
+        self.assertIsNone(normalize_option_chain(payload))
+
+    def test_bridge_fails_closed_without_fundamental_provider(self):
+        from ai_hacker_data_bridge import audit_coin
+        now = 10_000_000_000
+
+        def fake_fetch(url, timeout=10):
+            interval = int(url.split("interval=")[1].split("&")[0])
+            step = interval * 60_000
+            rows = []
+            for i in reversed(range(30)):
+                start = now - step * (30 - i)
+                close = 100 + i
+                rows.append([str(start), str(close - 0.2), str(close + 0.5),
+                             str(close - 0.5), str(close), "100", str(start + step - 1), "1"])
+            return {"retCode": 0, "result": {"list": rows}}
+
+        result = audit_coin(fake_fetch, "BTC", now_ms=now)
+        self.assertEqual(result["mode"], "PAPER_ONLY")
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["fundamental_status"], "NOT_CONNECTED")
+        self.assertEqual(result["option_chain_status"], "UPSTREAM_TIMESTAMP_MISSING")
+
+
 if __name__ == "__main__":
     unittest.main()
