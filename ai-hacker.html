@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Hacker • Dashboard Auditor</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#132238;--line:#29415f;--cyan:#28d7ef;--muted:#9db0c9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f8ff;font:15px Arial,sans-serif}
+header{padding:18px;text-align:center;background:#10233b;border-bottom:1px solid var(--line)}
+h1{margin:0;color:var(--cyan);font-size:22px}main{max-width:1050px;margin:auto;padding:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
+h2{font-size:17px;color:var(--cyan);margin:0 0 10px}.note{font-size:12px;color:var(--muted);line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:#09192b;border:1px solid var(--line);border-radius:9px;padding:12px}
+.tile small{display:block;color:var(--muted);margin-bottom:7px}.tile strong{font-size:16px;overflow-wrap:anywhere}
+button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color:#00131a;font-weight:bold}
+table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--cyan)}.wrap{overflow-x:auto}.ok{color:#42e6a4}.bad{color:#ff8d8d}.warn{color:#ffd166}
+</style>
+</head>
+<body>
+<header><h1>🛡️ AI HACKER — MARKET SYSTEM AUDITOR</h1><p class="note">Read-only monitoring • BTC / ETH / BNB / ZEC • No real orders</p></header>
+<main>
+<section class="panel">
+<h2>System Health</h2>
+<div class="grid">
+<div class="tile"><small>Auditor status</small><strong id="overall">जाँच शुरू हो रही है…</strong></div>
+<div class="tile"><small>Last check (IST)</small><strong id="checked">—</strong></div>
+<div class="tile"><small>Market API</small><strong id="api">—</strong></div>
+<div class="tile"><small>Auto refresh</small><strong>हर 60 सेकंड</strong></div>
+</div>
+<p class="note" id="healthNote">यह पेज उपलब्ध backend endpoints से डेटा पढ़ता है। यह खुद से code deploy, API key बदलना या trade execute नहीं करता।</p>
+<button id="refresh" type="button">अभी जाँचें</button>
+</section>
+<section class="panel">
+<h2>API Diagnostics — चारों Coins</h2>
+<div class="wrap"><table><thead><tr><th>Coin</th><th>Spot</th><th>Futures</th><th>Options</th><th>Contracts</th><th>Errors</th></tr></thead><tbody id="diag"><tr><td colspan="6">जाँच जारी…</td></tr></tbody></table></div>
+</section>
+<section class="panel">
+<h2>Hybrid Signal Audit — 1m / 5m / 15m</h2>
+<p class="note">मौजूदा Scanner के नियम नहीं बदलता। यह केवल backend से उपलब्ध स्थिति दिखाता है।</p>
+<div class="wrap"><table><thead><tr><th>Coin</th><th>स्थिति</th><th>1m</th><th>5m</th><th>15m</th><th>RSI 5m</th><th>ATR 5m</th><th>Volume ratio</th><th>Flow</th></tr></thead><tbody id="hybrid"><tr><td colspan="9">डेटा की प्रतीक्षा…</td></tr></tbody></table></div>
+</section>
+<section class="panel">
+<h2>Big Player / Market Pressure Audit</h2>
+<div class="wrap"><table><thead><tr><th>Coin</th><th>Bias</th><th>5m / 15m move</th><th>OI change 30m</th><th>Taker buy</th><th>Order book</th><th>Large trade net</th><th>Score / Coverage</th></tr></thead><tbody id="players"><tr><td colspan="8">डेटा की प्रतीक्षा…</td></tr></tbody></table></div>
+</section>
+<section class="panel">
+<h2>सुरक्षा और सीमाएँ</h2>
+<ul class="note">
+<li>API keys इस पेज में नहीं रखी जातीं और browser में नहीं माँगी जातीं।</li>
+<li>यह केवल read-only public/backend data audit है।</li>
+<li>यह AI model training या स्वतः self-learning का दावा नहीं करता; signal accuracy को अलग historical backtest से सत्यापित करना होगा।</li>
+<li>कोई automatic code change, deployment या real trade नहीं होगा।</li>
+<li>पुराने Scanner, SL/TP और signal settings को यह पेज नहीं बदलता।</li>
+</ul>
+</section>
+</main>
+<script>
+const BASE='https://live-market-deshboard.onrender.com';
+const $=id=>document.getElementById(id);
+async function get(path){const r=await fetch(BASE+path+'?ts='+Date.now(),{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.details||d.error||'HTTP '+r.status);return d}
+const fmt=(v,n=2)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-IN',{maximumFractionDigits:n});
+async function runAudit(){
+ $('overall').textContent='जाँच जारी…';$('healthNote').textContent='Backend और market data endpoints जाँचे जा रहे हैं…';
+ const tasks=await Promise.allSettled([get('/api/diagnostics'),get('/api/advisor/hybrid'),get('/api/advisor/big-players')]);
+ $('checked').textContent=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+ const names=['Diagnostics','Hybrid Advisor','Big Player Advisor'];
+ tasks.forEach((t,i)=>{if(t.status==='rejected')console.warn(names[i],t.reason)});
+ const d=tasks[0].status==='fulfilled'?tasks[0].value:null;
+ const h=tasks[1].status==='fulfilled'?tasks[1].value:null;
+ const p=tasks[2].status==='fulfilled'?tasks[2].value:null;
+ $('api').textContent=tasks.filter(x=>x.status==='fulfilled').length+'/3 endpoints';
+ $('api').className=tasks.every(x=>x.status==='fulfilled')?'ok':'warn';
+ $('overall').textContent=tasks.every(x=>x.status==='fulfilled')?'AUDIT DATA RECEIVED':'PARTIAL / UNAVAILABLE';
+ $('overall').className=tasks.every(x=>x.status==='fulfilled')?'ok':'warn';
+ $('healthNote').textContent='यह जाँच केवल endpoint response और data coverage बताती है; profitable signal या पूरी system security की गारंटी नहीं।';
+ if(d&&Array.isArray(d.coin_checks))$('diag').innerHTML=d.coin_checks.map(c=>'<tr><td>'+c.coin+'</td><td>'+c.spot+'</td><td>'+c.futures+'</td><td>'+c.options+'</td><td>'+Number(c.option_count||0)+'</td><td>'+((c.errors||[]).join(' | ')||'—')+'</td></tr>').join('');
+ else $('diag').innerHTML='<tr><td colspan="6">Diagnostics unavailable: '+(tasks[0].status==='rejected'?String(tasks[0].reason):'invalid response')+'</td></tr>';
+ if(h&&h.coins)$('hybrid').innerHTML=['BTC','ETH','BNB','ZEC'].map(c=>{const x=h.coins[c]||{},t=x.technical||{},f=t['5m']||{},flow=x.flow||{};return '<tr><td>'+c+'</td><td>'+ (x.status||'DATA UNAVAILABLE')+'</td><td>'+((t['1m']||{}).direction||'—')+'</td><td>'+(f.direction||'—')+'</td><td>'+((t['15m']||{}).direction||'—')+'</td><td>'+fmt(f.rsi14,1)+'</td><td>'+fmt(f.atr14,5)+'</td><td>'+fmt(f.volume_ratio,2)+'</td><td>'+(flow.bias||'—')+' / '+fmt(flow.score,0)+'</td></tr>'}).join('');
+ else $('hybrid').innerHTML='<tr><td colspan="9">Hybrid Advisor unavailable</td></tr>';
+ if(p&&p.coins)$('players').innerHTML=['BTC','ETH','BNB','ZEC'].map(c=>{const x=p.coins[c]||{};return '<tr><td>'+c+'</td><td>'+(x.bias||'—')+'</td><td>'+fmt(x.change_5m_pct)+'% / '+fmt(x.change_15m_pct)+'%</td><td>'+fmt(x.oi_change_30m_pct)+'%</td><td>'+fmt(x.taker_buy_pct)+'%</td><td>'+fmt(x.book_imbalance_pct)+'%</td><td>'+fmt(x.large_trade_net_pct)+'%</td><td>'+fmt(x.score,0)+' / '+fmt(x.confidence,0)+'%</td></tr>'}).join('');
+ else $('players').innerHTML='<tr><td colspan="8">Big Player Advisor unavailable</td></tr>';
+}
+$('refresh').addEventListener('click',runAudit);runAudit();setInterval(runAudit,60000);
+</script>
+</body></html>
