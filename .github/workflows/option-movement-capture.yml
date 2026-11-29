@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - work/market-based-sltp-20261129
     paths:
       - ".github/workflows/option-movement-capture.yml"
       - "scripts/capture-option-movements.mjs"
@@ -21,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
