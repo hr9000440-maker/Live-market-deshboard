@@ -119,6 +119,16 @@ def main():
                 if ask_premium > 0 and ask_premium <= float(p["entry"]):
                     p["status"] = "ACTIVE"
                     p["paper_entry_price"] = ask_premium
+                    p["planned_sl"] = p.get("sl")
+                    p["planned_tp1"] = p.get("tp1")
+                    p["planned_tp2"] = p.get("tp2")
+                    p["planned_tp3"] = p.get("tp3")
+                    # Preserve the existing percentage rules, recalculated from the simulated ASK entry.
+                    if p.get("signal_type") != "JACKPOT":
+                        p["sl"] = ask_premium * 0.75
+                        p["tp1"] = ask_premium * 1.25
+                        p["tp2"] = ask_premium * 1.50
+                        p["tp3"] = ask_premium * 1.75
                     p["entry_confirmed_at"] = datetime.now(timezone.utc).isoformat()
                     p["entry_fill_method"] = "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
                     p["entry_level_alerted"] = True
