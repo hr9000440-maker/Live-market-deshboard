@@ -1039,19 +1039,28 @@ def diagnostics_report():
         result = {"coin": coin, "spot": "UNKNOWN", "futures": "UNKNOWN", "options": "UNKNOWN",
                   "option_count": 0, "errors": []}
         try:
-            spot = _fetch_json("https://api.binance.com/api/v3/ticker/price?symbol=" + coin + "USDT", timeout=6)
-            result["spot"] = "OK" if float(spot.get("price") or 0) > 0 else "BAD"
-            result["spot_price"] = float(spot.get("price") or 0) or None
+            spot = _fetch_json("https://api.bybit.com/v5/market/tickers?category=spot&symbol=" + coin + "USDT", timeout=6)
+            spot_rows = (spot.get("result") or {}).get("list") or []
+            spot_price = float((spot_rows[0] or {}).get("lastPrice") or 0) if spot_rows else 0
+            if spot.get("retCode") != 0:
+                raise RuntimeError(str(spot.get("retMsg") or "Bybit spot API error"))
+            result["spot"] = "OK" if spot_price > 0 else "BAD"
+            result["spot_price"] = spot_price or None
         except Exception as exc:
             result["spot"] = "ERROR"
-            result["errors"].append("spot: " + str(exc)[:120])
+            result["errors"].append("Bybit spot: " + str(exc)[:120])
         try:
-            fut = _fetch_json("https://fapi.binance.com/fapi/v1/premiumIndex?symbol=" + coin + "USDT", timeout=6)
-            result["futures"] = "OK" if float(fut.get("markPrice") or 0) > 0 else "BAD"
-            result["mark_price"] = float(fut.get("markPrice") or 0) or None
+            fut = _fetch_json("https://api.bybit.com/v5/market/tickers?category=linear&symbol=" + coin + "USDT", timeout=6)
+            fut_rows = (fut.get("result") or {}).get("list") or []
+            mark_price = float((fut_rows[0] or {}).get("markPrice") or 0) if fut_rows else 0
+            if fut.get("retCode") != 0:
+                raise RuntimeError(str(fut.get("retMsg") or "Bybit linear API error"))
+            result["futures"] = "OK" if mark_price > 0 else "BAD"
+            result["mark_price"] = mark_price or None
         except Exception as exc:
             result["futures"] = "ERROR"
-            result["errors"].append("futures: " + str(exc)[:120])
+            result["errors"].append("Bybit futures: " + str(exc)[:120])
+        result["market_data_source"] = "Bybit V5 public API"
         try:
             with app.test_client() as client:
                 response = client.get("/api/options/" + coin)
