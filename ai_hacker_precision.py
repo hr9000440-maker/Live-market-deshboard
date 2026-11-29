@@ -197,3 +197,115 @@ def _valid_fundamental_evidence(data, now_ms):
         and isinstance(sources, int) and sources >= 2
         and risk in ("LOW", "NORMAL")
     )
+
+
+
+def validate_option_chain(chain, now_ms=None, max_spread_pct=2.0):
+    """Validate timestamped option quotes; reject stale, crossed, illiquid contracts."""
+    now_ms = now_ms or int(datetime.now(timezone.utc).timestamp() * 1000)
+    if not isinstance(chain, dict) or chain.get("confirmed") is not True:
+        return False, ["option chain is not confirmed"], []
+    ts = _number(chain.get("timestamp_ms"))
+    if ts is None or not 0 <= now_ms - ts <= 60_000:
+        return False, ["option chain is stale or timestamp is invalid"], []
+    contracts = chain.get("contracts")
+    if not isinstance(contracts, list) or not contracts:
+        return False, ["no option contracts supplied"], []
+    accepted, errors = [], []
+    for i, contract in enumerate(contracts):
+        if not isinstance(contract, dict):
+            errors.append(f"contract {i}: invalid row")
+            continue
+        bid, ask = _number(contract.get("bid")), _number(contract.get("ask"))
+        volume, oi = _number(contract.get("volume")), _number(contract.get("open_interest"))
+        strike = _number(contract.get("strike"))
+        if None in (bid, ask, volume, oi, strike) or bid <= 0 or ask < bid or volume <= 0 or oi <= 0 or strike <= 0:
+            errors.append(f"contract {i}: invalid quote, liquidity or strike")
+            continue
+        mid = (bid + ask) / 2
+        spread_pct = ((ask - bid) / mid) * 100 if mid else 999
+        if spread_pct > max_spread_pct:
+            errors.append(f"contract {i}: spread exceeds {max_spread_pct}%")
+            continue
+        accepted.append({
+            "symbol": str(contract.get("symbol", "")),
+            "side": str(contract.get("side", "")).upper(),
+            "strike": strike, "bid": bid, "ask": ask,
+            "spread_pct": round(spread_pct, 4),
+            "volume": volume, "open_interest": oi,
+            "iv": _number(contract.get("iv")),
+            "delta": _number(contract.get("delta")),
+            "gamma": _number(contract.get("gamma")),
+            "theta": _number(contract.get("theta")),
+            "vega": _number(contract.get("vega")),
+        })
+    return bool(accepted), errors, accepted
+
+
+def audit_paper_signal(signal, future_option_candles):
+    """Score a paper signal against subsequent option-premium OHLC candles.
+
+    If stop and target are touched in the same candle, outcome is conservatively
+    classified STOP_FIRST_UNKNOWN rather than assuming a profitable path.
+    """
+    if not isinstance(signal, dict):
+        return {"status": "REJECTED", "reason": "signal record missing"}
+    side = str(signal.get("side", "")).upper()
+    entry, stop, target = (_number(signal.get(k)) for k in ("entry", "stop", "target"))
+    if side not in ("CALL", "PUT", "BUY_CALL", "BUY_PUT") or None in (entry, stop, target):
+        return {"status": "REJECTED", "reason": "side/entry/stop/target invalid"}
+    if entry <= 0 or stop <= 0 or target <= 0:
+        return {"status": "REJECTED", "reason": "prices must be positive"}
+    if not isinstance(future_option_candles, list) or not future_option_candles:
+        return {"status": "PENDING", "reason": "future premium candles not available"}
+    outcome = "OPEN"
+    exit_price = None
+    for candle in future_option_candles:
+        if not isinstance(candle, dict):
+            continue
+        high, low = _number(candle.get("high")), _number(candle.get("low"))
+        if high is None or low is None:
+            continue
+        hit_stop = low <= stop
+        hit_target = high >= target
+        if hit_stop and hit_target:
+            outcome, exit_price = "STOP_FIRST_UNKNOWN", stop
+            break
+        if hit_stop:
+            outcome, exit_price = "STOP_HIT", stop
+            break
+        if hit_target:
+            outcome, exit_price = "TARGET_HIT", target
+            break
+    if outcome == "OPEN":
+        return {"status": "PENDING", "entry": entry, "stop": stop, "target": target}
+    return {
+        "status": outcome,
+        "entry": entry,
+        "exit_price": exit_price,
+        "gross_return_pct": round(((exit_price - entry) / entry) * 100, 4),
+        "paper_only": True,
+    }
+
+
+def summarize_paper_learning(audited_signals):
+    """Descriptive learning report only; never mutates live strategy parameters."""
+    records = [r for r in (audited_signals or []) if isinstance(r, dict)]
+    closed = [r for r in records if r.get("status") in ("TARGET_HIT", "STOP_HIT", "STOP_FIRST_UNKNOWN")]
+    wins = sum(r["status"] == "TARGET_HIT" for r in closed)
+    losses = sum(r["status"] in ("STOP_HIT", "STOP_FIRST_UNKNOWN") for r in closed)
+    total = len(closed)
+    returns = [_number(r.get("gross_return_pct")) for r in closed]
+    returns = [v for v in returns if v is not None]
+    return {
+        "mode": "PAPER_LEARNING_ONLY",
+        "signals_seen": len(records),
+        "closed_signals": total,
+        "target_hits": wins,
+        "stop_or_ambiguous": losses,
+        "target_hit_rate_pct": round(wins / total * 100, 2) if total else None,
+        "average_gross_return_pct": round(sum(returns) / len(returns), 4) if returns else None,
+        "pending": sum(r.get("status") == "PENDING" for r in records),
+        "live_strategy_changed": False,
+        "note": "विवरणात्मक Paper परिणाम; फीस, स्लिपेज और डेटा गुणवत्ता की जाँच के बिना इसे लाइव प्रदर्शन न मानें।",
+    }
