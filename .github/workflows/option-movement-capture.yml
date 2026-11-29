@@ -21,15 +21,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: work/market-based-sltp-20261129
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Capture public option quotes
         run: node scripts/capture-option-movements.mjs
-      - name: Commit snapshots
+      - name: Commit snapshots to isolated test branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/option-movement-snapshots.json
-          git diff --cached --quiet || (git commit -m "Capture scheduled option premium movement" && git push)
+          git diff --cached --quiet || (git commit -m "Capture scheduled option premium movement" && git push origin HEAD:work/market-based-sltp-20261129)
