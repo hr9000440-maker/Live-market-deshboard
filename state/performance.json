@@ -105,6 +105,18 @@
       "status": "TP1 HIT",
       "createdAt": "2026-11-29T18:23:47.579Z",
       "tp1At": "2026-11-29T18:30:00.000Z"
+    },
+    {
+      "key": "SOL:1795986000000:SELL / SHORT",
+      "coin": "SOL",
+      "side": "SELL / SHORT",
+      "candleTime": 1795986000000,
+      "entry": 71.42,
+      "sl": 71.905,
+      "tp1": 70.935,
+      "tp2": 70.45,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T21:15:10.877Z"
     }
   ]
 }
