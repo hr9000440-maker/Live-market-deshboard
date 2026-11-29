@@ -2,7 +2,7 @@
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
 Uses fresh completed 1m impulse candles for earlier movement capture; scans run on the GitHub schedule. Option ask premium
-must be BTC/ETH/BNB/ZEC ₹0-100 equivalent, with live bid/ask, OI/volume and <=10% spread.
+must be BTC/ETH/BNB/ZEC ₹5-30 equivalent, with live bid/ask, OI/volume and <=10% spread.
 """
 import json
 import os
