@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 
 
 COINS = ("BTC", "ETH", "BNB", "ZEC")
-BASE = "https://fapi.binance.com"
+BASE = "https://api.bybit.com"
 
 
 def _number(value, default=None):
@@ -27,14 +27,66 @@ def _change(new, old):
 
 
 def _request(fetch_json, path, params):
-    query = "?" + urlencode(params)
-    errors = []
-    for host in (BASE, "https://fapi1.binance.com", "https://fapi2.binance.com"):
-        try:
-            return fetch_json(host + path + query, timeout=8)
-        except Exception as exc:
-            errors.append(str(exc)[:100])
-    raise RuntimeError("Binance futures endpoints unavailable: " + " | ".join(errors[-2:]))
+    """Fetch and normalize Bybit V5 public linear-market data to the legacy internal shapes."""
+    symbol = params.get("symbol", "")
+    limit = int(params.get("limit", 100))
+    if path.endswith("/premiumIndex"):
+        payload = fetch_json("https://api.bybit.com/v5/market/tickers?category=linear&symbol=" + symbol, timeout=8)
+        rows = (payload.get("result") or {}).get("list") or []
+        row = rows[0] if rows else {}
+        if payload.get("retCode") != 0 or not row:
+            raise RuntimeError("Bybit ticker: " + str(payload.get("retMsg", "no ticker")))
+        return {"indexPrice": row.get("indexPrice"), "markPrice": row.get("markPrice"),
+                "lastFundingRate": row.get("fundingRate")}
+    if path.endswith("/openInterestHist"):
+        payload = fetch_json("https://api.bybit.com/v5/market/open-interest?category=linear&symbol=" + symbol + "&intervalTime=5min&limit=" + str(limit), timeout=8)
+        rows = (payload.get("result") or {}).get("list") or []
+        if payload.get("retCode") != 0 or not rows:
+            raise RuntimeError("Bybit open interest history: " + str(payload.get("retMsg", "no data")))
+        return [{"sumOpenInterest": x.get("openInterest"), "timestamp": x.get("timestamp")} for x in reversed(rows)]
+    if path.endswith("/openInterest"):
+        payload = fetch_json("https://api.bybit.com/v5/market/open-interest?category=linear&symbol=" + symbol + "&intervalTime=5min&limit=1", timeout=8)
+        rows = (payload.get("result") or {}).get("list") or []
+        if payload.get("retCode") != 0 or not rows:
+            raise RuntimeError("Bybit open interest: " + str(payload.get("retMsg", "no data")))
+        return {"openInterest": rows[0].get("openInterest")}
+    if path.endswith("/takerlongshortRatio"):
+        payload = fetch_json("https://api.bybit.com/v5/market/recent-trade?category=linear&symbol=" + symbol + "&limit=200", timeout=8)
+        trades = (payload.get("result") or {}).get("list") or []
+        if payload.get("retCode") != 0 or not trades:
+            raise RuntimeError("Bybit recent trades: " + str(payload.get("retMsg", "no data")))
+        buy = sum(_number(x.get("size"), 0) or 0 for x in trades if x.get("side") == "Buy")
+        sell = sum(_number(x.get("size"), 0) or 0 for x in trades if x.get("side") == "Sell")
+        return [{"buyVol": buy, "sellVol": sell, "buySellRatio": (buy / sell if sell > 0 else None)}]
+    if path.endswith("/globalLongShortAccountRatio"):
+        payload = fetch_json("https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=" + symbol + "&period=5min&limit=2", timeout=8)
+        rows = (payload.get("result") or {}).get("list") or []
+        if payload.get("retCode") != 0 or not rows:
+            raise RuntimeError("Bybit account ratio: " + str(payload.get("retMsg", "no data")))
+        return [{"longShortRatio": x.get(" buyRatio") or x.get("buyRatio")} for x in reversed(rows)]
+    if path.endswith("/depth"):
+        payload = fetch_json("https://api.bybit.com/v5/market/orderbook?category=linear&symbol=" + symbol + "&limit=50", timeout=8)
+        result = payload.get("result") or {}
+        if payload.get("retCode") != 0 or not result:
+            raise RuntimeError("Bybit orderbook: " + str(payload.get("retMsg", "no data")))
+        return {"bids": result.get("b") or [], "asks": result.get("a") or []}
+    if path.endswith("/aggTrades"):
+        payload = fetch_json("https://api.bybit.com/v5/market/recent-trade?category=linear&symbol=" + symbol + "&limit=500", timeout=8)
+        rows = (payload.get("result") or {}).get("list") or []
+        if payload.get("retCode") != 0 or not rows:
+            raise RuntimeError("Bybit public trades: " + str(payload.get("retMsg", "no data")))
+        return [{"T": int(x.get("time") or 0), "p": x.get("price"), "q": x.get("size"), "m": x.get("side") == "Sell"} for x in rows]
+    if path.endswith("/klines"):
+        payload = fetch_json("https://api.bybit.com/v5/market/kline?category=linear&symbol=" + symbol + "&interval=1&limit=" + str(limit), timeout=8)
+        rows = (payload.get("result") or {}).get("list") or []
+        if payload.get("retCode") != 0 or not rows:
+            raise RuntimeError("Bybit klines: " + str(payload.get("retMsg", "no data")))
+        out = []
+        for x in reversed(rows):
+            start = int(x[0])
+            out.append([start, x[1], x[2], x[3], x[4], x[5], start + 59999, x[6] if len(x) > 6 else "0"])
+        return out
+    raise RuntimeError("Unsupported market-data endpoint: " + path)
 
 
 def _coin_report(coin, fetch_json):
@@ -194,7 +246,7 @@ def _coin_report(coin, fetch_json):
         "strong_pressure": source_count >= 4 and abs(score) >= 60,
         "evidence": evidence, "data_points": source_count,
         "errors": errors[:5],
-        "interpretation_note": "Long/short ratio is general account positioning, not verified whale positions. OI always has both a buyer and seller. Large trades are the top decile of the recent sampled aggregate trades, not verified institutional orders."
+        "interpretation_note": "Long/short ratio is general account positioning, not verified whale positions. OI always has both a buyer and seller. Large trades are the top decile of recent Bybit public trades, not verified institutional orders."
     }
 
 
@@ -210,7 +262,7 @@ def build_big_player_report(fetch_json):
                                  "errors": [str(exc)[:180]], "evidence": [],
                                  "score": 0, "confidence": 0, "strong_pressure": False}
     return {
-        "source": "Binance USD-M public futures market data",
+        "source": "Bybit V5 public linear market data",
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "refresh_seconds": 60,
         "coins": results,
