@@ -78,8 +78,8 @@ STATE_PATH = "state/jackpot_early_signals.json"
 BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
-MIN_PREMIUM_INR = 0.0
-MAX_PREMIUM_INR_BY_COIN = {"BTC": 100.0, "ETH": 100.0, "BNB": 100.0, "ZEC": 100.0}
+MIN_PREMIUM_INR = 5.0
+MAX_PREMIUM_INR_BY_COIN = {"BTC": 30.0, "ETH": 30.0, "BNB": 30.0, "ZEC": 30.0}
 MAX_SPREAD = 0.10
 
 
@@ -354,24 +354,25 @@ def confirm_15m(coin, direction):
     else:
         ok = close < e9 and close <= previous_close and rv <= 60 and st_direction == "BEARISH"
     if not ok:
-        if coin == "ETH":
-            checks = {
-                "close_vs_ema9": close > e9 if "CALL" in direction else close < e9,
-                "close_vs_previous": close >= previous_close if "CALL" in direction else close <= previous_close,
-                "rsi_gate": rv >= 40 if "CALL" in direction else rv <= 60,
-            }
-            failed = [name for name, passed in checks.items() if not passed]
-            print(
-                f"ETH: 15m confirmation rejected {direction} | "
-                f"close={close:.6f} | EMA9={e9:.6f} | previous_close={previous_close:.6f} "
-                f"| RSI14={rv:.1f} | failed={','.join(failed) or 'unknown'} | source={source}"
-            )
-        return None
-    if coin == "ETH":
+        checks = {
+            "close_vs_ema9": close > e9 if "CALL" in direction else close < e9,
+            "close_vs_previous": close >= previous_close if "CALL" in direction else close <= previous_close,
+            "rsi_gate": rv >= 40 if "CALL" in direction else rv <= 60,
+            "supertrend": st_direction == ("BULLISH" if "CALL" in direction else "BEARISH"),
+        }
+        failed = [name for name, passed in checks.items() if not passed]
         print(
-            f"ETH: 15m confirmation passed {direction} | "
-            f"close={close:.6f} | EMA9={e9:.6f} | RSI14={rv:.1f} | source={source}"
+            f"{coin}: 15m confirmation rejected {direction} | "
+            f"close={close:.6f} | EMA9={e9:.6f} | EMA21={e21:.6f} "
+            f"| previous_close={previous_close:.6f} | RSI14={rv:.1f} "
+            f"| Supertrend={st_direction} | failed={','.join(failed) or 'unknown'} | source={source}"
         )
+        return None
+    print(
+        f"{coin}: 15m confirmation passed {direction} | "
+        f"close={close:.6f} | EMA9={e9:.6f} | EMA21={e21:.6f} "
+        f"| RSI14={rv:.1f} | Supertrend={st_direction} | source={source}"
+    )
     return {"close": close, "ema9": e9, "ema21": e21, "rsi": rv, "source": source,
             "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
             "adx": adx, "supertrend": st_direction}
