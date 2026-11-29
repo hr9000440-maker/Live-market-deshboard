@@ -1,0 +1,28 @@
+name: AI Hacker Paper Lab Tests
+
+on:
+  pull_request:
+    paths:
+      - "ai_hacker_precision.py"
+      - "tests/test_ai_hacker_precision.py"
+      - ".github/workflows/ai-hacker-paper-tests.yml"
+  push:
+    branches:
+      - "ai-hacker-paper-lab"
+    paths:
+      - "ai_hacker_precision.py"
+      - "tests/test_ai_hacker_precision.py"
+
+permissions:
+  contents: read
+
+jobs:
+  paper-lab-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run isolated paper-lab tests
+        run: python -m unittest discover -s tests -p "test_ai_hacker_precision.py" -v
