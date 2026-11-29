@@ -3,7 +3,7 @@ name: Market SLTP tests
 on:
   push:
     branches:
-      - work/market-based-sltp-clean-20261129
+      - work/market-sltp-ui-clean-20261129
   pull_request:
     branches:
       - main
