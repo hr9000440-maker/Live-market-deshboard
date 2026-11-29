@@ -115,6 +115,44 @@ if(snap.length===0){
  console.error('CAPTURE FAILED: zero option quotes captured for BTC, ETH, BNB, and ZEC. Snapshot file was not overwritten.');
  process.exit(1);
 }
-const combined=[...snap,...previous].slice(0,25000);
+// Keep a stable, liquid working universe so each selected contract can build
+// a useful premium history instead of the 25k-row file evicting older samples.
+// This collection-only change does not generate or alter trading signals.
+const MAX_CONTRACTS_PER_COIN=250;
+const MAX_SAMPLES_PER_CONTRACT=25;
+const selected=[];
+for(const coin of coins){
+ const candidates=snap.filter(x=>x.coin===coin);
+ candidates.sort((a,b)=>{
+  const spreadA=Number.isFinite(a.spreadPct)?a.spreadPct:999;
+  const spreadB=Number.isFinite(b.spreadPct)?b.spreadPct:999;
+  const qualityA=(spreadA<=10?1000:0)-Math.min(spreadA,100)*5+Math.log1p(a.oi)*10+Math.log1p(a.volume24h)*5;
+  const qualityB=(spreadB<=10?1000:0)-Math.min(spreadB,100)*5+Math.log1p(b.oi)*10+Math.log1p(b.volume24h)*5;
+  return qualityB-qualityA;
+ });
+ selected.push(...candidates.slice(0,MAX_CONTRACTS_PER_COIN));
+}
+const activeKeys=new Set(selected.map(x=>x.coin+'|'+x.source+'|'+x.contract));
+const combinedByKey=new Map();
+for(const row of [...selected,...previous]){
+ const key=row.coin+'|'+row.source+'|'+row.contract;
+ if(!activeKeys.has(key))continue;
+ const rows=combinedByKey.get(key)||[];
+ rows.push(row);
+ combinedByKey.set(key,rows);
+}
+const combined=[];
+for(const rows of combinedByKey.values()){
+ const seen=new Set();
+ rows.sort((a,b)=>String(b.time).localeCompare(String(a.time)));
+ let kept=0;
+ for(const row of rows){
+  const stamp=String(row.time)+'|'+String(row.mark)+'|'+String(row.bid)+'|'+String(row.ask);
+  if(seen.has(stamp))continue;
+  seen.add(stamp);combined.push(row);
+  if(++kept>=MAX_SAMPLES_PER_CONTRACT)break;
+ }
+}
+combined.sort((a,b)=>String(b.time).localeCompare(String(a.time)));
 fs.mkdirSync('data',{recursive:true});fs.writeFileSync(OUT,JSON.stringify(combined,null,2)+'\n');
-console.log('CAPTURE SUCCESS: '+snap.length+' fresh quote rows; total stored '+combined.length);
+console.log('CAPTURE SUCCESS: '+snap.length+' fresh quotes; retained '+selected.length+' active contracts and '+combined.length+' history samples (max '+MAX_SAMPLES_PER_CONTRACT+' per contract).');
