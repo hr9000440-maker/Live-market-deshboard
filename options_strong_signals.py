@@ -4,7 +4,7 @@
 Signal rules, option quote filters, and budget gate mirror index.html.
 Completed 5m candles trigger entries; completed 15m candles filter the broader trend. No order is ever placed.
 """
-import json, os, sys, time, urllib.parse, urllib.request
+import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -387,6 +387,28 @@ def choose_expiry(rows):
     return min(future, key=expiry_ms) if future else (expiries[0] if expiries else "")
 
 
+def market_risk_levels(entry, atr, delta):
+    """Return option-premium SL/TP levels from underlying ATR and live option delta."""
+    try:
+        entry, atr, delta = float(entry), float(atr), abs(float(delta))
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(x) for x in (entry, atr, delta)):
+        return None
+    if entry <= 0 or atr <= 0 or not 0 < delta <= 1:
+        return None
+    risk_unit = atr * delta
+    if not math.isfinite(risk_unit) or risk_unit <= 0 or risk_unit >= entry:
+        return None
+    return {
+        "delta": delta, "risk_unit": risk_unit,
+        "sl": entry - risk_unit,
+        "tp1": entry + 1.5 * risk_unit,
+        "tp2": entry + 2.5 * risk_unit,
+        "tp3": entry + 4.0 * risk_unit,
+    }
+
+
 def best_option(coin, signal, underlying, payload):
     rows = payload.get("rows")
     if not isinstance(rows, list):
@@ -434,6 +456,11 @@ def best_option(coin, signal, underlying, payload):
         bid_usd = bid * underlying
         ask_usd = ask * underlying
         limit_usd = ask_usd
+        # Market-derived premium risk: first-order option repricing from live delta
+        # and the confirmed 5m underlying ATR. Never substitute fixed percentages.
+        levels = market_risk_levels(limit_usd, signal.get("atr"), row.get("delta"))
+        if levels is None:
+            continue
         # Alert-only scanner: no affordability gate and no order submission.
         # CoinSwitch ETH options screen shows 1 lot = 0.1 ETH. The upstream
         # Deribit min_trade_amount is not the CoinSwitch lot multiplier, so
@@ -443,8 +470,7 @@ def best_option(coin, signal, underlying, payload):
         estimated_inr = limit_usd * cost_quantity * USD_INR_BUFFER if cost_quantity > 0 else None
         candidates.append({"name": name, "strike": strike, "expiry": expiry, "expiry_rank": expiry_rank[expiry], "bid": bid_usd,
                            "ask": ask_usd, "entry": limit_usd, "spread": spread,
-                           "sl": limit_usd * 0.75, "tp1": limit_usd * 1.25, "tp2": limit_usd * 1.50,
-                           "tp3": limit_usd * 1.75, "cost": estimated_inr})
+                           **levels, "cost": estimated_inr})
     if not candidates:
         raise RuntimeError("किसी current/future expiry में 2% तक spread, live quote और OI/volume वाला eligible " + wanted_side + " contract नहीं मिला")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["strike"] - underlying), x["spread"]))
@@ -554,10 +580,11 @@ def main():
                 f"Underlying: {underlying:,.2f} USD\n"
                 f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD\n"
                 f"Suggested LIMIT BUY: {option['entry']:.4f} USD\n"
-                f"🛑 SL (-25%): {option['sl']:.4f} USD\n"
-                f"🎯 TP1 (+25%): {option['tp1']:.4f} USD\n"
-                f"🎯 TP2 (+50%): {option['tp2']:.4f} USD\n"
-                f"🏁 Final target (+75%): {option['tp3']:.4f} USD\n"
+                f"🛑 Market SL (1× Delta-ATR): {option['sl']:.4f} USD\n"
+                f"🎯 TP1 (1.5R): {option['tp1']:.4f} USD\n"
+                f"🎯 TP2 (2.5R): {option['tp2']:.4f} USD\n"
+                f"🏁 Final target (4R): {option['tp3']:.4f} USD\n"
+                f"Risk unit: {option['risk_unit']:.4f} USD | Delta: {option['delta']:.4f}\n"
                 f"Spread: {option['spread']*100:.2f}% (max 2%) | {cost_line}\n"
                 f"Option quote source: {quote_source} (CoinSwitch price not live-verified)\n"
                 f"RSI 14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
@@ -603,6 +630,7 @@ def main():
                     "source": quote_source, "entry": option["entry"],
                     "sl": option["sl"], "tp1": option["tp1"],
                     "tp2": option["tp2"], "tp3": option["tp3"],
+                    "delta": option["delta"], "risk_unit": option["risk_unit"],
                     "peak": option["entry"], "stage": 0,
                     "status": "PENDING_ENTRY", "monitor_state": "WAITING_FOR_ENTRY_LEVEL", "created_at": datetime.now(timezone.utc).isoformat()
                 })

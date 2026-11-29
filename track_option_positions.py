@@ -106,6 +106,32 @@ def main():
             mark=float(row.get("mark_price") or 0)
             underlying=float(payload.get("underlying") or 0)
             if mark<=0: raise RuntimeError("Premium unavailable")
+            # Upgrade older active paper records only when their stored signal ATR and
+            # this contract's live delta allow a market-derived risk unit to be rebuilt.
+            if p.get("signal_type") != "JACKPOT" and not float(p.get("risk_unit") or 0):
+                try:
+                    legacy_atr = float(p.get("signal_atr") or 0)
+                    live_delta = abs(float(row.get("delta")))
+                except (TypeError, ValueError):
+                    legacy_atr, live_delta = 0.0, 0.0
+                legacy_risk = legacy_atr * live_delta
+                legacy_entry = float(p.get("paper_entry_price") or p.get("entry") or 0)
+                if (legacy_atr > 0 and 0 < live_delta <= 1 and 0 < legacy_risk < legacy_entry):
+                    p["delta"] = live_delta
+                    p["risk_unit"] = legacy_risk
+                    p["sl"] = legacy_entry - legacy_risk
+                    p["tp1"] = legacy_entry + 1.5 * legacy_risk
+                    p["tp2"] = legacy_entry + 2.5 * legacy_risk
+                    p["tp3"] = legacy_entry + 4.0 * legacy_risk
+                    p["market_levels_rebuilt_at"] = datetime.now(timezone.utc).isoformat()
+                    changed = True
+                else:
+                    p["status"] = "RISK_LEVELS_UNAVAILABLE"
+                    p["monitor_note"] = "Legacy fixed-percentage levels were not reused; market ATR/Delta inputs unavailable."
+                    p["last_checked"] = datetime.now(timezone.utc).isoformat()
+                    changed = True
+                    print(coin + " " + str(p.get("contract")) + ": legacy record needs market risk inputs; fixed percentage levels not reused")
+                    continue
             # /api/options/{coin} normalizes every provider quote to underlying-coin
             # units; convert to USD once for all sources, including Paradex ZEC.
             premium=(bid if bid>0 else mark)*underlying
@@ -123,12 +149,24 @@ def main():
                     p["planned_tp1"] = p.get("tp1")
                     p["planned_tp2"] = p.get("tp2")
                     p["planned_tp3"] = p.get("tp3")
-                    # Preserve the existing percentage rules, recalculated from the simulated ASK entry.
+                    # Rebase the market-derived levels to the simulated public ASK.
+                    # If the stored market risk unit is missing/invalid, do not activate a
+                    # paper position with fabricated stop/targets.
                     if p.get("signal_type") != "JACKPOT":
-                        p["sl"] = ask_premium * 0.75
-                        p["tp1"] = ask_premium * 1.25
-                        p["tp2"] = ask_premium * 1.50
-                        p["tp3"] = ask_premium * 1.75
+                        risk_unit = float(p.get("risk_unit") or 0)
+                        if not (risk_unit > 0 and ask_premium > risk_unit):
+                            p["status"] = "PENDING_ENTRY"
+                            p["monitor_state"] = "MARKET_RISK_INPUT_UNAVAILABLE"
+                            p["paper_entry_price"] = None
+                            p["last_premium"] = premium
+                            p["last_checked"] = datetime.now(timezone.utc).isoformat()
+                            changed = True
+                            print(coin + " " + str(p.get("contract")) + ": market risk input unavailable; paper entry not activated")
+                            continue
+                        p["sl"] = ask_premium - risk_unit
+                        p["tp1"] = ask_premium + 1.5 * risk_unit
+                        p["tp2"] = ask_premium + 2.5 * risk_unit
+                        p["tp3"] = ask_premium + 4.0 * risk_unit
                     p["entry_confirmed_at"] = datetime.now(timezone.utc).isoformat()
                     p["entry_fill_method"] = "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
                     p["entry_level_alerted"] = True
@@ -180,18 +218,19 @@ def main():
                     f"Previous: {previous_premium:.4f} USD\nCurrent: {premium:.4f} USD\n"
                     f"Move: {sudden_move:+.4f} USD\nPlease review manually; no order placed."
                 )
-            entry=float(p["entry"]); peak=max(float(p.get("peak",entry)),premium)
+            suggested_entry=float(p["entry"])
+            paper_entry=float(p.get("paper_entry_price") or suggested_entry)
+            entry=paper_entry if p.get("status") == "ACTIVE" else suggested_entry
+            peak=max(float(p.get("peak",entry)),premium)
             stage=int(p.get("stage",0)); p["peak"]=peak
             sl=float(p["sl"]); tp1=float(p["tp1"]); tp2=float(p["tp2"]); tp3=float(p["tp3"])
             msg=None
             rocket_msg=None
-            paper_entry=float(p.get("paper_entry_price") or entry)
             move_pct=(premium/paper_entry-1.0)*100.0 if paper_entry>0 else 0.0
             jackpot = p.get("signal_type") == "JACKPOT"
-            tp1_label = "2x premium" if jackpot else "+25%"
-            tp2_label = "5x premium" if jackpot else "+50%"
-            tp3_change_pct = ((tp3 / entry) - 1.0) * 100.0 if entry > 0 else 0.0
-            tp3_label = "10x premium" if jackpot else f"+{tp3_change_pct:.0f}%"
+            tp1_label = "2x premium" if jackpot else "1.5R"
+            tp2_label = "5x premium" if jackpot else "2.5R"
+            tp3_label = "10x premium" if jackpot else "4R"
             if premium<=sl:
                 msg=f"📣 OPTION RESULT — 🛑 INITIAL SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nSL: {sl:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
                 p["status"]="STOPPED"
@@ -241,12 +280,10 @@ def main():
                              "Target is not yet hit. Review manually; no order was placed.")
                         p[near_key]=True
                         break
-            # Keep the +75% rocket alert only when this record has a later final target.
-            # For current +75% TP3 records, the final-target alert already covers this milestone.
+            # Extra momentum milestone is measured in market-derived R, not a fixed percent.
             if (not p.get("rocket_alerted",False)
-                    and tp3_change_pct > 75.0 + 1e-6
-                    and premium >= entry * 1.75):
-                rocket_msg=f"🚀 ROCKET ALERT — +75% PREMIUM MOVE\n{coin} {p['contract']}\nOriginal Entry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nMove from entry: {move_pct:+.2f}%\nSame signal — no new entry or order. Check existing targets / manage manually."
+                    and risk_unit > 0 and premium >= entry + 3.0 * risk_unit):
+                rocket_msg=f"🚀 MOMENTUM ALERT — +3R PREMIUM MOVE\n{coin} {p['contract']}\nSimulated Entry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nMove: {move_pct:+.2f}%\nSame signal — no new entry or order. Review the existing targets manually."
             p["last_premium"]=premium
             p["last_checked"]=datetime.now(timezone.utc).isoformat()
             changed=True
