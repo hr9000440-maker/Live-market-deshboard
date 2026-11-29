@@ -6,6 +6,8 @@ on:
       - "ai_hacker_precision.py"
       - "ai_hacker_data_bridge.py"
       - "ai_hacker_news.py"
+      - "ai_hacker_autorepair.py"
+      - "tests/test_ai_hacker_autorepair.py"
       - "app.py"
       - "tests/test_ai_hacker_precision.py"
       - ".github/workflows/ai-hacker-paper-tests.yml"
@@ -14,7 +16,9 @@ on:
       - "ai-hacker-paper-lab"
     paths:
       - "ai_hacker_precision.py"
-      - "tests/test_ai_hacker_precision.py"
+      - "ai_hacker_data_bridge.py"
+      - "ai_hacker_autorepair.py"
+      - "tests/test_ai_hacker_*.py"
 
 permissions:
   contents: read
@@ -28,4 +32,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run isolated paper-lab tests
-        run: python -m unittest discover -s tests -p "test_ai_hacker_precision.py" -v
+        run: python -m unittest discover -s tests -p "test_ai_hacker_*.py" -v
