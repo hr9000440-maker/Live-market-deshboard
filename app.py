@@ -147,14 +147,35 @@ def add_cors_headers(response):
 
 
 
-def _fetch_json(url, timeout=12):
+def _fetch_json(url, timeout=12, retries=3):
+    """Fetch public market data with bounded retry/backoff for transient provider failures."""
     import json
-    from urllib.request import Request, urlopen
-    req = Request(url, headers={"Accept": "application/json", "User-Agent": "LiveMarketDashboard/1.0"})
-    with urlopen(req, timeout=timeout) as response:
-        if response.status != 200:
-            raise RuntimeError("upstream HTTP " + str(response.status))
-        return json.loads(response.read().decode("utf-8"))
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "LiveMarketDashboard/1.0"},
+    )
+    errors = []
+    for attempt in range(max(1, int(retries))):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
+                if response.status != 200:
+                    raise RuntimeError("upstream HTTP " + str(response.status))
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:160]
+            errors.append("HTTP " + str(exc.code) + (": " + detail if detail else ""))
+            # Retry rate limits and server-side failures only; do not hide permanent client errors.
+            if exc.code not in (408, 425, 429) and exc.code < 500:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+            errors.append(type(exc).__name__ + ": " + str(exc)[:160])
+        if attempt + 1 < max(1, int(retries)):
+            time.sleep(min(2 ** attempt, 8))
+    raise RuntimeError("upstream request failed after " + str(max(1, int(retries))) +
+                       " attempts: " + " | ".join(errors))
 
 
 @app.get("/api/options/<coin>")
