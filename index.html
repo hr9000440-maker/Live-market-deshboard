@@ -1333,13 +1333,13 @@ function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,
  entries[key]=entry;localStorage.setItem(AUTO_OPTION_ENTRY_KEY,JSON.stringify(entries));
  const rows=getOptionTrackerRows(),last=rows.find(x=>x.contract===contract&&x.auto===true);
  if(last&&Number(last.current)===Number(current)&&last.status===status)return;
- rows.unshift({time:Date.now(),contract,current,entry:e,sl:initialSL,tp1:t1,tp2:t2,tp3:t3,delta:entry.delta,riskUnit:risk,trailSL:Number(entry.trailSL),peak:Number(entry.peak),status,auto:true,coin,signal});
- saveOptionTrackerRows(rows.slice(0,500));
+ rows.unshift({ts:Date.now(),time:new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),contract,current,entry:e,change:current-e,changePct:(current-e)/e*100,sl:initialSL,t1,t2,t3,delta:entry.delta,riskUnit:risk,trailSL:Number(entry.trailSL),peak:Number(entry.peak),status,auto:true,coin,signal});
+ localStorage.setItem(OPTION_TRACK_KEY,JSON.stringify(rows.slice(0,500)));
  document.getElementById('trackLatest').textContent=fmt(current);
  document.getElementById('trackMovement').textContent=fmt((current/e-1)*100)+'%';
  document.getElementById('trackStatus').textContent=status;
  document.getElementById('trackCount').textContent=String(rows.length);
- renderOptionTrackerRows();
+ renderOptionMovementTracker();
  if(milestone)notifyOptionMilestone(contract,milestone,current,e);
 }
 function saveOptionMovementSnapshot(){
