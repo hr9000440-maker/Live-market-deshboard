@@ -1,16 +1,16 @@
 {
-  "generated_at_utc": "2026-11-29T05:06:19.056899+00:00",
-  "total_signals": 34,
+  "generated_at_utc": "2026-11-29T06:02:23.755425+00:00",
+  "total_signals": 35,
   "status_counts": {
     "STOPPED": 19,
     "TRAIL_STOPPED": 2,
     "TARGET_HIT": 6,
     "EXPIRED": 4,
-    "ACTIVE": 3
+    "ACTIVE": 4
   },
-  "active_signals": 3,
+  "active_signals": 4,
   "closed_or_resolved_signals": 31,
-  "signals_with_quality_metrics": 22,
+  "signals_with_quality_metrics": 23,
   "legacy_or_incomplete_metric_records": 12,
   "records_missing_valid_entry": 0,
   "by_coin": {
@@ -19,7 +19,7 @@
       "STOPPED": 11,
       "TARGET_HIT": 3,
       "EXPIRED": 3,
-      "ACTIVE": 1
+      "ACTIVE": 2
     },
     "DOGE": {
       "ACTIVE": 1
@@ -717,9 +717,9 @@
       "stage": 0,
       "entry": 2647.396225,
       "peak": 2949.2635,
-      "last_premium": 2637.896365,
+      "last_premium": 2464.86096,
       "max_favorable_pct": 11.4,
-      "last_mark_pct": -0.36,
+      "last_mark_pct": -6.89,
       "signal_time": "2026-11-28T09:51:38.725052+00:00",
       "has_quality_metrics": true,
       "rsi": 35.71784065717286,
@@ -743,9 +743,9 @@
       "stage": 0,
       "entry": 76.65525,
       "peak": 81.82100000000001,
-      "last_premium": 73.92644999999999,
+      "last_premium": 70.73285,
       "max_favorable_pct": 6.74,
-      "last_mark_pct": -3.56,
+      "last_mark_pct": -7.73,
       "signal_time": "2026-11-28T09:51:40.562383+00:00",
       "has_quality_metrics": true,
       "rsi": 33.23288524745851,
@@ -899,9 +899,9 @@
       "stage": 0,
       "entry": 0.01493,
       "peak": 0.01493,
-      "last_premium": 0.01348,
+      "last_premium": 0.01343,
       "max_favorable_pct": 0.0,
-      "last_mark_pct": -9.71,
+      "last_mark_pct": -10.05,
       "signal_time": "2026-11-28T13:50:17.681989+00:00",
       "has_quality_metrics": true,
       "rsi": 24.727683592768173,
@@ -916,6 +916,32 @@
       "confirmation": "GOOD — ADX/MACD/Volume aligned",
       "market_data_source": "Binance Spot 5m / KuCoin Spot 15m",
       "option_quote_source": "Gate.io public options API"
+    },
+    {
+      "coin": "BTC",
+      "contract": "BTC-11DEC26-61000-C",
+      "direction": "STRONG BUY CALL",
+      "status": "ACTIVE",
+      "stage": 0,
+      "entry": 1695.89649,
+      "peak": 1695.89649,
+      "last_premium": null,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": null,
+      "signal_time": "2026-11-29T05:55:38.417310+00:00",
+      "has_quality_metrics": true,
+      "rsi": 71.347652393432,
+      "volume_ratio": 3.945644656032308,
+      "candle_body_ratio": 0.6739130434783014,
+      "macd": 55.47527960281877,
+      "macd_signal": 36.268463561305275,
+      "macd_hist": 19.2068160415135,
+      "adx": 48.81080594347333,
+      "atr": 64.79928571428484,
+      "atr_pct": 0.10873071219113734,
+      "confirmation": "GOOD — ADX/MACD/Volume aligned",
+      "market_data_source": "Binance Spot 5m / KuCoin Spot 15m / Binance Spot 1h (1h context)",
+      "option_quote_source": "Deribit public options API"
     }
   ],
   "interpretation": [
