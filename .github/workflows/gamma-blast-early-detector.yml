@@ -33,7 +33,7 @@ jobs:
       - name: Save independent Gamma Blast baseline and duplicate state
         if: always()
         run: |
-          if [[ -n "$(git status --porcelain state/gamma_blast_state.json)" ]]; then
+          if [[ -n "$(git status --porcelain state/gamma_blast_state.json state/gamma_blast_audit_events.json)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add state/gamma_blast_state.json
