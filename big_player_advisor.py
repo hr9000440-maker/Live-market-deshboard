@@ -1,4 +1,4 @@
-"""Read-only Binance USD-M futures flow advisor.
+"""Read-only Bybit V5 linear futures flow advisor.
 
 This module detects unusual directional pressure; it cannot identify a trader's
 identity or prove that a trade belongs to an institution/whale.
@@ -63,7 +63,9 @@ def _request(fetch_json, path, params):
         rows = (payload.get("result") or {}).get("list") or []
         if payload.get("retCode") != 0 or not rows:
             raise RuntimeError("Bybit account ratio: " + str(payload.get("retMsg", "no data")))
-        return [{"longShortRatio": x.get(" buyRatio") or x.get("buyRatio")} for x in reversed(rows)]
+        return [{"longShortRatio": (
+            (_number(x.get("buyRatio"), 0) or 0) / (_number(x.get("sellRatio"), 0) or 1)
+        )} for x in reversed(rows)]
     if path.endswith("/depth"):
         payload = fetch_json("https://api.bybit.com/v5/market/orderbook?category=linear&symbol=" + symbol + "&limit=50", timeout=8)
         result = payload.get("result") or {}
