@@ -165,6 +165,10 @@ async function candles(coin) {
   for (const trade of perf.trades) totals[trade.status] = (totals[trade.status] || 0) + 1;
   console.log('Performance tracking: ' + JSON.stringify(totals)
     + '; updates=' + changes.length + '; data errors=' + dataErrors.length);
+  if (dataErrors.length) {
+    console.error('Performance tracking incomplete; one or more active trades had no fresh completed candles.');
+    process.exitCode = 1;
+  }
 })().catch(e => {
   console.error(e);
   process.exit(1);
