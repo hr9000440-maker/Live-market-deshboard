@@ -717,8 +717,10 @@
     "stage": 0,
     "status": "ACTIVE",
     "created_at": "2026-11-28T09:51:38.725052+00:00",
-    "last_premium": 2464.86096,
-    "last_checked": "2026-11-29T05:28:04.523317+00:00"
+    "last_premium": 2407.54923,
+    "last_checked": "2026-11-29T06:13:37.931411+00:00",
+    "entry_level_alerted": true,
+    "last_alerted_premium": 2407.54923
   },
   {
     "key": "ETH|ETH-29NOV26-1720-P|STRONG BUY PUT|1795858200000",
@@ -752,8 +754,10 @@
     "stage": 0,
     "status": "ACTIVE",
     "created_at": "2026-11-28T09:51:40.562383+00:00",
-    "last_premium": 70.73285,
-    "last_checked": "2026-11-29T05:28:06.206504+00:00"
+    "last_premium": 65.9488,
+    "last_checked": "2026-11-29T06:13:40.645460+00:00",
+    "entry_level_alerted": true,
+    "last_alerted_premium": 65.9488
   },
   {
     "key": "BTC|BTC-29NOV26-59000-P|STRONG BUY PUT|1795861800000",
@@ -965,8 +969,10 @@
     "stage": 0,
     "status": "ACTIVE",
     "created_at": "2026-11-28T13:50:17.681989+00:00",
-    "last_premium": 0.01343,
-    "last_checked": "2026-11-29T05:28:08.253044+00:00"
+    "last_premium": 0.01327,
+    "last_checked": "2026-11-29T06:13:43.366866+00:00",
+    "entry_level_alerted": true,
+    "last_alerted_premium": 0.01327
   },
   {
     "key": "BTC|BTC-11DEC26-61000-C|STRONG BUY CALL|1795931400000",
@@ -999,6 +1005,10 @@
     "peak": 1695.89649,
     "stage": 0,
     "status": "ACTIVE",
-    "created_at": "2026-11-29T05:55:38.417310+00:00"
+    "created_at": "2026-11-29T05:55:38.417310+00:00",
+    "entry_level_alerted": true,
+    "last_alerted_premium": 1634.75565,
+    "last_premium": 1634.75565,
+    "last_checked": "2026-11-29T06:13:44.046980+00:00"
   }
 ]
