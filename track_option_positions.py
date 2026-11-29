@@ -123,12 +123,23 @@ def main():
                     p["planned_tp1"] = p.get("tp1")
                     p["planned_tp2"] = p.get("tp2")
                     p["planned_tp3"] = p.get("tp3")
-                    # Preserve the existing percentage rules, recalculated from the simulated ASK entry.
+                    # Rebase the precomputed market-derived Delta-ATR levels to the
+                    # simulated ASK entry, preserving the same market risk unit.
                     if p.get("signal_type") != "JACKPOT":
-                        p["sl"] = ask_premium * 0.75
-                        p["tp1"] = ask_premium * 1.25
-                        p["tp2"] = ask_premium * 1.50
-                        p["tp3"] = ask_premium * 1.75
+                        risk_unit = float(p.get("risk_unit") or 0)
+                        if risk_unit <= 0 or ask_premium <= risk_unit:
+                            p["status"] = "PENDING_ENTRY"
+                            p["monitor_state"] = "MARKET_RISK_INPUT_UNAVAILABLE"
+                            p["paper_entry_price"] = None
+                            p["last_premium"] = premium
+                            p["last_checked"] = datetime.now(timezone.utc).isoformat()
+                            changed = True
+                            print(coin + " " + str(p.get("contract")) + ": market risk unit unavailable; paper entry not activated")
+                            continue
+                        p["sl"] = ask_premium - risk_unit
+                        p["tp1"] = ask_premium + 1.5 * risk_unit
+                        p["tp2"] = ask_premium + 2.5 * risk_unit
+                        p["tp3"] = ask_premium + 4.0 * risk_unit
                     p["entry_confirmed_at"] = datetime.now(timezone.utc).isoformat()
                     p["entry_fill_method"] = "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
                     p["entry_level_alerted"] = True
@@ -188,10 +199,11 @@ def main():
             paper_entry=float(p.get("paper_entry_price") or entry)
             move_pct=(premium/paper_entry-1.0)*100.0 if paper_entry>0 else 0.0
             jackpot = p.get("signal_type") == "JACKPOT"
-            tp1_label = "2x premium" if jackpot else "+25%"
-            tp2_label = "5x premium" if jackpot else "+50%"
+            risk_unit = float(p.get("risk_unit") or max(entry - sl, 0.0))
+            tp1_label = "2x premium" if jackpot else "1.5R"
+            tp2_label = "5x premium" if jackpot else "2.5R"
+            tp3_label = "10x premium" if jackpot else "4R"
             tp3_change_pct = ((tp3 / entry) - 1.0) * 100.0 if entry > 0 else 0.0
-            tp3_label = "10x premium" if jackpot else f"+{tp3_change_pct:.0f}%"
             if premium<=sl:
                 msg=f"📣 OPTION RESULT — 🛑 INITIAL SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nSL: {sl:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
                 p["status"]="STOPPED"
@@ -214,15 +226,15 @@ def main():
                 if premium<=trail:
                     msg=f"📣 OPTION RESULT — 🔒 TRAILING SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nPeak Premium: {peak:.4f} USD\nCurrent Premium: {premium:.4f} USD\nTrailing SL: {trail:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
                     p["status"]="TRAIL_STOPPED"
-            # Early risk warnings are advisory only; the original 25% hard SL is unchanged.
-            # Stage 1 warns at -18%; stage 2 warns at -22%; stage 3 is the hard SL.
-            if p.get("status")=="ACTIVE" and msg is None:
+            # Advisory warnings are based on fractions of the market-derived risk unit,
+            # not fixed premium percentages. The hard stop remains the calculated SL.
+            if p.get("status")=="ACTIVE" and msg is None and risk_unit > 0:
                 risk_stage=int(p.get("risk_stage",0))
-                if premium<=entry*0.78 and risk_stage<2:
-                    msg=f"⚠️ OPTION RISK WARNING — -22% / HIGH RISK\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\nHard SL remains: {sl:.4f} USD\nLoss from entry: {move_pct:+.2f}%\nPlease review the position manually. No order was placed."
+                if premium <= entry - 0.90 * risk_unit and risk_stage < 2:
+                    msg=f"⚠️ OPTION RISK WARNING — 0.9R FROM ENTRY\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\nMarket SL: {sl:.4f} USD\nPlease review manually. No order was placed."
                     p["risk_stage"]=2
-                elif premium<=entry*0.82 and risk_stage<1:
-                    msg=f"⚠️ OPTION EARLY WARNING — -18%\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\nHard SL remains: {sl:.4f} USD\nLoss from entry: {move_pct:+.2f}%\nPlease review the position manually. No order was placed."
+                elif premium <= entry - 0.70 * risk_unit and risk_stage < 1:
+                    msg=f"⚠️ OPTION EARLY WARNING — 0.7R FROM ENTRY\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\nMarket SL: {sl:.4f} USD\nPlease review manually. No order was placed."
                     p["risk_stage"]=1
             # One-time heads-up when premium covers 80% of the distance to each target.
             # Existing TP hit rules and trailing-stop logic remain unchanged.
@@ -244,8 +256,7 @@ def main():
             # Keep the +75% rocket alert only when this record has a later final target.
             # For current +75% TP3 records, the final-target alert already covers this milestone.
             if (not p.get("rocket_alerted",False)
-                    and tp3_change_pct > 75.0 + 1e-6
-                    and premium >= entry * 1.75):
+                    and premium >= entry + 3.0 * risk_unit):
                 rocket_msg=f"🚀 ROCKET ALERT — +75% PREMIUM MOVE\n{coin} {p['contract']}\nOriginal Entry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nMove from entry: {move_pct:+.2f}%\nSame signal — no new entry or order. Check existing targets / manage manually."
             p["last_premium"]=premium
             p["last_checked"]=datetime.now(timezone.utc).isoformat()
