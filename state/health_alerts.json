@@ -1,8 +1,10 @@
 {
   "active_issues": [
-    "CoinSwitch futures klines feed"
+    "CoinSwitch futures klines feed",
+    "DOGE options gateway"
   ],
   "alerted_issues": [
-    "CoinSwitch futures klines feed"
+    "CoinSwitch futures klines feed",
+    "DOGE options gateway"
   ]
 }
