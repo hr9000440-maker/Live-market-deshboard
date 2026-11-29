@@ -24,7 +24,7 @@ class PrecisionAuditorTests(unittest.TestCase):
 
     def test_stale_data_is_rejected(self):
         rows = [dict(row) for row in self.candles["1m"]]
-        rows[-1]["start_time"] = self.now - 10 * 60_000
+        for row in rows:\n            row["start_time"] -= 10 * 60_000
         ok, errors, _ = validate_candles(rows, "1m", self.now)
         self.assertFalse(ok)
         self.assertTrue(any("stale" in error for error in errors))
