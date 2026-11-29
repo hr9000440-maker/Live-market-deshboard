@@ -604,7 +604,7 @@ def main():
                     "sl": option["sl"], "tp1": option["tp1"],
                     "tp2": option["tp2"], "tp3": option["tp3"],
                     "peak": option["entry"], "stage": 0,
-                    "status": "ACTIVE", "created_at": datetime.now(timezone.utc).isoformat()
+                    "status": "PENDING_ENTRY", "monitor_state": "WAITING_FOR_ENTRY_LEVEL", "created_at": datetime.now(timezone.utc).isoformat()
                 })
                 os.makedirs("state", exist_ok=True)
                 with open(positions_path, "w", encoding="utf-8") as pf:
