@@ -46,7 +46,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <div class="grid" style="margin-top:12px"><div class="result"><small>Underlying Price</small><strong id="optUnderlying">—</strong></div><div class="result"><small>Listed Contracts</small><strong id="optCount">—</strong></div><div class="result"><small>Data Updated</small><strong id="optUpdated">—</strong></div></div>
 <div class="result" style="margin-top:10px"><small>OPTION CHAIN POSITION MAP — Call/Put OI, top strikes और visible bid/ask liquidity</small><strong id="optChainSummary" style="font-size:13px;line-height:1.6;white-space:normal">Option chain analysis लोड हो रहा है…</strong></div>
 <p id="optStatus" class="note" aria-live="polite">Options data लोड हो रहा है…</p>
-<div class="option-table-wrap"><table class="option-table"><thead><tr><th>Contract</th><th>Strike</th><th>Type</th><th>ITM / OTM</th><th>Bid (USD)</th><th>Ask (USD)</th><th>Mark (USD)</th><th>Spread (%)</th><th>Entry (USD)</th><th>SL (25%)</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Bid Size</th><th>Ask Size</th><th>Delta</th><th>Gamma</th><th>Vega</th><th>Theta</th><th>IV %</th><th>OI</th><th>24h Vol</th><th>Trade Signal</th></tr></thead><tbody id="optRows"><tr><td colspan="23">डेटा लोड हो रहा है…</td></tr></tbody></table></div>
+<div class="option-table-wrap"><table class="option-table"><thead><tr><th>Contract</th><th>Strike</th><th>Type</th><th>ITM / OTM</th><th>Bid (USD)</th><th>Ask (USD)</th><th>Mark (USD)</th><th>Spread (%)</th><th>Entry (USD)</th><th>SL (25%)</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Bid Size</th><th>Ask Size</th><th>Delta</th><th>Gamma</th><th>Vega</th><th>Theta</th><th>IV (API)</th><th>OI</th><th>24h Vol</th><th>Trade Signal</th></tr></thead><tbody id="optRows"><tr><td colspan="23">डेटा लोड हो रहा है…</td></tr></tbody></table></div>
 <p class="note">Option chain में provider से उपलब्ध Delta/Gamma/Vega/Theta/IV, OI, volume और top-of-book Bid/Ask size दिखते हैं। यह full-depth order book नहीं है। OI में हर contract पर buyer और seller दोनों होते हैं; OI से अकेले buyer/seller की पहचान नहीं होती। Call/Put OI concentration केवल संभावित support/resistance क्षेत्र का संकेत है। जहाँ provider Greeks या size नहीं देता वहाँ — दिखेगा, अनुमान नहीं। Signal के लिए live bid/ask, spread और liquidity जाँचे जाते हैं। Option premium SL = Entry से 25% नीचे; TP1/TP2/TP3 = Entry से 25%/50%/75% ऊपर। कोई automatic order place नहीं होता।</p>
 </section>
 
@@ -479,7 +479,7 @@ async function loadCryptoOptions(){
  const expiry=document.getElementById('optExpiry'),expiryStatus=document.getElementById('optExpiryStatus');
  const hasPreviousRows=!!(cryptoOptionData[coin]&&cryptoOptionData[coin].length);
  status.textContent=hasPreviousRows?coin+' का पिछला उपलब्ध डेटा दिख रहा है; नया live data अपडेट हो रहा है।':coin+' option data server से लिया जा रहा है…';
- if(!hasPreviousRows)rowsEl.innerHTML='<tr><td colspan="14">Live option data प्राप्त किया जा रहा है…</td></tr>';
+ if(!hasPreviousRows)rowsEl.innerHTML='<tr><td colspan="23">Live option data प्राप्त किया जा रहा है…</td></tr>';
  expiry.innerHTML='<option value="">Expiry लोड हो रही है…</option>';
  if(expiryStatus)expiryStatus.textContent='Server से active expiry जाँची जा रही है…';
  const url='https://live-market-deshboard.onrender.com/api/options/'+encodeURIComponent(coin)+'?ts='+Date.now();
@@ -540,7 +540,7 @@ async function loadCryptoOptions(){
   if(token!==optionLoadToken)return;
   cryptoOptionDataFresh[coin]=false;
   status.textContent='DATA UNAVAILABLE • '+(e.message||'Options API error')+'। Retry करके दोबारा जाँचें।';
-  rowsEl.innerHTML='<tr><td colspan="16">DATA UNAVAILABLE • Live option quotes अभी नहीं मिले।</td></tr>';
+  rowsEl.innerHTML='<tr><td colspan="23">DATA UNAVAILABLE • Live option quotes अभी नहीं मिले।</td></tr>';
   expiry.innerHTML='<option value="">Expiry unavailable — Retry करें</option>';
   if(expiryStatus)expiryStatus.textContent='Expiry API से data नहीं मिला।';
   document.getElementById('optUnderlying').textContent='—';
