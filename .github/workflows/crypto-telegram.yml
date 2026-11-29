@@ -2,6 +2,11 @@ name: Crypto Telegram Signals
 
 # Automated 15m closed-candle futures direction alerts; signal-only, no orders.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/crypto-telegram.js'
+      - '.github/workflows/crypto-telegram.yml'
   workflow_dispatch:
   schedule:
     - cron: '*/15 * * * *'
