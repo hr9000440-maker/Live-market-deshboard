@@ -723,7 +723,7 @@ function resolveDashboardOptionDelta(row,underlying){
  if(!(Number.isFinite(spot)&&spot>0&&Number.isFinite(strike)&&strike>0&&Number.isFinite(iv)&&iv>0&&iv<=5))return null;
  const expiry=cryptoOptionExpiry(row).toUpperCase();
  const months={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
- let expiryMs=NaN,match=expiry.match(/^(\\d{1,2})([A-Z]{3})(\\d{2}|\\d{4})$/);
+ let expiryMs=NaN,match=expiry.match(/^(\d{1,2})([A-Z]{3})(\d{2}|\d{4})$/);
  if(match&&months[match[2]]!==undefined){
   const year=Number(match[3])+(Number(match[3])<100?2000:0);
   expiryMs=Date.UTC(year,months[match[2]],Number(match[1]),8,0,0);
