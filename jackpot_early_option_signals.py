@@ -2,7 +2,7 @@
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
 Uses fresh completed 1m impulse candles for earlier movement capture; scans run on the GitHub schedule. Option ask premium
-must be BTC ₹0-100 or ETH/BNB/ZEC ₹0-30 equivalent, with live bid/ask, OI/volume and <=10% spread.
+must be BTC/ETH/BNB/ZEC ₹0-100 equivalent, with live bid/ask, OI/volume and <=10% spread.
 """
 import json
 import os
@@ -79,7 +79,7 @@ BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
 MIN_PREMIUM_INR = 0.0
-MAX_PREMIUM_INR_BY_COIN = {"BTC": 200.0, "ETH": 200.0, "BNB": 200.0, "ZEC": 200.0}
+MAX_PREMIUM_INR_BY_COIN = {"BTC": 100.0, "ETH": 100.0, "BNB": 100.0, "ZEC": 100.0}
 MAX_SPREAD = 0.10
 
 
