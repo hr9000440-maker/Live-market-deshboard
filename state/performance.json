@@ -67,6 +67,42 @@
       "status": "SL HIT",
       "createdAt": "2026-11-29T07:44:19.588Z",
       "closedAt": "2026-11-29T08:00:00.000Z"
+    },
+    {
+      "key": "ZEC:1795975200000:BUY / LONG",
+      "coin": "ZEC",
+      "side": "BUY / LONG",
+      "candleTime": 1795975200000,
+      "entry": 752.23,
+      "sl": 741.2420000000001,
+      "tp1": 763.218,
+      "tp2": 774.2059999999999,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T18:23:46.165Z"
+    },
+    {
+      "key": "BNB:1795975200000:BUY / LONG",
+      "coin": "BNB",
+      "side": "BUY / LONG",
+      "candleTime": 1795975200000,
+      "entry": 556.28,
+      "sl": 553.794,
+      "tp1": 558.766,
+      "tp2": 561.252,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T18:23:46.827Z"
+    },
+    {
+      "key": "SOL:1795975200000:BUY / LONG",
+      "coin": "SOL",
+      "side": "BUY / LONG",
+      "candleTime": 1795975200000,
+      "entry": 72.07,
+      "sl": 71.65799999999999,
+      "tp1": 72.482,
+      "tp2": 72.894,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T18:23:47.579Z"
     }
   ]
 }
