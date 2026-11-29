@@ -136,7 +136,12 @@ def main():
                     changed = True
                 else:
                     p["status"] = "RISK_LEVELS_UNAVAILABLE"
-                    p["monitor_note"] = "Legacy fixed-percentage levels were not reused; market ATR/Delta inputs unavailable."
+                    p["legacy_fixed_levels"] = {
+                        "sl": p.get("sl"), "tp1": p.get("tp1"),
+                        "tp2": p.get("tp2"), "tp3": p.get("tp3")
+                    }
+                    p["sl"] = p["tp1"] = p["tp2"] = p["tp3"] = None
+                    p["monitor_note"] = "Market Greeks/IV unavailable; old fixed-percentage levels hidden and not used."
                     p["last_checked"] = datetime.now(timezone.utc).isoformat()
                     changed = True
                     print(coin + " " + str(p.get("contract")) + ": legacy record needs market risk inputs; fixed percentage levels not reused")
