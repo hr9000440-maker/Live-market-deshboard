@@ -13,6 +13,7 @@ SL_PCT = 0.25
 MAX_SPREAD_PCT = 10.0
 MIN_PREMIUM_JUMP_PCT = 8.0
 MIN_UNDERLYING_MOVE_PCT = 0.18
+MIN_DELTA_ABS = 0.05
 MIN_VOLUME_RATIO = 1.20
 
 def num(row, *keys):
@@ -67,6 +68,39 @@ def underlying_move(coin):
         except Exception as exc:
             errors.append(source + ": " + str(exc)[:100])
     raise RuntimeError("1m underlying candles unavailable: " + " | ".join(errors))
+
+def market_confirmation(coin, side):
+    """Fail closed unless 1m direction and 15m EMA trend agree."""
+    feeds = [
+        ("Binance", "https://api.binance.com/api/v3/klines?symbol="+coin+"USDT&interval=1m&limit=3", "https://api.binance.com/api/v3/klines?symbol="+coin+"USDT&interval=15m&limit=30"),
+        ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?symbol="+coin+"USDT&interval=1m&limit=3", "https://data-api.binance.vision/api/v3/klines?symbol="+coin+"USDT&interval=15m&limit=30"),
+    ]
+    errors=[]
+    for source, one_url, fifteen_url in feeds:
+        try:
+            one=get_json(one_url, timeout=12)
+            fifteen=get_json(fifteen_url, timeout=12)
+            if not isinstance(one,list) or len(one)<3 or not isinstance(fifteen,list) or len(fifteen)<23:
+                raise RuntimeError("confirmation candles insufficient")
+            last=float(one[-2][4]); prev=float(one[-3][4])
+            one_move=(last/prev-1.0)*100.0 if prev>0 else 0.0
+            closes=[float(x[4]) for x in fifteen[:-1] if len(x)>=5]
+            if len(closes)<22 or min(closes[-22:])<=0:
+                raise RuntimeError("15m EMA history insufficient")
+            def ema_value(values, period):
+                alpha=2.0/(period+1.0); value=values[0]
+                for item in values[1:]:
+                    value=alpha*item+(1-alpha)*value
+                return value
+            e9=ema_value(closes[-25:],9); e21=ema_value(closes[-25:],21)
+            one_ok=(one_move>0 if side=="CALL" else one_move<0)
+            trend_ok=(e9>e21 if side=="CALL" else e9<e21)
+            return {"one_min_move":one_move,"ema9_15m":e9,"ema21_15m":e21,
+                    "one_min_ok":one_ok,"trend_15m_ok":trend_ok,"source":source}
+        except Exception as exc:
+            errors.append(source+": "+str(exc)[:100])
+    raise RuntimeError("1m/15m confirmation unavailable: "+" | ".join(errors))
+
 
 def load_state():
     try:
@@ -145,13 +179,15 @@ def main():
             for q in chosen:
                 updates[q["key"]]={"mark":q["mark"],"bid":q["bid"],"ask":q["ask"],"oi":q["oi"],"vol":q["vol"],"time":now}
                 change=q["premium_change"]
-                # Directional early expansion: option premium jump plus spot momentum.
+                # Premium expansion alone is never directional proof.
                 direction_ok=(spot_move>MIN_UNDERLYING_MOVE_PCT if q["side"]=="CALL" else spot_move < -MIN_UNDERLYING_MOVE_PCT)
                 premium_ok=(change is not None and change>=MIN_PREMIUM_JUMP_PCT)
                 volume_ok=(q["vol_ratio"] is not None and q["vol_ratio"]>=MIN_VOLUME_RATIO)
-                oi_ok=(q["oi_change"] is not None and q["oi_change"]>0)
-                # At least premium expansion + spot direction, with volume/OI as extra confirmation.
-                if premium_ok and direction_ok and (volume_ok or oi_ok):
+                delta_ok=(abs(q["delta"])>=MIN_DELTA_ABS and (q["delta"]>0 if q["side"]=="CALL" else q["delta"]<0))
+                gamma_ok=(q["gamma"]>0)
+                confirmation=market_confirmation(coin,q["side"])
+                # Require spot move, 1m direction, 15m trend and valid signed Greeks.
+                if premium_ok and direction_ok and volume_ok and delta_ok and gamma_ok and confirmation["one_min_ok"] and confirmation["trend_15m_ok"]:
                     stamp=str(int(now/300))
                     dedupe="sent|"+q["key"]
                     if state.get(dedupe)==stamp: continue
