@@ -272,12 +272,21 @@ def five_minute_signal(coin):
         macd_line, macd_signal, macd_hist = macd(sample_closes)
         adx = adx_value(sample_highs, sample_lows, sample_closes)
         st_direction = supertrend_direction(sample_highs, sample_lows, sample_closes)
+        volume_ratio = volume / avg_vol if avg_vol > 0 else 0.0
+        # Hard quality gate: weak participation, weak trend strength, small
+        # candle body, opposing MACD or opposing Supertrend cannot be labelled
+        # a strong entry. 1m remains an early heads-up only.
+        macd_aligned = macd_hist > 0 if bull else macd_hist < 0
+        trend_aligned = st_direction == ("BULLISH" if bull else "BEARISH")
+        if adx < 20 or volume_ratio < 1.20 or body < 0.55 or not macd_aligned or not trend_aligned:
+            print(f"{coin}: 5m candidate rejected | ADX={adx:.1f} volume={volume_ratio:.2f}x body={body:.2f} MACD_aligned={macd_aligned} Supertrend={st_direction}")
+            continue
         result = {
             "direction": direction, "price": close, "rsi": rsi(sample_closes, 14),
             "ema9": ema(sample_closes[-30:], 9),
             "ema21": ema(sample_closes[-50:], 21),
             "candle_time": int(float(last[0])), "source": source,
-            "volume_ratio": volume / avg_vol if avg_vol > 0 else 0.0,
+            "volume_ratio": volume_ratio,
             "body_ratio": body, "atr": atr,
             "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
             "adx": adx, "supertrend": st_direction,
@@ -285,7 +294,7 @@ def five_minute_signal(coin):
             "swing_low": min(lows[max(0, idx - 5):idx + 1]),
             "swing_high": max(highs[max(0, idx - 5):idx + 1])
         }
-        print(f"{coin}: fresh 5m entry trigger found | source={source} | {direction} | candle={result['candle_time']}")
+        print(f"{coin}: quality-confirmed 5m entry | ADX={adx:.1f} volume={volume_ratio:.2f}x body={body:.2f} | {direction} | candle={result['candle_time']}")
         return result
 
     last = closed[-1]
