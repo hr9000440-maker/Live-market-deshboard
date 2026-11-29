@@ -1,41 +1,171 @@
-const fs=require('fs');
-const token=process.env.TELEGRAM_BOT_TOKEN, chatId=process.env.TELEGRAM_CHAT_ID;
-const file='state/performance.json';
-let perf={trades:[]}; try{perf=JSON.parse(fs.readFileSync(file,'utf8'));}catch{}
-perf.trades=Array.isArray(perf.trades)?perf.trades:[];
-async function telegram(text){
- const r=await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:chatId,text}),signal:AbortSignal.timeout(15000)});
- const j=await r.json(); if(!r.ok||!j.ok)throw Error(j.description||'Telegram send failed');
-}
-async function candles(coin){
- const symbol=coin+'USDT';
- for(const url of [`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=15m&limit=100`,`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=15m&limit=100`]){
-  try{const r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);const rows=await r.json();if(!Array.isArray(rows)||rows.length<2)throw Error('bad candle data');return rows.slice(0,-1).map(x=>({t:+x[0],h:+x[2],l:+x[3],c:+x[4]}));}catch(e){console.log(coin+' source failed: '+e.message);}
- }
- throw Error('both candle feeds unavailable');
-}
-(async()=>{
- let changes=[];
- for(const coin of ['BTC','ETH','BNB','ZEC']){
-  const open=perf.trades.filter(t=>t.coin===coin&&['OPEN','TP1 HIT'].includes(t.status));
-  if(!open.length)continue;
-  let rows;try{rows=await candles(coin);}catch(e){console.error(e.message);continue;}
-  for(const t of open){
-   const later=rows.filter(c=>c.t>t.candleTime);
-   for(const c of later){
-    const buy=t.side==='BUY / LONG';
-    const sl=buy?c.l<=t.sl:c.h>=t.sl;
-    const tp1=buy?c.h>=t.tp1:c.l<=t.tp1;
-    const tp2=buy?c.h>=t.tp2:c.l<=t.tp2;
-    // Conservative: if SL and target touched in the same candle, assume SL first.
-    if(sl){t.status=t.status==='TP1 HIT'?'SL AFTER TP1':'SL HIT';t.closedAt=new Date(c.t+900000).toISOString();changes.push(`${t.coin} ${t.side}: ${t.status}`);break;}
-    if(tp2){t.status='TP2 HIT';t.closedAt=new Date(c.t+900000).toISOString();changes.push(`${t.coin} ${t.side}: TP2 HIT`);break;}
-    if(tp1&&t.status==='OPEN'){t.status='TP1 HIT';t.tp1At=new Date(c.t+900000).toISOString();changes.push(`${t.coin} ${t.side}: TP1 HIT (tracking continues)`);}
-   }
+const fs = require('fs');
+
+const tokenNames = ['TELEGRAM_BOT_TOKEN', 'TELEGRAMBOTTOKAN', 'TELEGRAM_BOT_TOKAN', 'TELEGRAM_BOT_FATHER'];
+const tokens = [...new Set(tokenNames.map(name => String(process.env[name] || '').trim()).filter(Boolean))];
+const chatId = process.env.TELEGRAM_CHAT_ID;
+const file = 'state/performance.json';
+
+let perf = { trades: [] };
+if (fs.existsSync(file)) {
+  try {
+    perf = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    console.error('Performance history is invalid; refusing to reset it: ' + e.message);
+    process.exit(1);
   }
- }
- fs.mkdirSync('state',{recursive:true});fs.writeFileSync(file,JSON.stringify(perf,null,2)+'\n');
- if(changes.length){await telegram('📊 SIGNAL PERFORMANCE UPDATE\n'+changes.join('\n')+'\nSignal tracking only; outcomes use candle high/low and conservative SL-first assumption.');}
- const totals={};for(const t of perf.trades){totals[t.status]=(totals[t.status]||0)+1;}
- console.log('Performance tracking: '+JSON.stringify(totals)+'; updates='+changes.length);
-})().catch(e=>{console.error(e);process.exit(1);});
+}
+if (!perf || typeof perf !== 'object' || Array.isArray(perf) || !Array.isArray(perf.trades)) {
+  console.error('Performance history must contain a trades array; refusing to reset it.');
+  process.exit(1);
+}
+
+async function telegram(text) {
+  if (!tokens.length || !chatId) throw new Error('Telegram configuration unavailable; no token values are printed.');
+  const errors = [];
+  for (const token of tokens) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, text }),
+          signal: AbortSignal.timeout(15000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          console.log('Telegram API accepted performance update');
+          return;
+        }
+        const detail = data.description || ('HTTP ' + res.status);
+        if (res.status === 401 || res.status === 403) {
+          errors.push(detail);
+          break;
+        }
+        if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+          const retryAfter = Number(data.parameters?.retry_after || 0);
+          const waitMs = Math.min(Math.max(retryAfter * 1000, 1000 * (2 ** attempt)), 30000);
+          await new Promise(resolve => setTimeout(resolve, waitMs));
+          continue;
+        }
+        errors.push(detail);
+        break;
+      } catch (e) {
+        if (attempt < 2) {
+          await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** attempt)));
+          continue;
+        }
+        errors.push(e.message || 'network error');
+      }
+    }
+  }
+  throw new Error('Telegram performance update failed: ' + errors.join(' | '));
+}
+
+async function candles(coin) {
+  const symbol = coin + 'USDT';
+  const sources = [
+    {
+      name: 'Binance Spot',
+      url: 'https://api.binance.com/api/v3/klines?symbol=' + symbol + '&interval=15m&limit=100'
+    },
+    {
+      name: 'Binance Vision Spot',
+      url: 'https://data-api.binance.vision/api/v3/klines?symbol=' + symbol + '&interval=15m&limit=100'
+    },
+    {
+      name: 'Bybit Spot',
+      url: 'https://api.bybit.com/v5/market/kline?category=spot&symbol=' + symbol + '&interval=15&limit=100'
+    }
+  ];
+  const errors = [];
+  for (const source of sources) {
+    try {
+      const res = await fetch(source.url, { signal: AbortSignal.timeout(12000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const payload = await res.json();
+      if (!Array.isArray(payload) && payload.retCode !== 0) {
+        throw new Error(payload.retMsg || 'API error');
+      }
+      const data = Array.isArray(payload) ? payload : (payload.result?.list || []);
+      if (!Array.isArray(data)) throw new Error('invalid candle rows');
+      const normalized = data.map(x => Array.isArray(x)
+        ? { t: +x[0], h: +x[2], l: +x[3], c: +x[4] }
+        : { t: +x[0], h: +x[2], l: +x[3], c: +x[4] })
+        .filter(x => Number.isFinite(x.t) && x.t > 0 && Number.isFinite(x.h) && Number.isFinite(x.l)
+          && Number.isFinite(x.c) && x.h > 0 && x.l > 0 && x.c > 0)
+        .sort((a, b) => a.t - b.t);
+      const unique = [...new Map(normalized.map(x => [x.t, x])).values()];
+      const closed = unique.filter(x => x.t + 900000 <= Date.now());
+      if (closed.length < 2) throw new Error('not enough completed 15m candles');
+      const last = closed[closed.length - 1];
+      const ageMs = Date.now() - (last.t + 900000);
+      if (ageMs < 0 || ageMs > 30 * 60 * 1000) {
+        throw new Error('completed 15m candle stale (' + Math.round(ageMs / 60000) + 'm old)');
+      }
+      console.log(coin + ': fresh completed candles from ' + source.name);
+      return closed;
+    } catch (e) {
+      errors.push(source.name + ': ' + e.message);
+      console.log(coin + ' source failed: ' + e.message);
+    }
+  }
+  throw new Error(coin + ': all 15m feeds unavailable: ' + errors.join(' | '));
+}
+
+(async () => {
+  const changes = [];
+  const dataErrors = [];
+  // Match the sender's seven-coin coverage so every Telegram signal can be tracked.
+  for (const coin of ['BTC', 'ETH', 'ZEC', 'BNB', 'SOL', 'DOGE', 'XRP']) {
+    const open = perf.trades.filter(t => t.coin === coin && ['OPEN', 'TP1 HIT'].includes(t.status));
+    if (!open.length) continue;
+    let rows;
+    try {
+      rows = await candles(coin);
+    } catch (e) {
+      dataErrors.push(e.message);
+      console.error(e.message);
+      continue;
+    }
+    for (const trade of open) {
+      const later = rows.filter(c => c.t > Number(trade.candleTime));
+      for (const candle of later) {
+        const buy = trade.side === 'BUY / LONG';
+        const sl = buy ? candle.l <= Number(trade.sl) : candle.h >= Number(trade.sl);
+        const tp1 = buy ? candle.h >= Number(trade.tp1) : candle.l <= Number(trade.tp1);
+        const tp2 = buy ? candle.h >= Number(trade.tp2) : candle.l <= Number(trade.tp2);
+        // Conservative: if SL and target touch in one candle, assume SL first.
+        if (sl) {
+          trade.status = trade.status === 'TP1 HIT' ? 'SL AFTER TP1' : 'SL HIT';
+          trade.closedAt = new Date(candle.t + 900000).toISOString();
+          changes.push(trade.coin + ' ' + trade.side + ': ' + trade.status);
+          break;
+        }
+        if (tp2) {
+          trade.status = 'TP2 HIT';
+          trade.closedAt = new Date(candle.t + 900000).toISOString();
+          changes.push(trade.coin + ' ' + trade.side + ': TP2 HIT');
+          break;
+        }
+        if (tp1 && trade.status === 'OPEN') {
+          trade.status = 'TP1 HIT';
+          trade.tp1At = new Date(candle.t + 900000).toISOString();
+          changes.push(trade.coin + ' ' + trade.side + ': TP1 HIT (tracking continues)');
+        }
+      }
+    }
+  }
+  fs.mkdirSync('state', { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(perf, null, 2) + '\n');
+  if (changes.length) {
+    await telegram('📊 SIGNAL PERFORMANCE UPDATE\n' + changes.join('\n')
+      + '\nSignal tracking only; outcomes use completed 15m candle high/low and conservative SL-first assumption.');
+  }
+  const totals = {};
+  for (const trade of perf.trades) totals[trade.status] = (totals[trade.status] || 0) + 1;
+  console.log('Performance tracking: ' + JSON.stringify(totals)
+    + '; updates=' + changes.length + '; data errors=' + dataErrors.length);
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});
