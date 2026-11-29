@@ -393,7 +393,7 @@ def best_option(coin, signal, underlying, payload):
         raise RuntimeError("Options gateway response में rows नहीं हैं")
     wanted_side = "C" if "CALL" in signal else "P"
     # Do not let an illiquid nearest expiry suppress a valid later-expiry contract.
-    # Keep every existing quote, OI/volume and <=10% spread gate unchanged.
+    # Keep every existing quote and OI/volume gate unchanged; current strong-scanner spread cap is 2%.
     now = datetime.now(timezone.utc)
     today_ms = int(datetime(now.year, now.month, now.day, tzinfo=timezone.utc).timestamp() * 1000)
     expiry_rank = {}
@@ -446,7 +446,7 @@ def best_option(coin, signal, underlying, payload):
                            "sl": limit_usd * 0.75, "tp1": limit_usd * 1.25, "tp2": limit_usd * 1.50,
                            "tp3": limit_usd * 1.75, "cost": estimated_inr})
     if not candidates:
-        raise RuntimeError("किसी current/future expiry में 10% तक spread, live quote और OI/volume वाला eligible " + wanted_side + " contract नहीं मिला")
+        raise RuntimeError("किसी current/future expiry में 2% तक spread, live quote और OI/volume वाला eligible " + wanted_side + " contract नहीं मिला")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["strike"] - underlying), x["spread"]))
 
 
@@ -558,7 +558,7 @@ def main():
                 f"🎯 TP1 (+25%): {option['tp1']:.4f} USD\n"
                 f"🎯 TP2 (+50%): {option['tp2']:.4f} USD\n"
                 f"🏁 Final target (+75%): {option['tp3']:.4f} USD\n"
-                f"Spread: {option['spread']*100:.2f}% (max 10%) | {cost_line}\n"
+                f"Spread: {option['spread']*100:.2f}% (max 2%) | {cost_line}\n"
                 f"Option quote source: {quote_source} (CoinSwitch price not live-verified)\n"
                 f"RSI 14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 f"Quality: volume {signal['volume_ratio']:.2f}x average | candle body {signal['body_ratio']*100:.0f}%\n"
