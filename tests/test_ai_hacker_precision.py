@@ -127,5 +127,43 @@ class DataBridgeTests(unittest.TestCase):
         self.assertEqual(result["option_chain_status"], "UPSTREAM_TIMESTAMP_MISSING")
 
 
+class FundamentalNewsTests(unittest.TestCase):
+    def test_two_independent_recent_news_sources_are_required(self):
+        from email.utils import formatdate
+        from ai_hacker_news import analyze_news, FEEDS
+        now = 10_000_000_000
+        pub_date = formatdate(now / 1000 - 60, usegmt=True)
+        xml = (
+            "<rss><channel><item><title>Bitcoin ETF inflows continue</title>"
+            "<description>Bitcoin adoption expands</description><pubDate>"
+            + pub_date + "</pubDate></item></channel></rss>"
+        ).encode()
+
+        def one_source(url):
+            if "coindesk" in url:
+                return xml
+            return b"<rss><channel></channel></rss>"
+
+        evidence, report = analyze_news("BTC", fetch_bytes=one_source, now_ms=now)
+        self.assertIsNone(evidence)
+        self.assertEqual(report["status"], "INSUFFICIENT_INDEPENDENT_NEWS")
+
+    def test_two_sources_with_high_risk_news_are_flagged(self):
+        from email.utils import formatdate
+        from ai_hacker_news import analyze_news
+        now = 10_000_000_000
+        pub_date = formatdate(now / 1000 - 60, usegmt=True)
+        xml = (
+            "<rss><channel><item><title>Bitcoin exchange hack exploit report</title>"
+            "<description>Bitcoin security incident</description><pubDate>"
+            + pub_date + "</pubDate></item></channel></rss>"
+        ).encode()
+
+        evidence, report = analyze_news("BTC", fetch_bytes=lambda url: xml, now_ms=now)
+        self.assertEqual(evidence["source_count"], 2)
+        self.assertEqual(evidence["risk_level"], "HIGH")
+        self.assertEqual(report["risk_level"], "HIGH")
+
+
 if __name__ == "__main__":
     unittest.main()
