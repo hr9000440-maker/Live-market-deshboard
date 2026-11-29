@@ -322,10 +322,10 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <p class="note" id="marketStreamStatus">CoinSwitch Futures live stream: जाँच बाकी।</p>
 </section>
 <section class="panel" id="saved-option-positions">
-<h2>📌 SAVED ACTIVE SIGNAL RECORDS</h2>
-<p class="note">ये backend ledger में सेव रिकॉर्ड हैं, अपने-आप नए/live trade signals नहीं। 3 मिनट से पुरानी जाँच को STALE दिखाया जाएगा। कोई order place नहीं होगा।</p>
-<div class="grid"><div class="result"><small>Saved ACTIVE Records</small><strong id="savedActiveCount">—</strong></div><div class="result"><small>Last Server Refresh</small><strong id="savedActiveUpdated">—</strong></div></div>
-<div class="option-table-wrap"><table class="option-table" style="min-width:1000px"><thead><tr><th>Coin</th><th>Contract</th><th>Signal</th><th>Entry</th><th>SL (25%)</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Last Checked</th><th>Status</th></tr></thead><tbody id="savedActiveRows"><tr><td colspan="10">रिकॉर्ड लोड हो रहे हैं…</td></tr></tbody></table></div>
+<h2>📌 PAPER OPTION TRACKING — ENTRY + RESULT</h2>
+<p class="note">यहाँ Entry Pending और Simulated Paper Active रिकॉर्ड दिखेंगे। Current premium, P/L, 25% SL और TP1/TP2/TP3 दिखेंगे। 3 मिनट से पुरानी जाँच UNVERIFIED होगी। कोई वास्तविक order place नहीं होगा।</p>
+<div class="grid"><div class="result"><small>Pending + Paper Active Records</small><strong id="savedActiveCount">—</strong></div><div class="result"><small>Last Server Refresh</small><strong id="savedActiveUpdated">—</strong></div></div>
+<div class="option-table-wrap"><table class="option-table" style="min-width:1000px"><thead><tr><th>Coin</th><th>Contract</th><th>Signal</th><th>Limit Entry</th><th>Simulated Entry</th><th>Current</th><th>P/L %</th><th>SL (25%)</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Last Checked</th><th>Status</th></tr></thead><tbody id="savedActiveRows"><tr><td colspan="13">रिकॉर्ड लोड हो रहे हैं…</td></tr></tbody></table></div>
 <p class="note" id="savedActiveNote">रिकॉर्ड की ताज़गी की जाँच हो रही है।</p>
 </section>
 <section class="panel" id="dashboard-signal-history">
@@ -1536,11 +1536,11 @@ async function loadSavedOptionPositions(){
   body.innerHTML=data.records.length?data.records.map(r=>{
    const stale=r.freshness!=='RECENT';
    const checked=r.last_checked?new Date(r.last_checked).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
-   return '<tr><td>'+esc(r.coin)+'</td><td>'+esc(r.contract)+'</td><td>'+esc(r.signal)+'</td><td>'+fmtValue(r.entry)+'</td><td>'+fmtValue(r.sl)+'</td><td>'+fmtValue(r.tp1)+'</td><td>'+fmtValue(r.tp2)+'</td><td>'+fmtValue(r.tp3)+'</td><td>'+esc(checked)+'</td><td class="'+(stale?'history-stop':'history-open')+'">'+(stale?'STALE • LIVE नहीं':'RECENT CHECK')+'</td></tr>';
-  }).join(''):'<tr><td colspan="10">कोई saved ACTIVE record नहीं है।</td></tr>';
+   return '<tr><td>'+esc(r.coin)+'</td><td>'+esc(r.contract)+'</td><td>'+esc(r.signal)+'</td><td>'+fmtValue(r.entry)+'</td><td>'+fmtValue(r.paper_entry_price)+'</td><td>'+fmtValue(r.last_premium)+'</td><td>'+fmtValue(r.pnl_pct)+'</td><td>'+fmtValue(r.sl)+'</td><td>'+fmtValue(r.tp1)+'</td><td>'+fmtValue(r.tp2)+'</td><td>'+fmtValue(r.tp3)+'</td><td>'+esc(checked)+'</td><td class="'+(stale?'history-stop':'history-open')+'">'+(stale?'STALE • UNVERIFIED':(r.status==='PENDING_ENTRY'?'ENTRY PENDING':'PAPER ACTIVE'))+'</td></tr>';
+  }).join(''):'<tr><td colspan="13">कोई pending या active paper record नहीं है।</td></tr>';
   note.textContent=data.note||'Ledger refresh पूरा हुआ।';
  }catch(e){
-  body.innerHTML='<tr><td colspan="10">डेटा उपलब्ध नहीं: '+String(e.message||e)+'</td></tr>';
+  body.innerHTML='<tr><td colspan="13">डेटा उपलब्ध नहीं: '+String(e.message||e)+'</td></tr>';
   note.textContent='Backend ledger पढ़ने में समस्या आई।';
  }
 }
