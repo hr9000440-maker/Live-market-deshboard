@@ -126,6 +126,8 @@ def main():
                     p["delta"] = live_delta
                     p["delta_source"] = delta_info["source"]
                     p["risk_unit"] = legacy_risk
+                    p.pop("monitor_note", None)
+                    p["monitor_state"] = "MARKET_LEVELS_REBUILT_FROM_" + delta_info["source"]
                     p["sl"] = legacy_entry - legacy_risk
                     p["tp1"] = legacy_entry + 1.5 * legacy_risk
                     p["tp2"] = legacy_entry + 2.5 * legacy_risk
