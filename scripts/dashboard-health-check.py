@@ -237,6 +237,12 @@ def check_option_level_math():
             if status == "RISK_LEVELS_UNAVAILABLE":
                 unavailable += 1
                 continue
+            # Historical terminal records retain their original entry anchor and levels.
+            # Only open/pending records can affect current risk monitoring; validating
+            # closed records against a simulated fill anchor creates false mismatch alerts.
+            if status not in ("ACTIVE", "PENDING_ENTRY"):
+                legacy_closed += 1
+                continue
             risk = float(position.get("risk_unit") or 0)
             delta = abs(float(position.get("delta") or 0))
             anchor_value = position.get("paper_entry_price") if status == "ACTIVE" else position.get("entry")
@@ -309,16 +315,21 @@ def main():
     check_coinswitch_futures_feed()
     check_option_level_math()
     check_options()
-    try:
-        py_compile.compile("options_strong_signals.py", doraise=True)
-        print("PASS options_strong_signals.py syntax")
-    except Exception as e:
-        issues.append("Option scanner Python syntax: " + str(e))
-        print("FAIL option scanner syntax: " + str(e))
+    for filename, label in (
+        ("options_strong_signals.py", "Option scanner"),
+        ("track_option_positions.py", "Option premium monitor"),
+    ):
+        try:
+            py_compile.compile(filename, doraise=True)
+            print("PASS " + label + " Python syntax")
+        except Exception as e:
+            issues.append(label + " Python syntax: " + str(e))
+            print("FAIL " + label + " Python syntax: " + str(e))
 
     check_telegram()
     gh = os.getenv("GITHUB_TOKEN", "")
     check_workflow("options-strong-signals.yml", "BTC/ETH/ZEC option Telegram scanner", gh)
+    check_workflow("option-premium-monitor.yml", "Option premium SL/TP monitor", gh)
     try:
         with open(".github/workflows/crypto-telegram.yml", "r", encoding="utf-8") as wf:
             workflow_text = wf.read()
