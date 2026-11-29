@@ -961,6 +961,52 @@ def diagnostics_browser_error():
         del _browser_errors[:-30]
     return jsonify({"stored": True})
 
+@app.get("/api/option-positions")
+def option_positions():
+    """Read-only view of saved scanner records; stale records are never labelled live."""
+    import json
+    path = os.path.join(BASE_DIR, "state", "option_positions.json")
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            records = json.load(handle)
+        if not isinstance(records, list):
+            raise ValueError("positions ledger format is not a list")
+        now = datetime.now(timezone.utc)
+        active = []
+        for item in records:
+            if not isinstance(item, dict) or str(item.get("status", "")).upper() != "ACTIVE":
+                continue
+            checked = item.get("last_checked")
+            age_seconds = None
+            try:
+                stamp = datetime.fromisoformat(str(checked).replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                age_seconds = max(0, int((now - stamp.astimezone(timezone.utc)).total_seconds()))
+            except Exception:
+                pass
+            row = {
+                "coin": item.get("coin"), "contract": item.get("contract"),
+                "signal": item.get("market_signal"), "entry": item.get("entry"),
+                "sl": item.get("sl"), "tp1": item.get("tp1"),
+                "tp2": item.get("tp2"), "tp3": item.get("tp3"),
+                "last_premium": item.get("last_premium"),
+                "last_checked": checked, "age_seconds": age_seconds,
+                "freshness": "STALE" if age_seconds is None or age_seconds > 180 else "RECENT",
+                "source": item.get("source"),
+            }
+            active.append(row)
+        active.sort(key=lambda x: x.get("last_checked") or "", reverse=True)
+        response = make_response(jsonify({
+            "records": active, "count": len(active), "updated_at": _utc_now(),
+            "note": "Saved scanner ledger only. RECENT means recently checked, not a guaranteed live trade recommendation."
+        }))
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
+    except Exception as exc:
+        return jsonify({"error": "Option positions ledger unavailable", "details": str(exc)[:160]}), 503
+
+
 @app.get("/api/diagnostics")
 def diagnostics_report():
     now = time.time()
