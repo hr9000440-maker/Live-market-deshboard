@@ -111,7 +111,7 @@ def main():
             premium=(bid if bid>0 else mark)*underlying
             if premium<=0: raise RuntimeError("USD premium conversion unavailable")
             ask_premium=ask*underlying if ask>0 else 0.0
-            previous_premium=float(p.get("last_premium") or p.get("entry") or premium)
+            previous_premium=float(p.get("last_premium") or premium)
             extra_msgs=[]
             # Paper/watch-only entry confirmation. A BUY limit is reachable when live ASK <= suggested limit.
             # This is NOT an exchange fill and never claims a real order was executed.
@@ -123,7 +123,11 @@ def main():
                 )
                 p["entry_level_alerted"]=True
             # Alert when premium changes by at least $10 from the last notified quote.
-            last_alert=float(p.get("last_alerted_premium") or p.get("entry") or premium)
+            if p.get("last_alerted_premium") is None:
+                last_alert=premium
+                p["last_alerted_premium"]=premium
+            else:
+                last_alert=float(p["last_alerted_premium"])
             movement=premium-last_alert
             if abs(movement)>=10.0:
                 steps=int(abs(movement)//10)
