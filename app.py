@@ -994,7 +994,7 @@ def option_positions():
         now = datetime.now(timezone.utc)
         active = []
         for item in records:
-            if not isinstance(item, dict) or str(item.get("status", "")).upper() not in ("ACTIVE", "PENDING_ENTRY", "STOPPED", "TRAIL_STOPPED", "TARGET_HIT", "EXPIRED", "EXPIRED_BEFORE_ENTRY"):
+            if not isinstance(item, dict) or str(item.get("status", "")).upper() not in ("ACTIVE", "PENDING_ENTRY", "STOPPED", "TRAIL_STOPPED", "TARGET_HIT", "EXPIRED", "EXPIRED_BEFORE_ENTRY", "RISK_LEVELS_UNAVAILABLE"):
                 continue
             checked = item.get("last_checked")
             age_seconds = None
