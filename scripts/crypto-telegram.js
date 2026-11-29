@@ -42,7 +42,14 @@ function rsi(values, period = 14) {
     avgGain = (avgGain * (period - 1) + Math.max(d, 0)) / period;
     avgLoss = (avgLoss * (period - 1) + Math.max(-d, 0)) / period;
   }
-  if (avgGain === 0 && avgasync function telegram(text) {
+  if (avgGain === 0 && avgLoss === 0) return 50;
+  if (avgLoss === 0) return 100;
+  return 100 - 100 / (1 + avgGain / avgLoss);
+}
+function fmt(n) {
+  return Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 });
+}
+async function telegram(text) {
   const errors = [];
   for (const token of tokens) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -80,11 +87,6 @@ function rsi(values, period = 14) {
     }
   }
   throw new Error('Telegram send failed: ' + errors.join(' | '));
-}ble_web_page_preview: true }),
-    signal: AbortSignal.timeout(15000)
-  });
-  const data = await res.json();
-  if (!res.ok || !data.ok) throw new Error(data.description || 'Telegram send failed');
 }
 async function analyze(coin) {
   const symbol = coin + 'USDT';
