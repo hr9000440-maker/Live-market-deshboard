@@ -61,7 +61,7 @@ def main():
     # Share the latest warning timestamp across duplicate ledger entries for one contract.
     warning_time_by_contract={}
     for item in positions:
-        if item.get("status") != "ACTIVE":
+        if item.get("status") not in ("ACTIVE", "PENDING_ENTRY"):
             continue
         warning_key=str(item.get("coin",""))+"|"+str(item.get("contract",""))
         warning_value=item.get("last_data_warning_at")
@@ -84,12 +84,12 @@ def main():
             except Exception as notify_error:
                 print("WARN pending Telegram alert not delivered: "+str(notify_error))
                 continue
-        if p.get("status")!="ACTIVE": continue
+        if p.get("status") not in ("ACTIVE", "PENDING_ENTRY"): continue
         coin=p["coin"]
         # Deribit removes expired contracts from its live instruments/summary APIs.
         # Stop tracking them as EXPIRED instead of repeatedly reporting a missing quote.
         if contract_expiry_passed(p.get("contract")):
-            p["status"]="EXPIRED"
+            p["status"]="EXPIRED" if p.get("status") == "ACTIVE" else "EXPIRED_BEFORE_ENTRY"
             p["expired_at"]=datetime.now(timezone.utc).isoformat()
             p["monitor_note"]="Expiry date passed; live premium/SL tracking is no longer available."
             changed=True
@@ -113,6 +113,27 @@ def main():
             ask_premium=ask*underlying if ask>0 else 0.0
             previous_premium=float(p.get("last_premium") or premium)
             extra_msgs=[]
+            # New signals remain pending until public ASK reaches the suggested BUY limit.
+            # This is a simulated paper entry only; no exchange order or fill is claimed.
+            if p.get("status") == "PENDING_ENTRY":
+                if ask_premium > 0 and ask_premium <= float(p["entry"]):
+                    p["status"] = "ACTIVE"
+                    p["paper_entry_price"] = ask_premium
+                    p["entry_confirmed_at"] = datetime.now(timezone.utc).isoformat()
+                    p["entry_fill_method"] = "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
+                    p["entry_level_alerted"] = True
+                    extra_msgs.append(
+                        f"🟢 SIMULATED PAPER ENTRY CONFIRMED — NOT A REAL ORDER\n{coin} {p['contract']}\n"
+                        f"Planned limit: {float(p['entry']):.4f} USD\nSimulated entry (ASK): {ask_premium:.4f} USD\n"
+                        "Paper tracking starts now. No exchange order was placed."
+                    )
+                else:
+                    p["last_premium"] = premium
+                    p["last_checked"] = datetime.now(timezone.utc).isoformat()
+                    p["monitor_state"] = "WAITING_FOR_ENTRY_LEVEL"
+                    changed = True
+                    print(coin+" "+str(p.get("contract"))+": waiting for ASK <= suggested limit")
+                    continue
             # Paper/watch-only entry confirmation. A BUY limit is reachable when live ASK <= suggested limit.
             # This is NOT an exchange fill and never claims a real order was executed.
             if not p.get("entry_level_alerted",False) and ask_premium>0 and ask_premium<=float(p["entry"]):
@@ -154,7 +175,8 @@ def main():
             sl=float(p["sl"]); tp1=float(p["tp1"]); tp2=float(p["tp2"]); tp3=float(p["tp3"])
             msg=None
             rocket_msg=None
-            move_pct=(premium/entry-1.0)*100.0 if entry>0 else 0.0
+            paper_entry=float(p.get("paper_entry_price") or entry)
+            move_pct=(premium/paper_entry-1.0)*100.0 if paper_entry>0 else 0.0
             jackpot = p.get("signal_type") == "JACKPOT"
             tp1_label = "2x premium" if jackpot else "+25%"
             tp2_label = "5x premium" if jackpot else "+50%"
@@ -218,26 +240,32 @@ def main():
             p["last_premium"]=premium
             p["last_checked"]=datetime.now(timezone.utc).isoformat()
             changed=True
-            if extra_msgs:
-                extra_text="\n\n".join(extra_msgs)
+            # Consolidate event alerts into one report; do not send a repetitive 5-minute heartbeat.
+            if rocket_msg:
+                extra_msgs.append(rocket_msg)
+                p["rocket_alerted"]=True
+            if p.get("status") == "ACTIVE" and (extra_msgs or msg or rocket_msg):
+                report_entry=float(p.get("paper_entry_price") or entry)
+                report_pct=(premium/report_entry-1.0)*100.0 if report_entry>0 else 0.0
+                extra_msgs.append(
+                    f"📋 PAPER TRACKING REPORT — {p.get('status','ACTIVE')}\n{coin} {p['contract']}\n"
+                    f"Simulated Entry: {report_entry:.4f} USD | Current Bid/Mark: {premium:.4f} USD\n"
+                    f"P/L: {report_pct:+.2f}% | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n"
+                    f"Target stage: TP{int(p.get('stage',0))} | Checked: {p.get('last_checked','—')}\n"
+                    "Paper simulation only — no real order placed."
+                )
+            consolidated=[]
+            if extra_msgs: consolidated.extend(extra_msgs)
+            if msg: consolidated.append(msg)
+            if consolidated:
+                report_text="\n\n".join(consolidated)
                 try:
-                    telegram(extra_text)
-                    print(coin+" "+p["contract"]+": entry/price movement alert sent")
+                    telegram(report_text)
+                    print(coin+" "+p["contract"]+": consolidated tracking report sent")
                 except Exception as notify_error:
                     existing=str(p.get("pending_telegram") or "").strip()
-                    p["pending_telegram"]=(existing+"\n\n"+extra_text).strip()
-                    print("WARN movement alert queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
-            if msg:
-                try:
-                    telegram(msg)
-                    print(coin+" "+p["contract"]+": "+p["status"]+" / stage "+str(p.get("stage",0)))
-                except Exception as notify_error:
-                    p["pending_telegram"]=msg
-                    print("WARN alert queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
-            if rocket_msg:
-                telegram(rocket_msg)
-                p["rocket_alerted"]=True
-                print(coin+" "+p["contract"]+": ROCKET alert sent")
+                    p["pending_telegram"]=(existing+"\n\n"+report_text).strip()
+                    print("WARN consolidated report queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
         except Exception as e:
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
             # A failed quote check is itself important: never imply that SL monitoring is healthy.
