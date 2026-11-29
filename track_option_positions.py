@@ -106,9 +106,9 @@ def main():
             mark=float(row.get("mark_price") or 0)
             underlying=float(payload.get("underlying") or 0)
             if mark<=0: raise RuntimeError("Premium unavailable")
-            source=str(payload.get("source") or p.get("source") or "").lower()
-            quote_usd=any(x in source for x in ("paradex","bybit","binance"))
-            premium=(bid if bid>0 else mark) if quote_usd else (bid if bid>0 else mark)*underlying
+            # /api/options/{coin} normalizes every provider quote to underlying-coin
+            # units; convert to USD once for all sources, including Paradex ZEC.
+            premium=(bid if bid>0 else mark)*underlying
             if premium<=0: raise RuntimeError("USD premium conversion unavailable")
             entry=float(p["entry"]); peak=max(float(p.get("peak",entry)),premium)
             stage=int(p.get("stage",0)); p["peak"]=peak
