@@ -110,6 +110,41 @@ def main():
             # units; convert to USD once for all sources, including Paradex ZEC.
             premium=(bid if bid>0 else mark)*underlying
             if premium<=0: raise RuntimeError("USD premium conversion unavailable")
+            ask_premium=ask*underlying if ask>0 else 0.0
+            previous_premium=float(p.get("last_premium") or p.get("entry") or premium)
+            extra_msgs=[]
+            # Paper/watch-only entry confirmation. A BUY limit is reachable when live ASK <= suggested limit.
+            # This is NOT an exchange fill and never claims a real order was executed.
+            if not p.get("entry_level_alerted",False) and ask_premium>0 and ask_premium<=float(p["entry"]):
+                extra_msgs.append(
+                    f"🟢 PAPER ENTRY LEVEL REACHED — WATCH TRACKING ACTIVE\n{coin} {p['contract']}\n"
+                    f"Suggested limit: {float(p['entry']):.4f} USD\nCurrent ASK: {ask_premium:.4f} USD\n"
+                    "Limit level reached on public quote; actual order fill is NOT verified. No order placed."
+                )
+                p["entry_level_alerted"]=True
+            # Alert when premium changes by at least $10 from the last notified quote.
+            last_alert=float(p.get("last_alerted_premium") or p.get("entry") or premium)
+            movement=premium-last_alert
+            if abs(movement)>=10.0:
+                steps=int(abs(movement)//10)
+                direction="बढ़ा" if movement>0 else "गिरा"
+                extra_msgs.append(
+                    f"📊 OPTION PREMIUM MOVE — {direction}\n{coin} {p['contract']}\n"
+                    f"Last alert: {last_alert:.4f} USD\nCurrent bid/mark: {premium:.4f} USD\n"
+                    f"Change: {movement:+.4f} USD ({steps} × $10 movement levels)\n"
+                    f"Entry से बदलाव: {(premium/float(p['entry'])-1)*100:+.2f}%\n"
+                    "Tracking alert only — no order placed."
+                )
+                p["last_alerted_premium"]=premium
+            # Independent sudden-move warning: >=2% or >=$50 since the prior check.
+            sudden_move=premium-previous_premium
+            if previous_premium>0 and abs(sudden_move)>=max(50.0,previous_premium*0.02):
+                direction="तेजी से उछला" if sudden_move>0 else "तेजी से गिरा"
+                extra_msgs.append(
+                    f"⚡ SUDDEN PREMIUM MOVE — {direction}\n{coin} {p['contract']}\n"
+                    f"Previous: {previous_premium:.4f} USD\nCurrent: {premium:.4f} USD\n"
+                    f"Move: {sudden_move:+.4f} USD\nPlease review manually; no order placed."
+                )
             entry=float(p["entry"]); peak=max(float(p.get("peak",entry)),premium)
             stage=int(p.get("stage",0)); p["peak"]=peak
             sl=float(p["sl"]); tp1=float(p["tp1"]); tp2=float(p["tp2"]); tp3=float(p["tp3"])
@@ -179,6 +214,15 @@ def main():
             p["last_premium"]=premium
             p["last_checked"]=datetime.now(timezone.utc).isoformat()
             changed=True
+            if extra_msgs:
+                extra_text="\n\n".join(extra_msgs)
+                try:
+                    telegram(extra_text)
+                    print(coin+" "+p["contract"]+": entry/price movement alert sent")
+                except Exception as notify_error:
+                    existing=str(p.get("pending_telegram") or "").strip()
+                    p["pending_telegram"]=(existing+"\n\n"+extra_text).strip()
+                    print("WARN movement alert queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
             if msg:
                 try:
                     telegram(msg)
