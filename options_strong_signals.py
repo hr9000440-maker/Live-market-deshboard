@@ -4,7 +4,7 @@
 Signal rules, option quote filters, and budget gate mirror index.html.
 Completed 5m candles trigger entries; completed 15m candles filter the broader trend. No order is ever placed.
 """
-import json, os, sys, time, urllib.parse, urllib.request
+import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -387,6 +387,28 @@ def choose_expiry(rows):
     return min(future, key=expiry_ms) if future else (expiries[0] if expiries else "")
 
 
+def market_risk_levels(entry, atr, delta):
+    """Return option-premium SL/TP levels from underlying ATR and live option delta."""
+    try:
+        entry, atr, delta = float(entry), float(atr), abs(float(delta))
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(x) for x in (entry, atr, delta)):
+        return None
+    if entry <= 0 or atr <= 0 or not 0 < delta <= 1:
+        return None
+    risk_unit = atr * delta
+    if not math.isfinite(risk_unit) or risk_unit <= 0 or risk_unit >= entry:
+        return None
+    return {
+        "delta": delta, "risk_unit": risk_unit,
+        "sl": entry - risk_unit,
+        "tp1": entry + 1.5 * risk_unit,
+        "tp2": entry + 2.5 * risk_unit,
+        "tp3": entry + 4.0 * risk_unit,
+    }
+
+
 def best_option(coin, signal, underlying, payload):
     rows = payload.get("rows")
     if not isinstance(rows, list):
@@ -436,19 +458,9 @@ def best_option(coin, signal, underlying, payload):
         limit_usd = ask_usd
         # Market-derived premium risk: first-order option repricing from live delta
         # and the confirmed 5m underlying ATR. Never substitute fixed percentages.
-        try:
-            delta_value = abs(float(row.get("delta")))
-        except (TypeError, ValueError):
-            delta_value = 0.0
-        atr_value = float(signal.get("atr") or 0.0)
-        risk_unit = delta_value * atr_value
-        if not (0 < delta_value <= 1 and atr_value > 0 and risk_unit > 0
-                and limit_usd > risk_unit):
+        levels = market_risk_levels(limit_usd, signal.get("atr"), row.get("delta"))
+        if levels is None:
             continue
-        market_sl = limit_usd - risk_unit
-        market_tp1 = limit_usd + 1.5 * risk_unit
-        market_tp2 = limit_usd + 2.5 * risk_unit
-        market_tp3 = limit_usd + 4.0 * risk_unit
         # Alert-only scanner: no affordability gate and no order submission.
         # CoinSwitch ETH options screen shows 1 lot = 0.1 ETH. The upstream
         # Deribit min_trade_amount is not the CoinSwitch lot multiplier, so
@@ -458,9 +470,7 @@ def best_option(coin, signal, underlying, payload):
         estimated_inr = limit_usd * cost_quantity * USD_INR_BUFFER if cost_quantity > 0 else None
         candidates.append({"name": name, "strike": strike, "expiry": expiry, "expiry_rank": expiry_rank[expiry], "bid": bid_usd,
                            "ask": ask_usd, "entry": limit_usd, "spread": spread,
-                           "delta": delta_value, "risk_unit": risk_unit,
-                           "sl": market_sl, "tp1": market_tp1, "tp2": market_tp2,
-                           "tp3": market_tp3, "cost": estimated_inr})
+                           **levels, "cost": estimated_inr})
     if not candidates:
         raise RuntimeError("किसी current/future expiry में 2% तक spread, live quote और OI/volume वाला eligible " + wanted_side + " contract नहीं मिला")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["strike"] - underlying), x["spread"]))
