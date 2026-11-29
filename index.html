@@ -1301,11 +1301,13 @@ function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,
  }else if(!(Number(entry.riskUnit)>0)){
   // Never reopen a locally closed historical record just because new Greeks arrived.
   if(entry.closed)return;
-  // Upgrade an old still-open browser record only when live Delta and ATR are available.
+  // Rebuild an old open record around its original entry; preserve its stage/history.
+  const legacyEntry=Number(entry.entry)>0?Number(entry.entry):initialEntry;
   entry.riskUnit=marketLevels.riskUnit;entry.delta=marketLevels.delta;
-  entry.sl=initialEntry-marketLevels.riskUnit;entry.tp1=initialEntry+1.5*marketLevels.riskUnit;
-  entry.tp2=initialEntry+2.5*marketLevels.riskUnit;entry.tp3=initialEntry+4*marketLevels.riskUnit;
-  entry.trailSL=entry.sl;entry.entry=initialEntry;entry.stage=0;entry.closed=false;
+  entry.sl=legacyEntry-marketLevels.riskUnit;entry.tp1=legacyEntry+1.5*marketLevels.riskUnit;
+  entry.tp2=legacyEntry+2.5*marketLevels.riskUnit;entry.tp3=legacyEntry+4*marketLevels.riskUnit;
+  const legacyStage=Number(entry.stage||0);
+  entry.trailSL=legacyStage>=2?Math.max(legacyEntry,entry.tp1,Number(entry.peak||legacyEntry)*0.85):(legacyStage>=1?legacyEntry:entry.sl);
  }
  const e=Number(entry.entry),risk=Number(entry.riskUnit);
  if(!(e>0&&risk>0&&Number(entry.sl)>0&&Number(entry.tp1)>e&&Number(entry.tp2)>Number(entry.tp1)&&Number(entry.tp3)>Number(entry.tp2)))return;
