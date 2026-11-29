@@ -260,7 +260,8 @@ def check_option_level_math():
                 raise ValueError("expected SL < simulated Entry < TP1 < TP2 < TP3")
             checked += 1
         except Exception as exc:
-            bad.append(str(position.get("contract") or position.get("key") or index) + ": " + str(exc))
+            label = (position.get("contract") or position.get("key") or index) if isinstance(position, dict) else index
+            bad.append(str(label) + ": " + str(exc))
 
     try:
         with open("index.html", "r", encoding="utf-8") as handle:
