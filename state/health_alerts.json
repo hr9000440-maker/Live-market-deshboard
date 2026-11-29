@@ -1,12 +1,4 @@
 {
-  "active_issues": [
-    "BTC options gateway",
-    "CoinSwitch futures klines feed",
-    "ETH options gateway"
-  ],
-  "alerted_issues": [
-    "BTC options gateway",
-    "CoinSwitch futures klines feed",
-    "ETH options gateway"
-  ]
+  "active_issues": [],
+  "alerted_issues": []
 }
