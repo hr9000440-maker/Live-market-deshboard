@@ -990,7 +990,7 @@
     "status": "RISK_LEVELS_UNAVAILABLE",
     "created_at": "2026-11-28T13:50:17.681989+00:00",
     "last_premium": 0.01321,
-    "last_checked": "2026-11-29T19:48:21.515463+00:00",
+    "last_checked": "2026-11-29T20:34:24.394624+00:00",
     "entry_level_alerted": true,
     "last_alerted_premium": 0.01327,
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
