@@ -972,8 +972,8 @@
     "signal_volume_ratio": 2.280141023200743,
     "signal_body_ratio": 0.5454545454545282,
     "signal_macd": -0.00010360493307651208,
-    "signal_macd_signal": -0.00006618411899747277,
-    "signal_macd_hist": -0.00003742081407903932,
+    "signal_macd_signal": -6.618411899747277e-05,
+    "signal_macd_hist": -3.742081407903932e-05,
     "signal_adx": 29.094646353604585,
     "signal_atr": 0.00010285714285714362,
     "signal_atr_pct": 0.18295471870712135,
@@ -990,7 +990,7 @@
     "status": "RISK_LEVELS_UNAVAILABLE",
     "created_at": "2026-11-28T13:50:17.681989+00:00",
     "last_premium": 0.01321,
-    "last_checked": "2026-11-29T08:18:43.628812+00:00",
+    "last_checked": "2026-11-29T08:32:43.694076+00:00",
     "entry_level_alerted": true,
     "last_alerted_premium": 0.01327,
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
@@ -1003,10 +1003,10 @@
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "monitor_note": "Market Greeks/IV unavailable; old fixed-percentage levels hidden and not used.",
     "legacy_fixed_levels": {
-      "sl": 0.011002499999999998,
-      "tp1": 0.0183375,
-      "tp2": 0.022004999999999997,
-      "tp3": 0.025672499999999997
+      "sl": null,
+      "tp1": null,
+      "tp2": null,
+      "tp3": null
     }
   },
   {
