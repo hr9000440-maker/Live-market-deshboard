@@ -571,6 +571,17 @@ def main():
                 + target_method + f". Targets and trailing SL follow underlying movement; SL only tightens. {coin} premium ₹0–₹{MAX_PREMIUM_INR_BY_COIN.get(coin, 30.0):.0f} filter and <=10% spread retained. Signal only — no automatic order."
             )
             telegram(msg)
+            audit_events = state.setdefault("__audit_events__", [])
+            audit_events.append({
+                "id": position_id if "position_id" in locals() else key + "|" + stamp,
+                "source": "ZERO_HERO", "coin": coin, "contract": option["name"],
+                "direction": side, "signal_time": int(sig["candle_time"]),
+                "sent_at": int(time.time() * 1000), "underlying_entry": float(sig["price"]),
+                "option_entry": entry, "underlying_sl": float(stop_underlying),
+                "underlying_targets": target_underlyings,
+                "option_sl": sl, "option_targets": target_values if delta != 0 else []
+            })
+            audit_events[:] = audit_events[-500:]
             positions = state.setdefault("__positions__", [])
             position_id = key + "|" + stamp
             if not any(p.get("key") == position_id for p in positions):
