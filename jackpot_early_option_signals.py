@@ -188,7 +188,7 @@ def one_minute_early_signal(coin):
 
 
 
-def five_minute_signal(coin):
+def five_minute_signal(coin, early=None):
     """Use the most recent fresh completed 5m breakout candle as the entry trigger.
 
     Inspect the last three completed candles so a delayed GitHub Actions start
@@ -254,8 +254,23 @@ def five_minute_signal(coin):
         body = abs(close - op) / candle_range
         location = (close - low) / candle_range
         prior_high, prior_low = max(highs[idx - 3:idx]), min(lows[idx - 3:idx])
-        bull = close > op and body >= 0.50 and location >= 0.65 and close > prior_high
-        bear = close < op and body >= 0.50 and location <= 0.35 and close < prior_low
+        bull_breakout = close > op and body >= 0.50 and location >= 0.65 and close > prior_high
+        bear_breakout = close < op and body >= 0.50 and location <= 0.35 and close < prior_low
+        # Continuation path: a fresh 1m impulse may qualify when the 5m candle
+        # continues an already-established EMA trend, even without a new 3-bar
+        # breakout. It still requires 15m confirmation later in the pipeline.
+        early_call = bool(early and "CALL" in str(early.get("direction", "")))
+        early_put = bool(early and "PUT" in str(early.get("direction", "")))
+        e9_pre = ema(closes[max(0, idx - 29):idx + 1], 9)
+        e21_pre = ema(closes[max(0, idx - 49):idx + 1], 21)
+        bull_continuation = (early_call and close > op and close > e9_pre
+                             and e9_pre > e21_pre and location >= 0.60
+                             and body >= 0.40 and close >= closes[idx - 1])
+        bear_continuation = (early_put and close < op and close < e9_pre
+                             and e9_pre < e21_pre and location <= 0.40
+                             and body >= 0.40 and close <= closes[idx - 1])
+        bull = bull_breakout or bull_continuation
+        bear = bear_breakout or bear_continuation
         if not (bull or bear):
             continue
 
@@ -278,8 +293,18 @@ def five_minute_signal(coin):
         # a strong entry. 1m remains an early heads-up only.
         macd_aligned = macd_hist > 0 if bull else macd_hist < 0
         trend_aligned = st_direction == ("BULLISH" if bull else "BEARISH")
-        if adx < 20 or volume_ratio < 1.20 or body < 0.55 or not macd_aligned or not trend_aligned:
-            print(f"{coin}: 5m candidate rejected | ADX={adx:.1f} volume={volume_ratio:.2f}x body={body:.2f} MACD_aligned={macd_aligned} Supertrend={st_direction}")
+        classic_quality = (adx >= 20 and volume_ratio >= 1.20 and body >= 0.55
+                           and macd_aligned and trend_aligned)
+        # The added continuation route is deliberately narrower in direction:
+        # it must agree with the fresh 1m impulse, 5m EMA9/21 trend, Supertrend,
+        # ADX and minimum participation. MACD may be turning before its zero
+        # line, but its histogram must be improving in the trade direction.
+        prev_hist = macd(sample_closes[:-1])[2] if len(sample_closes) > 30 else macd_hist
+        hist_improving = macd_hist >= prev_hist if bull else macd_hist <= prev_hist
+        ema_trend_aligned = (e9_pre > e21_pre and close > e9_pre) if bull else (e9_pre < e21_pre and close < e9_pre)
+        continuation_quality = (bull_continuation or bear_continuation) and adx >= 20 and volume_ratio >= 1.00 and body >= 0.40 and trend_aligned and ema_trend_aligned and hist_improving
+        if not (classic_quality or continuation_quality):
+            print(f"{coin}: 5m candidate rejected | ADX={adx:.1f} volume={volume_ratio:.2f}x body={body:.2f} MACD_aligned={macd_aligned} Supertrend={st_direction} continuation={continuation_quality}")
             continue
         result = {
             "direction": direction, "price": close, "rsi": rsi(sample_closes, 14),
@@ -509,7 +534,7 @@ def main():
             except Exception as early_error:
                 early = None
                 print(coin + ": 1m early detector unavailable; continuing to 5m entry check: " + str(early_error)[:120])
-            sig = five_minute_signal(coin)
+            sig = five_minute_signal(coin, early)
             if early:
                 print(f"{coin}: 1m early movement {early['direction']} detected; waiting for 5m entry + 15m confirmation")
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
