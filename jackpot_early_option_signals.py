@@ -573,7 +573,7 @@ def main():
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
             audit_events.append({
-                "id": position_id if "position_id" in locals() else key + "|" + stamp,
+                "id": key + "|" + stamp,
                 "source": "ZERO_HERO", "coin": coin, "contract": option["name"],
                 "direction": side, "signal_time": int(sig["candle_time"]),
                 "sent_at": int(time.time() * 1000), "underlying_entry": float(sig["price"]),
