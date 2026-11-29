@@ -106,6 +106,32 @@ def main():
             mark=float(row.get("mark_price") or 0)
             underlying=float(payload.get("underlying") or 0)
             if mark<=0: raise RuntimeError("Premium unavailable")
+            # Upgrade older active paper records only when their stored signal ATR and
+            # this contract's live delta allow a market-derived risk unit to be rebuilt.
+            if p.get("signal_type") != "JACKPOT" and not float(p.get("risk_unit") or 0):
+                try:
+                    legacy_atr = float(p.get("signal_atr") or 0)
+                    live_delta = abs(float(row.get("delta")))
+                except (TypeError, ValueError):
+                    legacy_atr, live_delta = 0.0, 0.0
+                legacy_risk = legacy_atr * live_delta
+                legacy_entry = float(p.get("paper_entry_price") or p.get("entry") or 0)
+                if (legacy_atr > 0 and 0 < live_delta <= 1 and 0 < legacy_risk < legacy_entry):
+                    p["delta"] = live_delta
+                    p["risk_unit"] = legacy_risk
+                    p["sl"] = legacy_entry - legacy_risk
+                    p["tp1"] = legacy_entry + 1.5 * legacy_risk
+                    p["tp2"] = legacy_entry + 2.5 * legacy_risk
+                    p["tp3"] = legacy_entry + 4.0 * legacy_risk
+                    p["market_levels_rebuilt_at"] = datetime.now(timezone.utc).isoformat()
+                    changed = True
+                else:
+                    p["status"] = "RISK_LEVELS_UNAVAILABLE"
+                    p["monitor_note"] = "Legacy fixed-percentage levels were not reused; market ATR/Delta inputs unavailable."
+                    p["last_checked"] = datetime.now(timezone.utc).isoformat()
+                    changed = True
+                    print(coin + " " + str(p.get("contract")) + ": legacy record needs market risk inputs; fixed percentage levels not reused")
+                    continue
             # /api/options/{coin} normalizes every provider quote to underlying-coin
             # units; convert to USD once for all sources, including Paradex ZEC.
             premium=(bid if bid>0 else mark)*underlying
