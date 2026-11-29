@@ -715,12 +715,13 @@
     "tp3": 4632.94339375,
     "peak": 2949.2635,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "PENDING_ENTRY",
     "created_at": "2026-11-28T09:51:38.725052+00:00",
     "last_premium": 2466.17236,
     "last_checked": "2026-11-29T06:20:18.566788+00:00",
-    "entry_level_alerted": true,
-    "last_alerted_premium": 2466.17236
+    "entry_level_alerted": false,
+    "last_alerted_premium": 2466.17236,
+    "monitor_state": "WAITING_FOR_ENTRY_LEVEL"
   },
   {
     "key": "ETH|ETH-29NOV26-1720-P|STRONG BUY PUT|1795858200000",
@@ -752,12 +753,13 @@
     "tp3": 134.14668749999998,
     "peak": 81.82100000000001,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "PENDING_ENTRY",
     "created_at": "2026-11-28T09:51:40.562383+00:00",
     "last_premium": 65.9512,
     "last_checked": "2026-11-29T06:20:21.464665+00:00",
-    "entry_level_alerted": true,
-    "last_alerted_premium": 65.9488
+    "entry_level_alerted": false,
+    "last_alerted_premium": 65.9488,
+    "monitor_state": "WAITING_FOR_ENTRY_LEVEL"
   },
   {
     "key": "BTC|BTC-29NOV26-59000-P|STRONG BUY PUT|1795861800000",
@@ -952,8 +954,8 @@
     "signal_volume_ratio": 2.280141023200743,
     "signal_body_ratio": 0.5454545454545282,
     "signal_macd": -0.00010360493307651208,
-    "signal_macd_signal": -6.618411899747277e-05,
-    "signal_macd_hist": -3.742081407903932e-05,
+    "signal_macd_signal": -0.00006618411899747277,
+    "signal_macd_hist": -0.00003742081407903932,
     "signal_adx": 29.094646353604585,
     "signal_atr": 0.00010285714285714362,
     "signal_atr_pct": 0.18295471870712135,
@@ -967,12 +969,13 @@
     "tp3": 0.0261275,
     "peak": 0.01493,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "PENDING_ENTRY",
     "created_at": "2026-11-28T13:50:17.681989+00:00",
     "last_premium": 0.01332,
     "last_checked": "2026-11-29T06:20:23.447318+00:00",
-    "entry_level_alerted": true,
-    "last_alerted_premium": 0.01327
+    "entry_level_alerted": false,
+    "last_alerted_premium": 0.01327,
+    "monitor_state": "WAITING_FOR_ENTRY_LEVEL"
   },
   {
     "key": "BTC|BTC-11DEC26-61000-C|STRONG BUY CALL|1795931400000",
@@ -1004,11 +1007,12 @@
     "tp3": 2967.8188575000004,
     "peak": 1695.89649,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "PENDING_ENTRY",
     "created_at": "2026-11-29T05:55:38.417310+00:00",
-    "entry_level_alerted": true,
+    "entry_level_alerted": false,
     "last_alerted_premium": 1634.75565,
     "last_premium": 1634.2105999999999,
-    "last_checked": "2026-11-29T06:20:23.447507+00:00"
+    "last_checked": "2026-11-29T06:20:23.447507+00:00",
+    "monitor_state": "WAITING_FOR_ENTRY_LEVEL"
   }
 ]
