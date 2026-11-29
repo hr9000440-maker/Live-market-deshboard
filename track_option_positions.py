@@ -85,7 +85,11 @@ def main():
             except Exception as notify_error:
                 print("WARN pending Telegram alert not delivered: "+str(notify_error))
                 continue
-        if p.get("status") not in ("ACTIVE", "PENDING_ENTRY"): continue
+        if p.get("status") not in ("ACTIVE", "PENDING_ENTRY", "RISK_LEVELS_UNAVAILABLE"): continue
+        if p.get("status") == "RISK_LEVELS_UNAVAILABLE":
+            # Retry legacy migration on each monitor cycle; market IV/Greeks may become available later.
+            p["status"] = "ACTIVE" if (p.get("paper_entry_price") or p.get("entry_confirmed_at")) else "PENDING_ENTRY"
+            changed = True
         coin=p["coin"]
         # Deribit removes expired contracts from its live instruments/summary APIs.
         # Stop tracking them as EXPIRED instead of repeatedly reporting a missing quote.
