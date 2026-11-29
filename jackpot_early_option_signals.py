@@ -2,7 +2,7 @@
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
 Uses fresh completed 1m impulse candles for earlier movement capture; scans run on the GitHub schedule. Option ask premium
-must be BTC/ETH/BNB/ZEC ₹5-30 equivalent, with live bid/ask, OI/volume and <=10% spread.
+has no fixed premium-price limit; it still requires live bid/ask, OI/volume and <=10% spread.
 """
 import json
 import os
@@ -78,8 +78,6 @@ STATE_PATH = "state/jackpot_early_signals.json"
 BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
-MIN_PREMIUM_INR = 5.0
-MAX_PREMIUM_INR_BY_COIN = {"BTC": 30.0, "ETH": 30.0, "BNB": 30.0, "ZEC": 30.0}
 MAX_SPREAD = 0.10
 
 
@@ -437,9 +435,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             bid_usd = bid if quote_is_usd else bid * underlying
             ask_usd = ask if quote_is_usd else ask * underlying
             ask_inr = ask_usd * USD_INR
-            max_premium_inr = MAX_PREMIUM_INR_BY_COIN.get(coin, 30.0)
-            if not MIN_PREMIUM_INR < ask_inr <= max_premium_inr:
-                if coin == "ETH": eth_rejects["premium"] += 1
+            if ask_inr <= 0:
                 continue
             liquidity = min(oi + vol, 1000000.0)
             score = abs(otm_pct - 1.5) * 0.001 + spread * 0.01 - min(liquidity, 10000.0) * 1e-9
@@ -455,8 +451,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | ETH filter counts: " + ", ".join(f"{k}={v}" for k, v in eth_rejects.items()) if coin == "ETH" else ""
-    max_premium_inr = MAX_PREMIUM_INR_BY_COIN.get(coin, 30.0)
-    raise RuntimeError(f"live {wanted} contract ₹0–₹{max_premium_inr:.0f} premium, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract positive premium, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
@@ -594,7 +589,7 @@ def main():
                 + f"5m move: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
                 + f"MACD: {sig['macd']:.5f} | Signal: {sig['macd_signal']:.5f} | Histogram: {sig['macd_hist']:.5f} | Volume: {sig['volume_ratio']:.2f}x\\n"
                 + f"Market data: {sig['source']} | Option source: {payload.get('source', 'unknown')}\\n"
-                + target_method + f". Targets and trailing SL follow underlying movement; SL only tightens. {coin} premium ₹0–₹{MAX_PREMIUM_INR_BY_COIN.get(coin, 30.0):.0f} filter and <=10% spread retained. Signal only — no automatic order."
+                + target_method + f". Targets and trailing SL follow underlying movement; SL only tightens. No fixed option premium-price limit; <=10% spread and liquidity checks retained. Signal only — no automatic order."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
@@ -641,7 +636,7 @@ def main():
                             + f"Underlying SL / invalidation: {stop:.4f} USD\\n"
                             + "Underlying targets: " + " / ".join(f"{x:.4f}" for x in tps) + " USD\\n"
                             + f"1m move: {sig['move_pct']:.3f}% | RSI14: {sig['rsi']:.1f} | ATR: {sig['atr']:.4f}\\n"
-                            + f"⚠️ NO OPTION ENTRY: कोई contract ₹0–₹{MAX_PREMIUM_INR_BY_COIN.get(coin, 30.0):.0f} premium, <=10% spread और liquidity filter पास नहीं कर पाया। यह underlying movement alert है, option buy recommendation नहीं।"
+                            + f"⚠️ NO OPTION ENTRY: कोई contract <=10% spread और liquidity filter पास नहीं कर पाया। Premium पर fixed price limit नहीं है। यह underlying movement alert है, option buy recommendation नहीं।"
                         )
                         telegram(movement_msg)
                         state[movement_key] = movement_stamp
