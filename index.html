@@ -709,12 +709,43 @@ function cryptoOptionStrike(x){
 function cryptoOptionExpiry(x){
  return String(x?.expiry||optionDate(String(x?.instrument_name||''))||'');
 }
-function calculateOptionPremiumRisk(entry,atr,delta){
- const e=Number(entry),a=Number(atr),d=Math.abs(Number(delta));
+function optionNormalCdf(x){
+ const z=Math.abs(x),t=1/(1+0.2316419*z),d=0.3989422804014327*Math.exp(-z*z/2);
+ const p=1-d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+ return x>=0?p:1-p;
+}
+function resolveDashboardOptionDelta(row,underlying){
+ const live=Math.abs(Number(row?.delta));
+ if(Number.isFinite(live)&&live>0&&live<=1)return {delta:live,source:'LIVE_GREEKS'};
+ const spot=Number(underlying),strike=cryptoOptionStrike(row);
+ let iv=Number(row?.mark_iv??row?.iv);
+ if(iv>3)iv/=100;
+ if(!(Number.isFinite(spot)&&spot>0&&Number.isFinite(strike)&&strike>0&&Number.isFinite(iv)&&iv>0&&iv<=5))return null;
+ const expiry=cryptoOptionExpiry(row).toUpperCase();
+ const months={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
+ let expiryMs=NaN,match=expiry.match(/^(\\d{1,2})([A-Z]{3})(\\d{2}|\\d{4})$/);
+ if(match&&months[match[2]]!==undefined){
+  const year=Number(match[3])+(Number(match[3])<100?2000:0);
+  expiryMs=Date.UTC(year,months[match[2]],Number(match[1]),8,0,0);
+ }else{
+  const parsed=Date.parse(expiry);
+  if(Number.isFinite(parsed))expiryMs=parsed;
+ }
+ const years=(expiryMs-Date.now())/(365.25*24*60*60*1000);
+ if(!(years>0))return null;
+ const sigmaRoot=iv*Math.sqrt(years);
+ const d1=(Math.log(spot/strike)+0.5*iv*iv*years)/sigmaRoot;
+ const callDelta=optionNormalCdf(d1),side=cryptoOptionSide(row);
+ const delta=side==='C'?callDelta:side==='P'?1-callDelta:NaN;
+ if(!(Number.isFinite(delta)&&delta>0&&delta<=1))return null;
+ return {delta,source:'IV_BLACK_SCHOLES_ESTIMATE'};
+}
+function calculateOptionPremiumRisk(entry,atr,row,underlying){
+ const e=Number(entry),a=Number(atr),deltaInfo=resolveDashboardOptionDelta(row,underlying),d=Number(deltaInfo?.delta);
  if(!Number.isFinite(e)||!Number.isFinite(a)||!Number.isFinite(d)||e<=0||a<=0||d<=0||d>1)return null;
  const risk=a*d;
  if(!Number.isFinite(risk)||risk<=0||risk>=e)return null;
- return {delta:d,riskUnit:risk,sl:e-risk,tp1:e+1.5*risk,tp2:e+2.5*risk,tp3:e+4*risk};
+ return {delta:d,deltaSource:deltaInfo.source,riskUnit:risk,sl:e-risk,tp1:e+1.5*risk,tp2:e+2.5*risk,tp3:e+4*risk};
 }
 function renderCryptoOptions(){
  const coin=document.getElementById('optCurrency').value,expiry=document.getElementById('optExpiry').value,type=document.getElementById('optType').value,search=document.getElementById('optSearch').value.trim(),moneyness=document.getElementById('optMoneyness')?.value||'ALL',underlying=cryptoOptionUnderlying[coin];
@@ -741,7 +772,7 @@ function renderCryptoOptions(){
     // Always calculate the live option-chain Entry and targets from the current ASK quote in the same unit. Ignore stale browser-saved entries here.
   const askUsd=optionUsd(ask,underlying);
   const entryUsd=askUsd;
-  const optionRisk=calculateOptionPremiumRisk(entryUsd,window.cryptoLastGoodSignals?.[coin]?.atr,x.delta);
+  const optionRisk=calculateOptionPremiumRisk(entryUsd,window.cryptoLastGoodSignals?.[coin]?.atr,x,underlying);
   const slUsd=optionRisk?.sl??null,tp1Usd=optionRisk?.tp1??null,tp2Usd=optionRisk?.tp2??null,tp3Usd=optionRisk?.tp3??null;
   if(optionRisk&&cryptoOptionDataFresh[coin]&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT')&&trend===(side==='CALL'?'BUY CALL':'BUY PUT')&&bid>0&&ask>=bid&&mark>0&&spread!==null&&spread<=0.10)autoTrackOptionPremium(coin,x.instrument_name,markUsd,signal,side,strike,contractExpiry,askUsd,optionRisk);
   if(optionRisk&&((coin==='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'))||(coin!=='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'||signal==='EARLY BUY CALL'||signal==='EARLY BUY PUT'))))notifyTelegramStrongOption(coin,x.instrument_name,signal,entryUsd,spread,slUsd,tp1Usd,tp2Usd,tp3Usd,optionUsd(bid,underlying),optionUsd(ask,underlying),side,strike,contractExpiry,underlying,why);
@@ -1171,7 +1202,7 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
  const askUsd=optionUsd(Number(best.ask_price),Number(underlying));
  const bidUsd=optionUsd(Number(best.bid_price),Number(underlying));
  if(!(askUsd>0)||!(bidUsd>0))return;
- const levels=calculateOptionPremiumRisk(askUsd,window.cryptoLastGoodSignals?.[coin]?.atr,best.delta);
+ const levels=calculateOptionPremiumRisk(askUsd,window.cryptoLastGoodSignals?.[coin]?.atr,best,underlying);
  if(!levels)return;
  const message='🚨 DASHBOARD OPTION SIGNAL\n'+
   'Coin: '+coin+'\n'+direction+'\nContract: '+best.instrument_name+'\n'+
@@ -1297,13 +1328,13 @@ function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,
  let entry=entries[key];
  if(!entry){
   entry={entry:initialEntry,signal,side,coin,contract,strike,expiry,started:Date.now(),peak:current,stage:0,closed:false,
-   riskUnit:marketLevels.riskUnit,delta:marketLevels.delta,sl:marketLevels.sl,tp1:marketLevels.tp1,tp2:marketLevels.tp2,tp3:marketLevels.tp3,trailSL:marketLevels.sl};
+   riskUnit:marketLevels.riskUnit,delta:marketLevels.delta,deltaSource:marketLevels.deltaSource,sl:marketLevels.sl,tp1:marketLevels.tp1,tp2:marketLevels.tp2,tp3:marketLevels.tp3,trailSL:marketLevels.sl};
  }else if(!(Number(entry.riskUnit)>0)){
   // Never reopen a locally closed historical record just because new Greeks arrived.
   if(entry.closed)return;
   // Rebuild an old open record around its original entry; preserve its stage/history.
   const legacyEntry=Number(entry.entry)>0?Number(entry.entry):initialEntry;
-  entry.riskUnit=marketLevels.riskUnit;entry.delta=marketLevels.delta;
+  entry.riskUnit=marketLevels.riskUnit;entry.delta=marketLevels.delta;entry.deltaSource=marketLevels.deltaSource;
   entry.sl=legacyEntry-marketLevels.riskUnit;entry.tp1=legacyEntry+1.5*marketLevels.riskUnit;
   entry.tp2=legacyEntry+2.5*marketLevels.riskUnit;entry.tp3=legacyEntry+4*marketLevels.riskUnit;
   const legacyStage=Number(entry.stage||0);
