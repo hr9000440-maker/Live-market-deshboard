@@ -60,5 +60,39 @@ class PrecisionAuditorTests(unittest.TestCase):
         self.assertEqual(result["mode"], "PAPER_ONLY")
 
 
+    def test_option_chain_rejects_wide_spread(self):
+        from ai_hacker_precision import validate_option_chain
+        chain = {
+            "confirmed": True, "timestamp_ms": self.now - 1000,
+            "contracts": [{
+                "symbol": "BTC-CALL", "side": "CALL", "strike": 60000,
+                "bid": 100, "ask": 110, "volume": 10, "open_interest": 100,
+            }],
+        }
+        ok, errors, accepted = validate_option_chain(chain, self.now, max_spread_pct=2)
+        self.assertFalse(ok)
+        self.assertEqual(accepted, [])
+        self.assertTrue(any("spread exceeds" in error for error in errors))
+
+    def test_paper_signal_uses_conservative_same_candle_rule(self):
+        from ai_hacker_precision import audit_paper_signal
+        result = audit_paper_signal(
+            {"side": "CALL", "entry": 100, "stop": 75, "target": 125},
+            [{"high": 130, "low": 70}],
+        )
+        self.assertEqual(result["status"], "STOP_FIRST_UNKNOWN")
+        self.assertTrue(result["paper_only"])
+
+    def test_learning_report_never_changes_live_strategy(self):
+        from ai_hacker_precision import summarize_paper_learning
+        report = summarize_paper_learning([
+            {"status": "TARGET_HIT", "gross_return_pct": 25},
+            {"status": "STOP_HIT", "gross_return_pct": -25},
+            {"status": "PENDING"},
+        ])
+        self.assertEqual(report["target_hit_rate_pct"], 50)
+        self.assertFalse(report["live_strategy_changed"])
+
+
 if __name__ == "__main__":
     unittest.main()
