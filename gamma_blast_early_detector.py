@@ -214,9 +214,9 @@ def main():
                     audit_events.append({
                         "id": dedupe + "|" + stamp, "source": "GAMMA_BLAST",
                         "coin": coin, "contract": q["name"],
-                        "direction": direction, "signal_time": int(stamp),
+                        "direction": "BUY CALL" if q["side"] == "CALL" else "BUY PUT", "signal_time": int(now),
                         "sent_at": int(time.time() * 1000),
-                        "underlying_entry": float(underlying),
+                        "underlying_entry": float(spot),
                         "option_entry": float(entry), "option_sl": float(sl),
                         "option_targets": [float(tp1), float(tp2), float(tp3)],
                         "underlying_sl": None, "underlying_targets": []
