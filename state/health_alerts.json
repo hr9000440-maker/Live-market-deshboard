@@ -1,12 +1,4 @@
 {
-  "active_issues": [
-    "CoinSwitch futures klines feed",
-    "DOGE options gateway",
-    "Option market SL/TP validation failed"
-  ],
-  "alerted_issues": [
-    "CoinSwitch futures klines feed",
-    "DOGE options gateway",
-    "Option market SL/TP validation failed"
-  ]
+  "active_issues": [],
+  "alerted_issues": []
 }
