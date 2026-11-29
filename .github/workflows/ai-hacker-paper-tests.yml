@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "ai_hacker_precision.py"
+      - "ai_hacker_data_bridge.py"
+      - "app.py"
       - "tests/test_ai_hacker_precision.py"
       - ".github/workflows/ai-hacker-paper-tests.yml"
   push:
