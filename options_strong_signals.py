@@ -7,6 +7,7 @@ Completed 5m candles trigger entries; completed 15m candles filter the broader t
 import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+from option_risk import resolve_option_delta
 
 COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 OPTION_API = "https://live-market-deshboard.onrender.com/api/options/{coin}"
@@ -458,9 +459,13 @@ def best_option(coin, signal, underlying, payload):
         limit_usd = ask_usd
         # Market-derived premium risk: first-order option repricing from live delta
         # and the confirmed 5m underlying ATR. Never substitute fixed percentages.
-        levels = market_risk_levels(limit_usd, signal.get("atr"), row.get("delta"))
+        delta_info = resolve_option_delta(row, underlying)
+        if delta_info is None:
+            continue
+        levels = market_risk_levels(limit_usd, signal.get("atr"), delta_info["delta"])
         if levels is None:
             continue
+        levels["delta_source"] = delta_info["source"]
         # Alert-only scanner: no affordability gate and no order submission.
         # CoinSwitch ETH options screen shows 1 lot = 0.1 ETH. The upstream
         # Deribit min_trade_amount is not the CoinSwitch lot multiplier, so
@@ -584,7 +589,7 @@ def main():
                 f"🎯 TP1 (1.5R): {option['tp1']:.4f} USD\n"
                 f"🎯 TP2 (2.5R): {option['tp2']:.4f} USD\n"
                 f"🏁 Final target (4R): {option['tp3']:.4f} USD\n"
-                f"Risk unit: {option['risk_unit']:.4f} USD | Delta: {option['delta']:.4f}\n"
+                f"Risk unit: {option['risk_unit']:.4f} USD | Delta: {option['delta']:.4f} ({option['delta_source']})\n"
                 f"Spread: {option['spread']*100:.2f}% (max 2%) | {cost_line}\n"
                 f"Option quote source: {quote_source} (CoinSwitch price not live-verified)\n"
                 f"RSI 14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
@@ -630,7 +635,8 @@ def main():
                     "source": quote_source, "entry": option["entry"],
                     "sl": option["sl"], "tp1": option["tp1"],
                     "tp2": option["tp2"], "tp3": option["tp3"],
-                    "delta": option["delta"], "risk_unit": option["risk_unit"],
+                    "delta": option["delta"], "delta_source": option["delta_source"],
+                    "risk_unit": option["risk_unit"],
                     "peak": option["entry"], "stage": 0,
                     "status": "PENDING_ENTRY", "monitor_state": "WAITING_FOR_ENTRY_LEVEL", "created_at": datetime.now(timezone.utc).isoformat()
                 })
