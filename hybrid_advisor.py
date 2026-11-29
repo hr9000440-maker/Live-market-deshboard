@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 
 COINS = ("BTC", "ETH", "BNB", "ZEC")
-BASE = "https://fapi.binance.com"
+BASE = "https://api.bybit.com"
 
 
 def _num(value):
@@ -39,13 +39,24 @@ def _rsi(values, period=14):
 
 
 def _technical(fetch_json, coin, interval, limit=100):
-    url = f"{BASE}/fapi/v1/klines?symbol={coin}USDT&interval={interval}&limit={limit}"
-    rows = fetch_json(url, timeout=10)
-    if not isinstance(rows, list):
-        raise RuntimeError("Invalid candle response")
-    # Exclude the still-forming candle. Binance kline close time is index 6.
+    interval_code = {"1m": "1", "5m": "5", "15m": "15"}.get(interval, interval)
+    url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={coin}USDT&interval={interval_code}&limit={limit}"
+    payload = fetch_json(url, timeout=10)
+    if not isinstance(payload, dict) or payload.get("retCode") != 0:
+        raise RuntimeError("Bybit candle API: " + str((payload or {}).get("retMsg", "invalid response")))
+    # Bybit returns newest first; convert to ascending candle rows compatible with the calculations below.
+    raw_rows = (payload.get("result") or {}).get("list") or []
+    rows = []
+    for row in reversed(raw_rows):
+        if not isinstance(row, list) or len(row) < 6:
+            continue
+        start_ms = int(row[0])
+        close_ms = start_ms + (int(interval_code) * 60_000) - 1
+        rows.append([start_ms, row[1], row[2], row[3], row[4], row[5], close_ms, row[6] if len(row) > 6 else "0"])
+    if not rows:
+        raise RuntimeError("Bybit returned no candles")
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
-    closed = [r for r in rows if isinstance(r, list) and len(r) >= 8 and int(r[6]) < now_ms]
+    closed = [r for r in rows if int(r[6]) < now_ms]
     if len(closed) < 25:
         raise RuntimeError("Not enough closed candles")
     closes = [_num(r[4]) for r in closed]
@@ -143,7 +154,7 @@ def build_hybrid_report(fetch_json):
             except Exception as exc:
                 reports[coin] = {"coin": coin, "status": "DATA UNAVAILABLE", "errors": [str(exc)[:160]]}
     return {
-        "source": "Binance USD-M public futures candles + public flow metrics",
+        "source": "Bybit V5 public linear candles + Bybit public flow metrics",
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "refresh_seconds": 60,
         "mode": "READ_ONLY_RULE_BASED_HYBRID",
