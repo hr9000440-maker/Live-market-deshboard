@@ -182,13 +182,17 @@ def candles_1h(coin):
     """Fetch closed 1h spot candles; a failed feed must suppress, not weaken, the signal."""
     symbol = coin + "USDT"
     urls = (
-        "https://api.binance.com/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 60}),
-        "https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 60}),
+        ("https://api.binance.com/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 60}), False),
+        ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 60}), False),
+        (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "1h", "limit": 60}), True),
     )
     errors = []
-    for url in urls:
+    for url, gate in urls:
         try:
             rows = get_json(url, timeout=15)
+            if gate:
+                rows = [[int(float(x[0]) * 1000), x[5], x[3], x[4], x[2], x[1], int(float(x[0]) * 1000 + 3599999)] for x in rows]
+                rows.sort(key=lambda x: int(x[0]))
             rows = [x for x in rows if isinstance(x, list) and len(x) >= 7
                     and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
             if len(rows) < 31:
@@ -197,7 +201,7 @@ def candles_1h(coin):
             now_ms = int(time.time() * 1000)
             closed = [x for x in rows if int(float(x[0])) + 3600000 <= now_ms]
             if len(closed) >= 31:
-                return closed, "Binance Spot 1h"
+                return closed, "Gate.io Spot 1h" if gate else "Binance Spot 1h"
             errors.append("1h closed candles कम")
         except Exception as exc:
             errors.append(str(exc)[:140])
@@ -211,10 +215,14 @@ def candles_1m(coin):
     urls = (
         ("https://api.binance.com/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1m", "limit": 100}), False),
         ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1m", "limit": 100}), False),
+        (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "1m", "limit": 100}), True),
     )
     for url, gate in urls:
         try:
             rows = get_json(url, timeout=15)
+            if gate:
+                rows = [[int(float(x[0]) * 1000), x[5], x[3], x[4], x[2], x[1], int(float(x[0]) * 1000 + 59999)] for x in rows]
+                rows.sort(key=lambda x: int(x[0]))
             rows = [x for x in rows if isinstance(x, list) and len(x) >= 7
                     and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
             if len(rows) >= 31:
