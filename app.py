@@ -1160,6 +1160,7 @@ if __name__ == "__main__":
 def ai_hacker_paper_audit():
     """Separate read-only AI Hacker audit; never creates or submits live signals."""
     from ai_hacker_data_bridge import audit_coin
+    from ai_hacker_news import analyze_news
     results = {}
     with app.test_client() as client:
         for coin in ("BTC", "ETH", "BNB", "ZEC"):
@@ -1171,7 +1172,12 @@ def ai_hacker_paper_audit():
             except Exception:
                 option_payload = None
             try:
-                results[coin] = audit_coin(_fetch_json, coin, option_payload=option_payload)
+                fundamentals, news_report = analyze_news(coin)
+                results[coin] = audit_coin(
+                    _fetch_json, coin, option_payload=option_payload,
+                    fundamentals=fundamentals
+                )
+                results[coin]["fundamental_news"] = news_report
             except Exception as exc:
                 results[coin] = {
                     "coin": coin,
@@ -1186,7 +1192,7 @@ def ai_hacker_paper_audit():
         "updated_at": _utc_now(),
         "live_orders": "DISABLED",
         "live_scanner_modified": False,
-        "fundamental_data": "NOT_CONNECTED",
+        "fundamental_data": "MULTI_SOURCE_RSS_NEWS_RISK_CHECK; ON_CHAIN_NOT_CONNECTED",
         "coins": results,
         "note": "यह केवल अलग Paper Lab की डेटा/गुणवत्ता जाँच है। Option proxy में upstream quote timestamp उपलब्ध न होने पर chain को valid नहीं माना जाता। Fundamental provider जुड़ने तक कोई strong candidate जारी नहीं होगा।",
     })
