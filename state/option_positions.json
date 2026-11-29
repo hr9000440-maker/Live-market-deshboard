@@ -981,10 +981,10 @@
     "market_data_source": "Binance Spot 5m / KuCoin Spot 15m",
     "source": "Gate.io public options API",
     "entry": 0.01493,
-    "sl": 0.011002499999999998,
-    "tp1": 0.0183375,
-    "tp2": 0.022004999999999997,
-    "tp3": 0.025672499999999997,
+    "sl": null,
+    "tp1": null,
+    "tp2": null,
+    "tp3": null,
     "peak": 0.01493,
     "stage": 0,
     "status": "RISK_LEVELS_UNAVAILABLE",
@@ -1001,7 +1001,13 @@
     "planned_tp3": 0.0261275,
     "entry_confirmed_at": "2026-11-29T06:26:30.851547+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
-    "monitor_note": "Legacy fixed-percentage levels were not reused; market ATR/Delta inputs unavailable."
+    "monitor_note": "Market Greeks/IV unavailable; old fixed-percentage levels hidden and not used.",
+    "legacy_fixed_levels": {
+      "sl": 0.011002499999999998,
+      "tp1": 0.0183375,
+      "tp2": 0.022004999999999997,
+      "tp3": 0.025672499999999997
+    }
   },
   {
     "key": "BTC|BTC-11DEC26-61000-C|STRONG BUY CALL|1795931400000",
