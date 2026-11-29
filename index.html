@@ -1460,7 +1460,8 @@ async function loadHybridMarketAdvisor(){
   }).join('');
   status.textContent='REPORT READY • '+order.filter(x=>coins[x]&&coins[x].data_coverage==='3/3 timeframes').length+'/4 coins पर 1m/5m/15m data';
   updated.textContent=data.updated_at?new Date(data.updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
-  note.textContent=(data.disclaimer||'Rule-based read-only report.')+' Greeks: '+(coins.BTC?.options_greeks?.note||'अभी उपलब्ध नहीं')+' कोई Entry/SL/TP order recommendation नहीं।';
+  const dataErrors=order.map(coin=>{const c=coins[coin]||{},errs=[...(c.errors||[]),...((c.flow||{}).errors||[])];return errs.length?coin+': '+errs.join('; '):null;}).filter(Boolean);
+  note.textContent=(data.disclaimer||'Rule-based read-only report.')+' Greeks: '+(coins.BTC?.options_greeks?.note||'अभी उपलब्ध नहीं')+' कोई Entry/SL/TP order recommendation नहीं।'+(dataErrors.length?' डेटा जाँच: '+dataErrors.join(' | '):'');
  }catch(e){
   status.textContent='DATA UNAVAILABLE';
   rows.innerHTML='<tr><td colspan="11">Hybrid Advisor data नहीं मिला: '+String(e.message||e).replace(/[<>]/g,'')+'</td></tr>';
