@@ -1,9 +1,10 @@
 const fs = require('fs');
 
-const token = process.env.TELEGRAM_BOT_TOKEN;
+const tokenNames = ['TELEGRAM_BOT_TOKEN', 'TELEGRAMBOTTOKAN', 'TELEGRAM_BOT_TOKAN', 'TELEGRAM_BOT_FATHER'];
+const tokens = [...new Set(tokenNames.map(name => String(process.env[name] || '').trim()).filter(Boolean))];
 const chatId = process.env.TELEGRAM_CHAT_ID;
-if (!token || !chatId) {
-  console.error('Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID GitHub Actions secret.');
+if (!tokens.length || !chatId) {
+  console.error('Missing configured Telegram bot token aliases or TELEGRAM_CHAT_ID GitHub Actions secret.');
   process.exit(1);
 }
 
@@ -11,7 +12,15 @@ if (!token || !chatId) {
 const coins = ['BTC', 'ETH', 'ZEC', 'BNB', 'SOL', 'DOGE', 'XRP'];
 const statePath = 'state/signals.json';
 let state = {};
-try { state = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch {}
+if (fs.existsSync(statePath)) {
+  try {
+    state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('expected JSON object');
+  } catch (e) {
+    console.error('Signal duplicate-prevention state is invalid; refusing to reset it: ' + e.message);
+    process.exit(1);
+  }
+}
 
 function ema(values, period) {
   if (values.length < period) return NaN;
@@ -33,17 +42,45 @@ function rsi(values, period = 14) {
     avgGain = (avgGain * (period - 1) + Math.max(d, 0)) / period;
     avgLoss = (avgLoss * (period - 1) + Math.max(-d, 0)) / period;
   }
-  if (avgGain === 0 && avgLoss === 0) return 50;
-  if (avgLoss === 0) return 100;
-  return 100 - 100 / (1 + avgGain / avgLoss);
-}
-function fmt(n) {
-  return Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 });
-}
-async function telegram(text) {
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+  if (avgGain === 0 && avgasync function telegram(text) {
+  const errors = [];
+  for (const token of tokens) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+          signal: AbortSignal.timeout(15000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          console.log('Telegram API accepted message');
+          return;
+        }
+        const detail = data.description || ('HTTP ' + res.status);
+        if (res.status === 401 || res.status === 403) {
+          errors.push(detail);
+          break;
+        }
+        if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+          const retryAfter = Number(data.parameters?.retry_after || 0);
+          const waitMs = Math.min(Math.max(retryAfter * 1000, 1000 * (2 ** attempt)), 30000);
+          await new Promise(resolve => setTimeout(resolve, waitMs));
+          continue;
+        }
+        errors.push(detail);
+        break;
+      } catch (e) {
+        if (attempt < 2) {
+          await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** attempt)));
+          continue;
+        }
+        errors.push(e.message || 'network error');
+      }
+    }
+  }
+  throw new Error('Telegram send failed: ' + errors.join(' | '));
+}ble_web_page_preview: true }),
     signal: AbortSignal.timeout(15000)
   });
   const data = await res.json();
@@ -135,11 +172,19 @@ async function analyze(coin) {
       state[key] = new Date().toISOString();
       const perfPath = 'state/performance.json';
       let perf = { trades: [] };
-      try { perf = JSON.parse(fs.readFileSync(perfPath, 'utf8')); } catch {}
-      perf.trades = Array.isArray(perf.trades) ? perf.trades : [];
+      if (fs.existsSync(perfPath)) {
+        try {
+          perf = JSON.parse(fs.readFileSync(perfPath, 'utf8'));
+        } catch (e) {
+          throw new Error('Performance history is invalid; refusing to reset it: ' + e.message);
+        }
+      }
+      if (!perf || typeof perf !== 'object' || Array.isArray(perf) || !Array.isArray(perf.trades)) {
+        throw new Error('Performance history must contain a trades array; refusing to reset it');
+      }
       if (!perf.trades.some(t => t.key === key)) perf.trades.push({ key, coin, side: s.side, candleTime: s.candleTime, entry: s.entry, sl: s.sl, tp1: s.tp1, tp2: s.tp2, status: 'OPEN', createdAt: new Date().toISOString() });
       fs.mkdirSync('state', { recursive: true });
-      fs.writeFileSync(perfPath, JSON.stringify(perf, null, 2) + '\\n');
+      fs.writeFileSync(perfPath, JSON.stringify(perf, null, 2) + '\n');
       signals++;
       console.log(coin + ': Telegram signal sent');
     } catch (e) {
