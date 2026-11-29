@@ -496,6 +496,10 @@ def crypto_options(coin):
                     "open_interest": quote.get("position_size", item.get("position_size", 0)),
                     "volume": quote.get("volume_24h", quote.get("trade_size", item.get("trade_size", 0))),
                     "underlying_price": index_price,
+                    "bid_size": quote.get("bid1_size", 0), "ask_size": quote.get("ask1_size", 0),
+                    "delta": quote.get("delta"), "gamma": quote.get("gamma"),
+                    "vega": quote.get("vega"), "theta": quote.get("theta"),
+                    "mark_iv": quote.get("mark_iv"), "rho": quote.get("rho"),
                     "min_trade_amount": item.get("order_size_min", 0),
                 })
             if not rows:
@@ -564,6 +568,9 @@ def crypto_options(coin):
                 "open_interest": quote.get("open_interest", 0),
                 "volume": quote.get("volume", 0),
                 "underlying_price": quote.get("underlying_price", 0),
+                "bid_size": quote.get("bid_amount", quote.get("bid_size", 0)),
+                "ask_size": quote.get("ask_amount", quote.get("ask_size", 0)),
+                "mark_iv": quote.get("mark_iv"),
                 "min_trade_amount": item.get("min_trade_amount", quote.get("min_trade_amount", 0)),
             })
             rows.append(row)
@@ -573,6 +580,44 @@ def crypto_options(coin):
                     underlying = p
             except (TypeError, ValueError):
                 pass
+        # Fetch full ticker Greeks and top-of-book sizes only for a bounded
+        # near-ATM sample; avoid hundreds of public API calls per page refresh.
+        if underlying is not None and rows:
+            near_rows = sorted(
+                [r for r in rows if r.get("strike") and abs(float(r["strike"]) / float(underlying) - 1.0) <= 0.06],
+                key=lambda r: abs(float(r["strike"]) / float(underlying) - 1.0)
+            )[:24]
+            def _deribit_ticker(row):
+                for host in hosts:
+                    try:
+                        data = _fetch_json(host + "ticker?instrument_name=" + urllib.parse.quote(str(row["instrument_name"])))
+                        result = data.get("result") or {}
+                        if isinstance(result, dict):
+                            return row["instrument_name"], result
+                    except Exception:
+                        continue
+                return row["instrument_name"], {}
+            ticker_results = {}
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                for name, ticker in pool.map(_deribit_ticker, near_rows):
+                    ticker_results[name] = ticker
+            for row in rows:
+                ticker = ticker_results.get(row.get("instrument_name"))
+                if not ticker:
+                    continue
+                greeks = ticker.get("greeks") if isinstance(ticker.get("greeks"), dict) else {}
+                row.update({
+                    "delta": greeks.get("delta"), "gamma": greeks.get("gamma"),
+                    "vega": greeks.get("vega"), "theta": greeks.get("theta"),
+                    "rho": greeks.get("rho"), "mark_iv": ticker.get("mark_iv"),
+                    "bid_size": ticker.get("best_bid_amount"),
+                    "ask_size": ticker.get("best_ask_amount"),
+                    "bid_price": ticker.get("best_bid_price", row.get("bid_price", 0)),
+                    "ask_price": ticker.get("best_ask_price", row.get("ask_price", 0)),
+                    "mark_price": ticker.get("mark_price", row.get("mark_price", 0)),
+                    "open_interest": ticker.get("open_interest", row.get("open_interest", 0)),
+                    "volume": ticker.get("stats", {}).get("volume", row.get("volume", 0)),
+                })
         source = "Deribit public options API"
     else:
         try:
@@ -655,6 +700,13 @@ def crypto_options(coin):
                     "open_interest": quote.get("open_interest", item.get("open_interest", 0)),
                     "volume": quote.get("volume_24h") or quote.get("volume") or quote.get("total_volume") or item.get("volume_24h") or item.get("volume") or 0,
                     "underlying_price": index_price,
+                    "bid_size": quote.get("bid_size", quote.get("bid_amount", 0)),
+                    "ask_size": quote.get("ask_size", quote.get("ask_amount", 0)),
+                    "delta": (quote.get("greeks") or {}).get("delta", quote.get("delta")),
+                    "gamma": (quote.get("greeks") or {}).get("gamma", quote.get("gamma")),
+                    "vega": (quote.get("greeks") or {}).get("vega", quote.get("vega")),
+                    "theta": (quote.get("greeks") or {}).get("theta", quote.get("theta")),
+                    "mark_iv": quote.get("mark_iv", quote.get("iv")),
                     "min_trade_amount": item.get("min_trade_amount", item.get("order_size_increment", item.get("min_order_size", 0))),
                 })
             underlying = next((float(x.get("underlying_price") or 0) for x in rows if float(x.get("underlying_price") or 0) > 0), None)
@@ -738,6 +790,13 @@ def crypto_options(coin):
                             "open_interest": ticker.get("open_interest", ticker.get("openInterest", 0)),
                             "volume": ticker.get("volume_24h", ticker.get("volume", 0)),
                             "underlying_price": index_price,
+                            "bid_size": ticker.get("best_bid_amount", ticker.get("bid_size", 0)),
+                            "ask_size": ticker.get("best_ask_amount", ticker.get("ask_size", 0)),
+                            "delta": pricing.get("delta", ticker.get("delta")),
+                            "gamma": pricing.get("gamma", ticker.get("gamma")),
+                            "vega": pricing.get("vega", ticker.get("vega")),
+                            "theta": pricing.get("theta", ticker.get("theta")),
+                            "mark_iv": pricing.get("mark_iv", ticker.get("mark_iv", ticker.get("iv"))),
                             "min_trade_amount": instrument.get("minimum_amount", instrument.get("amount_step", 0)),
                         })
                 if not any(float(x.get("bid_price") or 0) > 0 or float(x.get("ask_price") or 0) > 0 or float(x.get("mark_price") or 0) > 0 for x in derive_rows):
@@ -757,8 +816,20 @@ def crypto_options(coin):
             underlying = float(ticker.get("price") or 0) or None
         except Exception as exc:
             errors.append("spot fallback: " + str(exc)[:120])
+    call_oi = sum(float(r.get("open_interest") or 0) for r in rows if str(r.get("option_type") or "").upper() in ("C", "CALL"))
+    put_oi = sum(float(r.get("open_interest") or 0) for r in rows if str(r.get("option_type") or "").upper() in ("P", "PUT"))
+    def _top_oi(side):
+        eligible = [r for r in rows if str(r.get("option_type") or "").upper() in (("C", "CALL") if side == "CALL" else ("P", "PUT"))]
+        return sorted(eligible, key=lambda r: float(r.get("open_interest") or 0), reverse=True)[:5]
+    chain_analysis = {
+        "call_open_interest": call_oi, "put_open_interest": put_oi,
+        "put_call_oi_ratio": (put_oi / call_oi) if call_oi > 0 else None,
+        "top_call_oi_strikes": [{"strike": r.get("strike"), "expiry": r.get("expiry"), "oi": r.get("open_interest")} for r in _top_oi("CALL")],
+        "top_put_oi_strikes": [{"strike": r.get("strike"), "expiry": r.get("expiry"), "oi": r.get("open_interest")} for r in _top_oi("PUT")],
+        "interpretation_note": "OI is outstanding contracts, not proof of buyer or seller identity. Bid/ask sizes show visible resting liquidity only."
+    }
     return jsonify({
-        "coin": coin, "source": source, "rows": rows,
+        "coin": coin, "source": source, "rows": rows, "chain_analysis": chain_analysis,
         "underlying": underlying, "updated_at": _utc_now(),
         "count": len(rows), "details": errors[-4:],
     })
