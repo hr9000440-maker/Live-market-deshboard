@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - work/market-sltp-ui-clean-20261129
+      - work/market-sltp-iv-fallback-20261129
   pull_request:
     branches:
       - main
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
       - name: Compile Python files
-        run: python -m py_compile options_strong_signals.py track_option_positions.py scripts/dashboard-health-check.py scripts/check_inline_js.py
+        run: python -m py_compile option_risk.py options_strong_signals.py track_option_positions.py scripts/dashboard-health-check.py scripts/check_inline_js.py
       - name: Run market SLTP tests
         run: python -m unittest discover -s tests -p "test_market_sltp.py" -v
       - name: Check dashboard JavaScript syntax
