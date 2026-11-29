@@ -715,7 +715,7 @@
     "tp3": 4579.061409999999,
     "peak": 2949.2635,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "EXPIRED",
     "created_at": "2026-11-28T09:51:38.725052+00:00",
     "last_premium": 2408.9319,
     "last_checked": "2026-11-29T07:40:07.747819+00:00",
@@ -728,7 +728,9 @@
     "planned_tp2": 3971.0943374999997,
     "planned_tp3": 4632.94339375,
     "entry_confirmed_at": "2026-11-29T06:26:25.523677+00:00",
-    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "expired_at": "2026-11-29T08:09:48.400854+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "ETH|ETH-29NOV26-1720-P|STRONG BUY PUT|1795858200000",
@@ -760,7 +762,7 @@
     "tp3": 128.5731825,
     "peak": 81.82100000000001,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "EXPIRED",
     "created_at": "2026-11-28T09:51:40.562383+00:00",
     "last_premium": 63.5712,
     "last_checked": "2026-11-29T07:40:09.731673+00:00",
@@ -773,7 +775,9 @@
     "planned_tp2": 114.98287499999999,
     "planned_tp3": 134.14668749999998,
     "entry_confirmed_at": "2026-11-29T06:26:28.178288+00:00",
-    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "expired_at": "2026-11-29T08:09:48.400887+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "BTC|BTC-29NOV26-59000-P|STRONG BUY PUT|1795861800000",
@@ -983,10 +987,10 @@
     "tp3": 0.025672499999999997,
     "peak": 0.01493,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "RISK_LEVELS_UNAVAILABLE",
     "created_at": "2026-11-28T13:50:17.681989+00:00",
     "last_premium": 0.01321,
-    "last_checked": "2026-11-29T07:40:11.928173+00:00",
+    "last_checked": "2026-11-29T08:09:50.764888+00:00",
     "entry_level_alerted": true,
     "last_alerted_premium": 0.01327,
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
@@ -996,7 +1000,8 @@
     "planned_tp2": 0.022395,
     "planned_tp3": 0.0261275,
     "entry_confirmed_at": "2026-11-29T06:26:30.851547+00:00",
-    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "monitor_note": "Legacy fixed-percentage levels were not reused; market ATR/Delta inputs unavailable."
   },
   {
     "key": "BTC|BTC-11DEC26-61000-C|STRONG BUY CALL|1795931400000",
@@ -1028,12 +1033,12 @@
     "tp3": 2965.9829587500003,
     "peak": 1695.89649,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "RISK_LEVELS_UNAVAILABLE",
     "created_at": "2026-11-29T05:55:38.417310+00:00",
     "entry_level_alerted": true,
     "last_alerted_premium": 1635.6945,
     "last_premium": 1635.6945,
-    "last_checked": "2026-11-29T07:40:11.928351+00:00",
+    "last_checked": "2026-11-29T08:09:57.701545+00:00",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "paper_entry_price": 1694.8474050000002,
     "planned_sl": 1271.9223675,
@@ -1041,6 +1046,7 @@
     "planned_tp2": 2543.844735,
     "planned_tp3": 2967.8188575000004,
     "entry_confirmed_at": "2026-11-29T06:26:31.540560+00:00",
-    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "monitor_note": "Legacy fixed-percentage levels were not reused; market ATR/Delta inputs unavailable."
   }
 ]
