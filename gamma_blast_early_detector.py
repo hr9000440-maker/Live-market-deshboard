@@ -210,6 +210,18 @@ def main():
                         +"Independent early detector; alert only, no automatic order. Premium feed is not verified as CoinSwitch."
                     )
                     telegram(msg)
+                    audit_events = state.setdefault("__audit_events__", [])
+                    audit_events.append({
+                        "id": dedupe + "|" + stamp, "source": "GAMMA_BLAST",
+                        "coin": coin, "contract": q["name"],
+                        "direction": direction, "signal_time": int(stamp),
+                        "sent_at": int(time.time() * 1000),
+                        "underlying_entry": float(underlying),
+                        "option_entry": float(entry), "option_sl": float(sl),
+                        "option_targets": [float(tp1), float(tp2), float(tp3)],
+                        "underlying_sl": None, "underlying_targets": []
+                    })
+                    audit_events[:] = audit_events[-500:]
                     state[dedupe]=stamp
                     alerts+=1
             print(coin+": checked "+str(len(chosen))+" near-ATM contracts")
