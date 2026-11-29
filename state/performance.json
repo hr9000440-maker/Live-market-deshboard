@@ -1,3 +1,16 @@
 {
-  "trades": []
+  "trades": [
+    {
+      "key": "XRP:1795924800000:SELL / SHORT",
+      "coin": "XRP",
+      "side": "SELL / SHORT",
+      "candleTime": 1795924800000,
+      "entry": 0.9349,
+      "sl": 0.9376399999999999,
+      "tp1": 0.93216,
+      "tp2": 0.92942,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T04:18:00.966Z"
+    }
+  ]
 }
