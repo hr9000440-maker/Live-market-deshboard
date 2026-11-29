@@ -429,12 +429,10 @@ def best_option(coin, signal, underlying, payload):
         spread = (ask - bid) / mid if mid > 0 else 999
         if spread > 0.02:
             continue
-        # Deribit BTC/ETH premiums are coin-denominated. Paradex ZEC and
-        # Bybit/Binance DOGE option premiums are already USD/USDT-denominated.
-        source = str(payload.get("source") or "").lower()
-        quote_is_usd = any(x in source for x in ("paradex", "bybit", "binance"))
-        bid_usd = bid if quote_is_usd else bid * underlying
-        ask_usd = ask if quote_is_usd else ask * underlying
+        # /api/options/{coin} normalizes every provider quote to underlying-coin
+        # units (including Paradex ZEC and Bybit/Binance DOGE). Convert once to USD.
+        bid_usd = bid * underlying
+        ask_usd = ask * underlying
         limit_usd = ask_usd
         # Alert-only scanner: no affordability gate and no order submission.
         # CoinSwitch ETH options screen shows 1 lot = 0.1 ETH. The upstream
