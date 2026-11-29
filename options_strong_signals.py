@@ -434,6 +434,21 @@ def best_option(coin, signal, underlying, payload):
         bid_usd = bid * underlying
         ask_usd = ask * underlying
         limit_usd = ask_usd
+        # Market-derived option risk: map the underlying 5m ATR into premium space
+        # using the contract's live absolute delta. Never invent percentage levels.
+        delta_raw = row.get("delta")
+        try:
+            delta_value = abs(float(delta_raw))
+        except (TypeError, ValueError):
+            delta_value = 0.0
+        risk_unit = delta_value * float(signal.get("atr") or 0.0)
+        if not (0 < delta_value <= 1 and risk_unit > 0 and limit_usd > risk_unit):
+            continue
+        # SL = 1 mapped ATR; targets = 1.5R / 2.5R / 4R.
+        market_sl = limit_usd - risk_unit
+        market_tp1 = limit_usd + 1.5 * risk_unit
+        market_tp2 = limit_usd + 2.5 * risk_unit
+        market_tp3 = limit_usd + 4.0 * risk_unit
         # Alert-only scanner: no affordability gate and no order submission.
         # CoinSwitch ETH options screen shows 1 lot = 0.1 ETH. The upstream
         # Deribit min_trade_amount is not the CoinSwitch lot multiplier, so
@@ -443,8 +458,9 @@ def best_option(coin, signal, underlying, payload):
         estimated_inr = limit_usd * cost_quantity * USD_INR_BUFFER if cost_quantity > 0 else None
         candidates.append({"name": name, "strike": strike, "expiry": expiry, "expiry_rank": expiry_rank[expiry], "bid": bid_usd,
                            "ask": ask_usd, "entry": limit_usd, "spread": spread,
-                           "sl": limit_usd * 0.75, "tp1": limit_usd * 1.25, "tp2": limit_usd * 1.50,
-                           "tp3": limit_usd * 1.75, "cost": estimated_inr})
+                           "delta": delta_value, "risk_unit": risk_unit,
+                           "sl": market_sl, "tp1": market_tp1, "tp2": market_tp2,
+                           "tp3": market_tp3, "cost": estimated_inr})
     if not candidates:
         raise RuntimeError("किसी current/future expiry में 2% तक spread, live quote और OI/volume वाला eligible " + wanted_side + " contract नहीं मिला")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["strike"] - underlying), x["spread"]))
@@ -554,10 +570,11 @@ def main():
                 f"Underlying: {underlying:,.2f} USD\n"
                 f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD\n"
                 f"Suggested LIMIT BUY: {option['entry']:.4f} USD\n"
-                f"🛑 SL (-25%): {option['sl']:.4f} USD\n"
-                f"🎯 TP1 (+25%): {option['tp1']:.4f} USD\n"
-                f"🎯 TP2 (+50%): {option['tp2']:.4f} USD\n"
-                f"🏁 Final target (+75%): {option['tp3']:.4f} USD\n"
+                f"🛑 Market SL (1× Delta-ATR): {option['sl']:.4f} USD\n"
+                f"🎯 TP1 (1.5R): {option['tp1']:.4f} USD\n"
+                f"🎯 TP2 (2.5R): {option['tp2']:.4f} USD\n"
+                f"🏁 Final target (4R): {option['tp3']:.4f} USD\n"
+                f"Risk unit: {option['risk_unit']:.4f} USD | Delta: {option['delta']:.4f}\n"
                 f"Spread: {option['spread']*100:.2f}% (max 2%) | {cost_line}\n"
                 f"Option quote source: {quote_source} (CoinSwitch price not live-verified)\n"
                 f"RSI 14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
