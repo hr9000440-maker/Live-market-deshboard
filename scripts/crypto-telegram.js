@@ -107,14 +107,20 @@ async function analyze(coin) {
         ? { t:+x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4], v:+x[5] }
         : { t:+x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4], v:+x[5] }).sort((a,b)=>a.t-b.t);
       if (normalized.length < 60 || normalized.some(x => ![x.t,x.o,x.h,x.l,x.c,x.v].every(Number.isFinite) || x.c<=0 || x.h<x.l || x.v<0)) throw new Error('Invalid/incomplete candles');
-      rows = normalized;
+      const unique = [...new Map(normalized.map(x => [x.t, x])).values()];
+      const completed = unique.filter(x => x.t + 900000 <= Date.now());
+      if (completed.length < 60) throw new Error('Not enough completed 15m candles');
+      const latestClosed = completed[completed.length - 1];
+      const ageMs = Date.now() - (latestClosed.t + 900000);
+      if (ageMs < 0 || ageMs > 30 * 60 * 1000) throw new Error('Latest completed 15m candle is stale (' + Math.round(ageMs / 60000) + 'm old)');
+      rows = completed;
       break;
     } catch (e) { errors.push(e.message); }
   }
   if (!rows) throw new Error(coin + ' feed failed: ' + errors.join(' / '));
 
-  // Ignore the active candle; signal only from confirmed 15m closes.
-  const closed = rows.slice(0, -1);
+  // Only completed 15m candles are eligible; source fallback already checked freshness.
+  const closed = rows;
   const last = closed.at(-1), prev = closed.at(-2);
   const closes = closed.map(x=>x.c);
   const e9 = ema(closes.slice(-40), 9), e21 = ema(closes.slice(-60), 21), e50 = ema(closes.slice(-80), 50);
@@ -157,7 +163,7 @@ async function analyze(coin) {
       const direction = s.side;
       const when = new Date(s.candleTime + 900000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
       const message = [
-        '🚨 HIGH-CONFIDENCE 15m FUTURES SIGNAL',
+        '🚨 HIGH-CONFIDENCE 15m UNDERLYING DIRECTION SIGNAL (SPOT DATA)',
         'Coin: ' + coin,
         'Signal: ' + direction,
         'Entry: ' + fmt(s.entry),
@@ -204,6 +210,6 @@ async function analyze(coin) {
       try { await telegram('⚠️ DASHBOARD SIGNAL HEALTH\n' + errors.join('\n') + '\nHealthy coins continue; failed coins retry next scan.'); state[key]=new Date().toISOString(); } catch (e) { console.error('Health alert failed: '+e.message); }
     }
   }
-  console.log(`Scan complete: ${signals} new signal(s), ${errors.length} data error(s), 7 futures coins checked (BTC/ETH/ZEC/BNB/SOL/DOGE/XRP). Option-premium alerts are a separate feed.`);
+  console.log(`Scan complete: ${signals} new signal(s), ${errors.length} data error(s), 7 coins checked using 15m Spot candles (BTC/ETH/ZEC/BNB/SOL/DOGE/XRP). Option-premium alerts are a separate feed.`);
   fs.writeFileSync(statePath, JSON.stringify(Object.fromEntries(Object.entries(state).sort((a,b)=>a[1].localeCompare(b[1])).slice(-500)), null, 2) + '\n');
 })().catch(e => { console.error(e); process.exit(1); });
