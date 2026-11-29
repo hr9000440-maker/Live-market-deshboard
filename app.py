@@ -360,7 +360,7 @@ def crypto_options(coin):
                 # Gate.io public Options API fallback. Read-only market endpoints;
                 # discover DOGE underlying first so unsupported pairs are never fabricated.
                 try:
-                    gate_underlyings = _fetch_json("https://api.gateio.ws/api/v4/options/underlyings")
+                    gate_underlyings = _fetch_json("https://api.gateio.ws/api/v4/options/underlyings", timeout=6, retries=1)
                     gate_underlying = next(
                         (x for x in gate_underlyings if isinstance(x, dict)
                          and str(x.get("name", "")).upper() in ("DOGE_USDT", "DOGE_USD")),
@@ -370,10 +370,12 @@ def crypto_options(coin):
                         raise RuntimeError("Gate.io does not currently list DOGE options underlying")
                     gate_pair = str(gate_underlying.get("name")).upper()
                     contracts = _fetch_json(
-                        "https://api.gateio.ws/api/v4/options/contracts?underlying=" + gate_pair
+                        "https://api.gateio.ws/api/v4/options/contracts?underlying=" + gate_pair,
+                        timeout=6, retries=1
                     )
                     tickers = _fetch_json(
-                        "https://api.gateio.ws/api/v4/options/tickers?underlying=" + gate_pair
+                        "https://api.gateio.ws/api/v4/options/tickers?underlying=" + gate_pair,
+                        timeout=6, retries=1
                     )
                     if not isinstance(contracts, list) or not isinstance(tickers, list):
                         raise RuntimeError("Gate.io options response format changed")
@@ -456,7 +458,7 @@ def crypto_options(coin):
         # Gate.io public Options API fallback. Discover the underlying first;
         # never fabricate BNB option contracts if Gate does not list BNB_USDT.
         try:
-            gate_underlyings = _fetch_json("https://api.gateio.ws/api/v4/options/underlyings")
+            gate_underlyings = _fetch_json("https://api.gateio.ws/api/v4/options/underlyings", timeout=6, retries=1)
             gate_underlying = next(
                 (x for x in gate_underlyings if isinstance(x, dict)
                  and str(x.get("name", "")).upper() in ("BNB_USDT", "BNB_USD")),
