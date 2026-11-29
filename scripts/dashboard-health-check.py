@@ -268,14 +268,19 @@ def check_option_level_math():
             page = handle.read()
         with open("options_strong_signals.py", "r", encoding="utf-8") as handle:
             scanner = handle.read()
+        with open("option_risk.py", "r", encoding="utf-8") as handle:
+            risk_helpers = handle.read()
         page_ok = all(token in page for token in (
-            "function calculateOptionPremiumRisk", "window.cryptoLastGoodSignals?.[coin]?.atr",
+            "function calculateOptionPremiumRisk", "resolveDashboardOptionDelta",
+            "window.cryptoLastGoodSignals?.[coin]?.atr", "IV_BLACK_SCHOLES_ESTIMATE",
             "Market SL (1× Delta-ATR)", "RISK_LEVELS_UNAVAILABLE"))
         scanner_ok = all(token in scanner for token in (
             "def market_risk_levels(", "market_risk_levels(limit_usd",
-            '"risk_unit": risk_unit'))
-        if not page_ok or not scanner_ok:
-            bad.append("dashboard/scanner market Delta-ATR calculation path is missing or inconsistent")
+            "resolve_option_delta(row, underlying)", '"risk_unit": risk_unit'))
+        helper_ok = all(token in risk_helpers for token in (
+            "def resolve_option_delta(", "IV_BLACK_SCHOLES_ESTIMATE", "math.erf"))
+        if not page_ok or not scanner_ok or not helper_ok:
+            bad.append("dashboard/scanner market Delta-ATR or IV fallback calculation path is missing or inconsistent")
     except Exception as exc:
         bad.append("could not inspect market SL/TP source: " + str(exc))
 

@@ -4,6 +4,7 @@ Alert-only: never places or closes orders.
 """
 import json, os, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timezone
+from option_risk import resolve_option_delta
 
 API = "https://live-market-deshboard.onrender.com/api/options/{coin}"
 PATH = "state/option_positions.json"
@@ -111,13 +112,15 @@ def main():
             if p.get("signal_type") != "JACKPOT" and not float(p.get("risk_unit") or 0):
                 try:
                     legacy_atr = float(p.get("signal_atr") or 0)
-                    live_delta = abs(float(row.get("delta")))
                 except (TypeError, ValueError):
-                    legacy_atr, live_delta = 0.0, 0.0
+                    legacy_atr = 0.0
+                delta_info = resolve_option_delta(row, underlying)
+                live_delta = float(delta_info["delta"]) if delta_info else 0.0
                 legacy_risk = legacy_atr * live_delta
                 legacy_entry = float(p.get("paper_entry_price") or p.get("entry") or 0)
                 if (legacy_atr > 0 and 0 < live_delta <= 1 and 0 < legacy_risk < legacy_entry):
                     p["delta"] = live_delta
+                    p["delta_source"] = delta_info["source"]
                     p["risk_unit"] = legacy_risk
                     p["sl"] = legacy_entry - legacy_risk
                     p["tp1"] = legacy_entry + 1.5 * legacy_risk
