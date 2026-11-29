@@ -1338,7 +1338,7 @@ function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,
   entry.sl=legacyEntry-marketLevels.riskUnit;entry.tp1=legacyEntry+1.5*marketLevels.riskUnit;
   entry.tp2=legacyEntry+2.5*marketLevels.riskUnit;entry.tp3=legacyEntry+4*marketLevels.riskUnit;
   const legacyStage=Number(entry.stage||0);
-  entry.trailSL=legacyStage>=2?Math.max(legacyEntry,entry.tp1,Number(entry.peak||legacyEntry)-marketLevels.riskUnit):(legacyStage>=1?legacyEntry:entry.sl);
+  entry.trailSL=legacyStage>=2?Math.max(legacyEntry,entry.tp1,Number(entry.peak||legacyEntry)*0.85):(legacyStage>=1?legacyEntry:entry.sl);
  }
  const e=Number(entry.entry),risk=Number(entry.riskUnit);
  if(!(e>0&&risk>0&&Number(entry.sl)>0&&Number(entry.tp1)>e&&Number(entry.tp2)>Number(entry.tp1)&&Number(entry.tp3)>Number(entry.tp2)))return;
@@ -1351,7 +1351,7 @@ function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,
    if(current>=t2&&Number(entry.stage||0)<2){entry.stage=2;entry.trailSL=Math.max(Number(entry.trailSL||initialSL),t1);status='🎯 TP2 HIT • TRAILING SL '+fmt(entry.trailSL);milestone='TP2 HIT — SL अब TP1 पर';}
    else if(current>=t1&&Number(entry.stage||0)<1){entry.stage=1;entry.trailSL=Math.max(Number(entry.trailSL||initialSL),e);status='🎯 TP1 HIT • SL ENTRY पर';milestone='TP1 HIT — SL अब ENTRY पर';}
    else if(Number(entry.stage||0)>=2){
-    const peakTrail=Number(entry.peak)-risk;
+    const peakTrail=Number(entry.peak)*0.85;
     entry.trailSL=Math.max(Number(entry.trailSL||initialSL),t1,peakTrail);
     if(current<=entry.trailSL){entry.closed=true;entry.exitReason='TRAILING SL';status='🛑 TRAILING SL HIT — EXIT';milestone=status;}
     else status='↗️ TP2 के बाद HOLD • TRAILING SL '+fmt(entry.trailSL);
