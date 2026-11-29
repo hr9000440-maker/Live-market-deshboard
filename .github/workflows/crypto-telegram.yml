@@ -1,6 +1,6 @@
 name: Crypto Telegram Signals
 
-# Automated 15m closed-candle futures direction alerts; signal-only, no orders.
+# Automated 15m closed-candle underlying direction alerts from public Spot candles; signal-only, no orders.
 on:
   push:
     branches: [main]
