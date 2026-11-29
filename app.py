@@ -994,7 +994,7 @@ def option_positions():
         now = datetime.now(timezone.utc)
         active = []
         for item in records:
-            if not isinstance(item, dict) or str(item.get("status", "")).upper() not in ("ACTIVE", "PENDING_ENTRY"):
+            if not isinstance(item, dict) or str(item.get("status", "")).upper() not in ("ACTIVE", "PENDING_ENTRY", "STOPPED", "TRAIL_STOPPED", "TARGET_HIT", "EXPIRED", "EXPIRED_BEFORE_ENTRY"):
                 continue
             checked = item.get("last_checked")
             age_seconds = None
@@ -1014,13 +1014,14 @@ def option_positions():
                 "tp2": item.get("tp2"), "tp3": item.get("tp3"),
                 "last_premium": item.get("last_premium"),
                 "pnl_pct": ((float(item.get("last_premium") or 0) / float(item.get("paper_entry_price") or item.get("entry") or 0) - 1) * 100)
-                           if float(item.get("paper_entry_price") or item.get("entry") or 0) > 0 and item.get("status") == "ACTIVE" else None,
+                           if float(item.get("paper_entry_price") or item.get("entry") or 0) > 0 and (item.get("paper_entry_price") is not None or item.get("status") == "ACTIVE") else None,
                 "last_checked": checked, "age_seconds": age_seconds,
                 "freshness": "STALE" if age_seconds is None or age_seconds > 180 else "RECENT",
                 "source": item.get("source"),
             }
             active.append(row)
-        active.sort(key=lambda x: x.get("last_checked") or "", reverse=True)
+        active.sort(key=lambda x: x.get("last_checked") or x.get("entry_confirmed_at") or "", reverse=True)
+        active = active[:50]
         response = make_response(jsonify({
             "records": active, "count": len(active), "updated_at": _utc_now(),
             "note": "Paper ledger: PENDING_ENTRY waits for public ASK <= suggested limit; ACTIVE is a simulated entry only. RECENT means recently checked, not a real exchange fill."
