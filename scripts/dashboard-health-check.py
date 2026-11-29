@@ -206,7 +206,7 @@ def check_workflow(name, label, gh_token):
         notes.append(label + " run status unavailable: " + str(e))
 
 def check_option_level_math():
-    """Read-only validation of option premium SL/TP ordering and configured percentages."""
+    """Validate market-derived Delta-ATR option levels without enforcing legacy percentages."""
     path = "state/option_positions.json"
     try:
         with open(path, "r", encoding="utf-8") as handle:
@@ -214,72 +214,80 @@ def check_option_level_math():
         if not isinstance(positions, list):
             raise RuntimeError("option positions ledger must be a JSON list")
     except FileNotFoundError:
-        notes.append("Option SL/TP ledger not present yet; arithmetic fixture checked only")
+        notes.append("Option SL/TP ledger not present yet; market-level source checks only")
         positions = []
     except Exception as exc:
         issues.append("Option SL/TP ledger: " + str(exc))
         print("FAIL Option SL/TP ledger: " + str(exc))
         return
 
-    # Known-value regression: entry 5 must produce SL 3.75 and rising targets.
-    fixture = {"sl": 3.75, "tp1": 6.25, "tp2": 7.50, "tp3": 8.75}
-    expected_fixture = (5.0 * 0.75, 5.0 * 1.25, 5.0 * 1.50, 5.0 * 1.75)
-    if any(abs(a-b) > 1e-9 for a, b in zip(
-            (fixture["sl"], fixture["tp1"], fixture["tp2"], fixture["tp3"]), expected_fixture)):
-        issues.append("Option SL/TP arithmetic regression fixture failed")
-
     checked = 0
     legacy_closed = 0
+    unavailable = 0
     bad = []
     for index, position in enumerate(positions, start=1):
         try:
-            entry = float(position.get("entry") or 0)
+            if not isinstance(position, dict):
+                raise ValueError("record is not an object")
+            status = str(position.get("status") or "").upper()
+            signal_type = str(position.get("signal_type") or "").upper()
+            if signal_type == "JACKPOT":
+                # Separate Jackpot scanner has its own multiplier plan; do not mix it with normal signals.
+                continue
+            if status == "RISK_LEVELS_UNAVAILABLE":
+                unavailable += 1
+                continue
+            risk = float(position.get("risk_unit") or 0)
+            delta = abs(float(position.get("delta") or 0))
+            anchor_value = position.get("paper_entry_price") if status == "ACTIVE" else position.get("entry")
+            anchor = float(anchor_value or position.get("entry") or 0)
+            if not (risk > 0 and 0 < delta <= 1 and anchor > risk):
+                if status in ("ACTIVE", "PENDING_ENTRY"):
+                    raise ValueError("active/pending record missing valid Delta-ATR risk inputs")
+                legacy_closed += 1
+                continue
             sl = float(position.get("sl") or 0)
             tp1 = float(position.get("tp1") or 0)
             tp2 = float(position.get("tp2") or 0)
             tp3 = float(position.get("tp3") or 0)
-            if not all(map(lambda value: value > 0 and value < float("inf"), (entry, sl, tp1, tp2, tp3))):
-                raise ValueError("missing or non-positive Entry/SL/TP")
-            if not (sl < entry < tp1 < tp2 < tp3):
-                raise ValueError("expected BUY option order SL < Entry < TP1 < TP2 < TP3")
-            ratios = (sl/entry, tp1/entry, tp2/entry, tp3/entry)
-            status = str(position.get("status") or "").upper()
-            # Preserve closed historical records created under the previous +85% TP3 rule.
-            # New/open positions must follow the current +75% TP3 policy.
-            if status in ("STOPPED", "TRAIL_STOPPED", "CLOSED", "TP3_HIT", "FINAL_TARGET") and abs(ratios[3] - 1.85) <= 0.002:
-                legacy_closed += 1
-                continue
-            expected = (0.75, 1.25, 1.50, 1.75)
-            if any(abs(a-b) > 0.002 for a, b in zip(ratios, expected)):
-                raise ValueError("levels do not match configured -25% / +25% / +50% / +75%")
+            expected = (anchor-risk, anchor+1.5*risk, anchor+2.5*risk, anchor+4.0*risk)
+            actual = (sl, tp1, tp2, tp3)
+            if not all(value > 0 and value < float("inf") for value in actual):
+                raise ValueError("missing or non-positive market SL/TP")
+            if any(abs(a-b) > max(1e-6, abs(b)*1e-6) for a, b in zip(actual, expected)):
+                raise ValueError("stored SL/TP do not match Delta-ATR risk unit")
+            if not (sl < anchor < tp1 < tp2 < tp3):
+                raise ValueError("expected SL < simulated Entry < TP1 < TP2 < TP3")
             checked += 1
         except Exception as exc:
-            bad.append(str(position.get("contract") or position.get("key") or index) + ": " + str(exc))
+            label = (position.get("contract") or position.get("key") or index) if isinstance(position, dict) else index
+            bad.append(str(label) + ": " + str(exc))
 
-    # Guard the two independent calculation paths against accidental edits.
     try:
         with open("index.html", "r", encoding="utf-8") as handle:
             page = handle.read()
         with open("options_strong_signals.py", "r", encoding="utf-8") as handle:
             scanner = handle.read()
         page_ok = all(token in page for token in (
-            "const entryUsd=askUsd;", "entryUsd*0.75", "entryUsd*1.25",
-            "entryUsd*1.50", "entryUsd*1.75", "suggestedEntry",
-            "const initialEntry=Number(suggestedEntry)>0?Number(suggestedEntry):current"))
+            "function calculateOptionPremiumRisk", "window.cryptoLastGoodSignals?.[coin]?.atr",
+            "Market SL (1× Delta-ATR)", "RISK_LEVELS_UNAVAILABLE"))
         scanner_ok = all(token in scanner for token in (
-            "limit_usd * 0.75", "limit_usd * 1.25", "limit_usd * 1.50", "limit_usd * 1.75"))
+            "def market_risk_levels(", "market_risk_levels(limit_usd",
+            '"risk_unit": risk_unit'))
         if not page_ok or not scanner_ok:
-            bad.append("dashboard/scanner Entry ASK basis or SL/TP calculation source differs from the configured levels")
+            bad.append("dashboard/scanner market Delta-ATR calculation path is missing or inconsistent")
     except Exception as exc:
-        bad.append("could not inspect calculation source: " + str(exc))
+        bad.append("could not inspect market SL/TP source: " + str(exc))
 
     if bad:
-        message = "Option SL/TP validation failed: " + " | ".join(bad[:8])
+        message = "Option market SL/TP validation failed: " + " | ".join(bad[:8])
         issues.append(message)
         print("FAIL " + message)
     else:
-        print("PASS Option SL/TP math: entry=5 fixture; " + str(checked) +
-              " current signals; " + str(legacy_closed) + " closed legacy records preserved; SL -25%, TP1 +25%, TP2 +50%, TP3 +75%")
+        print("PASS Option market SL/TP: " + str(checked) +
+              " Delta-ATR records checked; " + str(legacy_closed) +
+              " legacy closed records preserved; " + str(unavailable) +
+              " records safely marked risk-data unavailable")
 
 def main():
     check_page("GitHub Pages dashboard", PAGES, "LIVE MARKET DASHBOARD")
