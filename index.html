@@ -1299,7 +1299,9 @@ function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,
   entry={entry:initialEntry,signal,side,coin,contract,strike,expiry,started:Date.now(),peak:current,stage:0,closed:false,
    riskUnit:marketLevels.riskUnit,delta:marketLevels.delta,sl:marketLevels.sl,tp1:marketLevels.tp1,tp2:marketLevels.tp2,tp3:marketLevels.tp3,trailSL:marketLevels.sl};
  }else if(!(Number(entry.riskUnit)>0)){
-  // Upgrade old browser records only when live Delta and ATR are available.
+  // Never reopen a locally closed historical record just because new Greeks arrived.
+  if(entry.closed)return;
+  // Upgrade an old still-open browser record only when live Delta and ATR are available.
   entry.riskUnit=marketLevels.riskUnit;entry.delta=marketLevels.delta;
   entry.sl=initialEntry-marketLevels.riskUnit;entry.tp1=initialEntry+1.5*marketLevels.riskUnit;
   entry.tp2=initialEntry+2.5*marketLevels.riskUnit;entry.tp3=initialEntry+4*marketLevels.riskUnit;
