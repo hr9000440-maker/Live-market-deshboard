@@ -1,0 +1,152 @@
+"""Read-only hybrid market advisor. No order execution and no guessed option Greeks."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+
+COINS = ("BTC", "ETH", "BNB", "ZEC")
+BASE = "https://fapi.binance.com"
+
+
+def _num(value):
+    try:
+        n = float(value)
+        return n if n == n and abs(n) != float("inf") else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _ema(values, period):
+    if len(values) < period:
+        return None
+    alpha = 2.0 / (period + 1.0)
+    result = sum(values[:period]) / period
+    for value in values[period:]:
+        result = value * alpha + result * (1.0 - alpha)
+    return result
+
+
+def _rsi(values, period=14):
+    if len(values) < period + 1:
+        return None
+    changes = [values[i] - values[i - 1] for i in range(1, len(values))]
+    gains = [max(x, 0.0) for x in changes[-period:]]
+    losses = [max(-x, 0.0) for x in changes[-period:]]
+    avg_gain, avg_loss = sum(gains) / period, sum(losses) / period
+    if avg_loss == 0:
+        return 100.0 if avg_gain > 0 else 50.0
+    rs = avg_gain / avg_loss
+    return 100.0 - 100.0 / (1.0 + rs)
+
+
+def _technical(fetch_json, coin, interval, limit=100):
+    url = f"{BASE}/fapi/v1/klines?symbol={coin}USDT&interval={interval}&limit={limit}"
+    rows = fetch_json(url, timeout=10)
+    if not isinstance(rows, list):
+        raise RuntimeError("Invalid candle response")
+    # Exclude the still-forming candle. Binance kline close time is index 6.
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    closed = [r for r in rows if isinstance(r, list) and len(r) >= 8 and int(r[6]) < now_ms]
+    if len(closed) < 25:
+        raise RuntimeError("Not enough closed candles")
+    closes = [_num(r[4]) for r in closed]
+    highs = [_num(r[2]) for r in closed]
+    lows = [_num(r[3]) for r in closed]
+    volumes = [_num(r[5]) for r in closed]
+    if any(x is None for x in closes + highs + lows + volumes):
+        raise RuntimeError("Invalid candle values")
+    ema9, ema21 = _ema(closes, 9), _ema(closes, 21)
+    rsi = _rsi(closes, 14)
+    true_ranges = []
+    for i in range(1, len(closed)):
+        true_ranges.append(max(highs[i] - lows[i], abs(highs[i] - closes[i-1]), abs(lows[i] - closes[i-1])))
+    atr = sum(true_ranges[-14:]) / 14 if len(true_ranges) >= 14 else None
+    recent_vol = sum(volumes[-5:]) / 5
+    prior_vol = sum(volumes[-25:-5]) / 20 if len(volumes) >= 25 else None
+    volume_ratio = recent_vol / prior_vol if prior_vol and prior_vol > 0 else None
+    last = closes[-1]
+    direction = "UP" if last > ema9 > ema21 else ("DOWN" if last < ema9 < ema21 else "MIXED")
+    return {
+        "direction": direction, "price": last, "ema9": ema9, "ema21": ema21,
+        "rsi14": rsi, "atr14": atr, "volume_ratio": volume_ratio,
+        "candle_close_time": int(closed[-1][6]),
+        "range_high": max(highs[-15:]), "range_low": min(lows[-15:]),
+    }
+
+
+def _coin(fetch_json, coin, flow):
+    result = {"coin": coin, "status": "DATA UNAVAILABLE", "technical": {}, "flow": flow or {}}
+    errors = []
+    technical = {}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = {tf: pool.submit(_technical, fetch_json, coin, tf) for tf in ("1m", "5m", "15m")}
+        for tf, future in futures.items():
+            try:
+                technical[tf] = future.result()
+            except Exception as exc:
+                errors.append(tf + ": " + str(exc)[:100])
+    result["technical"] = technical
+    result["errors"] = errors
+    if len(technical) != 3:
+        result["note"] = "तीनों timeframe का बंद candle data उपलब्ध नहीं; कोई entry signal नहीं।"
+        return result
+
+    dirs = {tf: technical[tf]["direction"] for tf in ("1m", "5m", "15m")}
+    rsi5 = technical["5m"]["rsi14"]
+    flow_bias = (flow or {}).get("bias", "DATA INCOMPLETE")
+    flow_score = int((flow or {}).get("score", 0) or 0)
+    flow_ok_up = flow_bias == "BUY PRESSURE" and flow_score >= 48
+    flow_ok_down = flow_bias == "SELL PRESSURE" and flow_score <= -48
+    aligned_up = all(dirs[x] == "UP" for x in ("1m", "5m", "15m"))
+    aligned_down = all(dirs[x] == "DOWN" for x in ("1m", "5m", "15m"))
+    early_up = dirs["1m"] == "UP" and dirs["5m"] == "UP"
+    early_down = dirs["1m"] == "DOWN" and dirs["5m"] == "DOWN"
+
+    if aligned_up and flow_ok_up and rsi5 is not None and 45 <= rsi5 <= 75:
+        result["status"], result["direction"] = "CONFIRMED BUY / LONG", "UP"
+    elif aligned_down and flow_ok_down and rsi5 is not None and 25 <= rsi5 <= 55:
+        result["status"], result["direction"] = "CONFIRMED SELL / SHORT", "DOWN"
+    elif early_up or early_down:
+        result["status"] = "EARLY ALERT — WAIT FOR 15m + FLOW"
+        result["direction"] = "UP" if early_up else "DOWN"
+    else:
+        result["status"], result["direction"] = "WAIT — NO ALIGNMENT", "MIXED"
+
+    result["data_coverage"] = "3/3 timeframes"
+    result["options_greeks"] = {
+        "status": "NOT AVAILABLE",
+        "note": "इस feed में option-contract Greeks नहीं हैं; Delta/Gamma/Theta/Vega अनुमान से नहीं भरे गए।"
+    }
+    result["entry_levels"] = {
+        "price_reference": technical["5m"]["price"],
+        "atr_5m": technical["5m"]["atr14"],
+        "support": technical["15m"]["range_low"],
+        "resistance": technical["15m"]["range_high"],
+        "note": "यह reference data है, executable entry/SL/TP recommendation नहीं।"
+    }
+    result["flow_confirmation"] = {
+        "bias": flow_bias, "score": flow_score,
+        "confirmed": bool((aligned_up and flow_ok_up) or (aligned_down and flow_ok_down))
+    }
+    return result
+
+
+def build_hybrid_report(fetch_json):
+    from big_player_advisor import build_big_player_report
+    flow_report = build_big_player_report(fetch_json)
+    flow_coins = flow_report.get("coins") or {}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {coin: pool.submit(_coin, fetch_json, coin, flow_coins.get(coin)) for coin in COINS}
+        reports = {}
+        for coin, future in futures.items():
+            try:
+                reports[coin] = future.result()
+            except Exception as exc:
+                reports[coin] = {"coin": coin, "status": "DATA UNAVAILABLE", "errors": [str(exc)[:160]]}
+    return {
+        "source": "Binance USD-M public futures candles + public flow metrics",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "refresh_seconds": 60,
+        "mode": "READ_ONLY_RULE_BASED_HYBRID",
+        "coins": reports,
+        "disclaimer": "यह पारदर्शी rule-based multi-factor advisor है, AI model नहीं। यह संभावित दबाव दिखाता है, whale identity या guaranteed prediction नहीं। Options Greeks उपलब्ध नहीं हैं, इसलिए उन्हें अनुमान से नहीं दिखाया जाता। कोई order place नहीं होता।"
+    }
