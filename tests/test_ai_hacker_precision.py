@@ -1,0 +1,64 @@
+import unittest
+
+from ai_hacker_precision import assess_paper_candidate, validate_candles
+
+
+class PrecisionAuditorTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 10_000_000_000
+        self.candles = {}
+        for tf, interval in (("1m", 60_000), ("5m", 300_000), ("15m", 900_000)):
+            rows = []
+            for i in range(30):
+                close = 100 + i
+                rows.append({
+                    "start_time": self.now - interval * (30 - i),
+                    "open": close - 0.2,
+                    "high": close + 0.5,
+                    "low": close - 0.5,
+                    "close": close,
+                    "volume": 100,
+                    "closed": True,
+                })
+            self.candles[tf] = rows
+
+    def test_stale_data_is_rejected(self):
+        rows = [dict(row) for row in self.candles["1m"]]
+        rows[-1]["start_time"] = self.now - 10 * 60_000
+        ok, errors, _ = validate_candles(rows, "1m", self.now)
+        self.assertFalse(ok)
+        self.assertTrue(any("stale" in error for error in errors))
+
+    def test_duplicate_candles_are_rejected(self):
+        rows = [dict(row) for row in self.candles["5m"]]
+        rows[-1]["start_time"] = rows[-2]["start_time"]
+        ok, errors, _ = validate_candles(rows, "5m", self.now)
+        self.assertFalse(ok)
+        self.assertTrue(any("duplicate" in error for error in errors))
+
+    def test_missing_option_or_fundamental_evidence_never_qualifies(self):
+        result = assess_paper_candidate(self.candles, now_ms=self.now)
+        self.assertEqual(result["mode"], "PAPER_ONLY")
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["status"], "PAPER_WAIT")
+
+    def test_complete_evidence_is_paper_candidate_only(self):
+        option_chain = {
+            "confirmed": True, "timestamp_ms": self.now - 1_000,
+            "spread_pct": 1.0, "bid": 1.0, "ask": 1.01,
+            "volume": 100, "open_interest": 500,
+        }
+        fundamentals = {
+            "reviewed": True, "timestamp_ms": self.now - 60_000,
+            "source_count": 2, "risk_level": "NORMAL",
+        }
+        result = assess_paper_candidate(
+            self.candles, option_chain, fundamentals, now_ms=self.now
+        )
+        self.assertTrue(result["eligible"])
+        self.assertEqual(result["status"], "PAPER_STRONG_CANDIDATE")
+        self.assertEqual(result["mode"], "PAPER_ONLY")
+
+
+if __name__ == "__main__":
+    unittest.main()
