@@ -620,6 +620,7 @@ def main():
                     "source": quote_source, "entry": option["entry"],
                     "sl": option["sl"], "tp1": option["tp1"],
                     "tp2": option["tp2"], "tp3": option["tp3"],
+                    "delta": option["delta"], "risk_unit": option["risk_unit"],
                     "peak": option["entry"], "stage": 0,
                     "status": "PENDING_ENTRY", "monitor_state": "WAITING_FOR_ENTRY_LEVEL", "created_at": datetime.now(timezone.utc).isoformat()
                 })
