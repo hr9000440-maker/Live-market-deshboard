@@ -6,6 +6,7 @@ import time
 from datetime import datetime, timezone
 from flask import Flask, jsonify, send_from_directory, make_response
 from big_player_advisor import build_big_player_report
+from hybrid_advisor import build_hybrid_report
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=None)
@@ -932,6 +933,25 @@ def big_player_advisor():
     except Exception as exc:
         response = make_response(jsonify({
             "error": "Big Player Advisor data unavailable",
+            "details": str(exc)[:180],
+            "updated_at": _utc_now(),
+        }), 503)
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
+
+
+
+@app.get("/api/advisor/hybrid")
+def hybrid_market_advisor():
+    """Read-only technical + market-flow advisor; no orders are placed."""
+    try:
+        report = build_hybrid_report(_fetch_json)
+        response = make_response(jsonify(report))
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
+    except Exception as exc:
+        response = make_response(jsonify({
+            "error": "Hybrid Advisor data unavailable",
             "details": str(exc)[:180],
             "updated_at": _utc_now(),
         }), 503)

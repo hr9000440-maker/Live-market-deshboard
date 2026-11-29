@@ -285,6 +285,24 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <p class="note">ध्यान दें: Open Interest में हर contract का buyer और seller दोनों होते हैं। Long/Short ratio सामान्य accounts का अनुपात है, whale positions नहीं। बड़े trades हाल के sampled trades के top 10% हैं, institutional पहचान नहीं। Order-book orders cancel हो सकते हैं। Score एक heuristic है, guaranteed prediction या trade entry नहीं। Options Greeks/venue-specific option OI को तभी दिखाया जाएगा जब provider से सत्यापित डेटा उपलब्ध हो। कोई order place नहीं होता।</p>
 </section>
 
+
+<section class="panel" id="hybrid-market-advisor">
+<h2>🧠 HYBRID MARKET ADVISOR — BTC / ETH / BNB / ZEC</h2>
+<p class="note">अलग read-only analysis: 1m शुरुआती दिशा + 5m technical confirmation + 15m trend + Big Player flow score. यह मौजूदा Scanner से स्वतंत्र है। हर 60 सेकंड refresh होगा। Options Greeks इस public futures feed में उपलब्ध नहीं हैं, इसलिए Delta/Gamma/Theta/Vega अनुमान से नहीं दिखाए जाएँगे।</p>
+<div class="grid">
+ <div class="result"><small>Hybrid Advisor Status</small><strong id="hybridAdvisorStatus">डेटा जाँचा जा रहा है…</strong></div>
+ <div class="result"><small>Last Update (IST)</small><strong id="hybridAdvisorUpdated">—</strong></div>
+ <div class="result"><small>Mode</small><strong>READ ONLY • NO ORDERS</strong></div>
+ <div class="result"><small>Greeks</small><strong>अभी उपलब्ध नहीं</strong></div>
+</div>
+<div class="option-table-wrap"><table class="option-table" style="min-width:1100px">
+<thead><tr><th>Coin</th><th>Advisor Result</th><th>1m</th><th>5m</th><th>15m</th><th>5m RSI</th><th>5m ATR</th><th>Volume Ratio</th><th>Flow Bias / Score</th><th>Reference Price</th><th>Support / Resistance</th></tr></thead>
+<tbody id="hybridAdvisorRows"><tr><td colspan="11">Live data की प्रतीक्षा…</td></tr></tbody>
+</table></div>
+<p class="note" id="hybridAdvisorNote">Confirmed का अर्थ केवल सभी configured filters का alignment है; यह guaranteed prediction नहीं है।</p>
+<button type="button" onclick="loadHybridMarketAdvisor()">🔄 Hybrid Advisor Refresh करें</button>
+</section>
+
 <section class="panel" id="crypto-signals">
 <h2>🚦 CRYPTO 15 MIN SIGNALS — BTC / ETH OPTIONS + BNB / ZEC FUTURES</h2>
 <p class="note">LIVE MARKET TRADE SIGNAL MODE — BTC/ETH/BNB/ZEC के public market data पर signals refresh होंगे। Signal के लिए एक पूरी बंद 15m candle में EMA9/EMA21 की दिशा, EMA21 slope, RSI और candle close की position जाँची जाती है। Volume और candle-body quality जानकारी हैं, signal रोकने वाली अनिवार्य शर्तें नहीं। अधूरी 15m candle से signal नहीं बनेगा। Bullish नियम: Close > EMA9 > EMA21, EMA21 ऊपर/स्थिर, RSI 42–78 और candle close range के ऊपरी 45% में। Bearish नियम: Close < EMA9 < EMA21, EMA21 नीचे/स्थिर, RSI 22–58 और candle close range के निचले 45% में। BTC/ETH के लिए BUY CALL / BUY PUT option direction; BNB/ZEC के लिए BUY/LONG या SELL/SHORT। अब 1m शुरुआती trigger + 5m entry confirmation + 15m trend alignment लागू है। Underlying Entry/SL/TP ATR-based हैं; option premium पर ASK entry के आधार पर 25% SL और 25%/50%/75% TP levels सुरक्षित हैं। यह signal-only dashboard है; अपने-आप order place नहीं होगा।</p>
@@ -1418,6 +1436,38 @@ async function loadBigPlayerAdvisor(){
  }
 }
 
+
+async function loadHybridMarketAdvisor(){
+ const status=document.getElementById('hybridAdvisorStatus'),updated=document.getElementById('hybridAdvisorUpdated');
+ const rows=document.getElementById('hybridAdvisorRows'),note=document.getElementById('hybridAdvisorNote');
+ if(!status||!rows)return;
+ status.textContent='डेटा जाँचा जा रहा है…';
+ try{
+  const res=await fetchWithTimeout('https://live-market-deshboard.onrender.com/api/advisor/hybrid?ts='+Date.now(),45000,{cache:'no-store'});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.details||data.error||('HTTP '+res.status));
+  const order=['BTC','ETH','BNB','ZEC'],coins=data.coins||{};
+  const fmt=(v,d=2)=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-IN',{maximumFractionDigits:d});
+  rows.innerHTML=order.map(coin=>{
+   const c=coins[coin]||{},t=c.technical||{},one=t['1m']||{},five=t['5m']||{},fifteen=t['15m']||{},flow=c.flow||{};
+   const result=c.status||'DATA UNAVAILABLE';
+   const cls=result.includes('BUY')?'call-text':result.includes('SELL')?'put-text':'signal-neutral';
+   const range=fifteen.range_low!=null&&fifteen.range_high!=null?fmt(fifteen.range_low,coin==='BTC'?1:4)+' / '+fmt(fifteen.range_high,coin==='BTC'?1:4):'—';
+   return '<tr><td><strong>'+coin+'</strong></td><td class="'+cls+'"><strong>'+result+'</strong></td>'+
+    '<td>'+ (one.direction||'—')+'</td><td>'+(five.direction||'—')+'</td><td>'+(fifteen.direction||'—')+'</td>'+
+    '<td>'+fmt(five.rsi14,1)+'</td><td>'+fmt(five.atr14,coin==='BTC'?2:5)+'</td><td>'+(five.volume_ratio==null?'—':fmt(five.volume_ratio,2)+'x')+'</td>'+
+    '<td>'+(flow.bias||'—')+' / '+fmt(flow.score,0)+'</td><td>'+fmt(five.price,coin==='BTC'?1:4)+'</td><td>'+range+'</td></tr>';
+  }).join('');
+  status.textContent='REPORT READY • '+order.filter(x=>coins[x]&&coins[x].data_coverage==='3/3 timeframes').length+'/4 coins पर 1m/5m/15m data';
+  updated.textContent=data.updated_at?new Date(data.updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
+  note.textContent=(data.disclaimer||'Rule-based read-only report.')+' Greeks: '+(coins.BTC?.options_greeks?.note||'अभी उपलब्ध नहीं')+' कोई Entry/SL/TP order recommendation नहीं।';
+ }catch(e){
+  status.textContent='DATA UNAVAILABLE';
+  rows.innerHTML='<tr><td colspan="11">Hybrid Advisor data नहीं मिला: '+String(e.message||e).replace(/[<>]/g,'')+'</td></tr>';
+  note.textContent='Backend deploy/API या Binance public data उपलब्ध नहीं। मौजूदा Scanner और Big Player Advisor अप्रभावित हैं।';
+ }
+}
+
 async function loadCoinSwitchFeed(){
  const status=document.getElementById('csFeedConnection'),updated=document.getElementById('csFeedUpdated'),rows=document.getElementById('csFeedRows'),note=document.getElementById('csFeedNote');
  if(!status||!rows)return;
@@ -1512,7 +1562,7 @@ async function loadMarketDiagnostics(){
   stream.textContent='Stream स्थिति उपलब्ध नहीं।';
  }
 }
-document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAllCryptoSignals();});window.addEventListener('online',()=>loadAllCryptoSignals());});
+document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAllCryptoSignals();});window.addEventListener('online',()=>loadAllCryptoSignals());});
 </script>
 <script src="/diagnostics.js" defer></script>\n</body>
 </html>
