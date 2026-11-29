@@ -117,6 +117,78 @@
       "tp2": 70.45,
       "status": "OPEN",
       "createdAt": "2026-11-29T21:15:10.877Z"
+    },
+    {
+      "key": "BTC:1795987800000:SELL / SHORT",
+      "coin": "BTC",
+      "side": "SELL / SHORT",
+      "candleTime": 1795987800000,
+      "entry": 59339.54,
+      "sl": 59741.503,
+      "tp1": 58937.577000000005,
+      "tp2": 58535.61400000001,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T21:59:44.575Z"
+    },
+    {
+      "key": "ETH:1795987800000:SELL / SHORT",
+      "coin": "ETH",
+      "side": "SELL / SHORT",
+      "candleTime": 1795987800000,
+      "entry": 1638.28,
+      "sl": 1649.612,
+      "tp1": 1626.9479999999999,
+      "tp2": 1615.6159999999998,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T21:59:45.190Z"
+    },
+    {
+      "key": "ZEC:1795987800000:SELL / SHORT",
+      "coin": "ZEC",
+      "side": "SELL / SHORT",
+      "candleTime": 1795987800000,
+      "entry": 728.81,
+      "sl": 740.762,
+      "tp1": 716.858,
+      "tp2": 704.906,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T21:59:45.837Z"
+    },
+    {
+      "key": "BNB:1795987800000:SELL / SHORT",
+      "coin": "BNB",
+      "side": "SELL / SHORT",
+      "candleTime": 1795987800000,
+      "entry": 549.46,
+      "sl": 553.0000000000001,
+      "tp1": 545.92,
+      "tp2": 542.3799999999999,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T21:59:46.451Z"
+    },
+    {
+      "key": "DOGE:1795987800000:SELL / SHORT",
+      "coin": "DOGE",
+      "side": "SELL / SHORT",
+      "candleTime": 1795987800000,
+      "entry": 0.05677,
+      "sl": 0.057237,
+      "tp1": 0.056303,
+      "tp2": 0.055836,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T21:59:47.176Z"
+    },
+    {
+      "key": "XRP:1795987800000:SELL / SHORT",
+      "coin": "XRP",
+      "side": "SELL / SHORT",
+      "candleTime": 1795987800000,
+      "entry": 0.9312,
+      "sl": 0.9377200000000001,
+      "tp1": 0.92468,
+      "tp2": 0.9181599999999999,
+      "status": "OPEN",
+      "createdAt": "2026-11-29T21:59:47.797Z"
     }
   ]
 }
