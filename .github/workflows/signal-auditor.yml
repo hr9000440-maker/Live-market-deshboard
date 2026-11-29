@@ -1,0 +1,47 @@
+name: Independent Zero Hero and Gamma Blast Signal Auditor
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/signal-auditor.py'
+      - '.github/workflows/signal-auditor.yml'
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: independent-signal-auditor
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Run independent signal audit
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
+          TELEGRAM_BOT_TOKAN: ${{ secrets.TELEGRAM_BOT_TOKAN }}
+          TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/signal-auditor.py
+      - name: Save audit history
+        if: always()
+        run: |
+          if [[ -n "$(git status --porcelain state/signal_audit.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/signal_audit.json
+            git commit -m "Update independent signal audit history"
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin main
+              if git push; then exit 0; fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not publish audit state after 5 retries"
+            exit 1
+          fi
