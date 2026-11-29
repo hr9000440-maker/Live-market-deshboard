@@ -235,6 +235,7 @@ def main():
             rocket_msg=None
             move_pct=(premium/paper_entry-1.0)*100.0 if paper_entry>0 else 0.0
             jackpot = p.get("signal_type") == "JACKPOT"
+            risk_unit = float(p.get("risk_unit") or 0.0)
             tp1_label = "2x premium" if jackpot else "1.5R"
             tp2_label = "5x premium" if jackpot else "2.5R"
             tp3_label = "10x premium" if jackpot else "4R"
@@ -260,15 +261,14 @@ def main():
                 if premium<=trail:
                     msg=f"📣 OPTION RESULT — 🔒 TRAILING SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nPeak Premium: {peak:.4f} USD\nCurrent Premium: {premium:.4f} USD\nTrailing SL: {trail:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
                     p["status"]="TRAIL_STOPPED"
-            # Early risk warnings are advisory only; the original 25% hard SL is unchanged.
-            # Stage 1 warns at -18%; stage 2 warns at -22%; stage 3 is the hard SL.
-            if p.get("status")=="ACTIVE" and msg is None:
+            # Advisory warnings are measured in fractions of the market-derived risk unit.
+            if p.get("status")=="ACTIVE" and msg is None and not jackpot and risk_unit > 0:
                 risk_stage=int(p.get("risk_stage",0))
-                if premium<=entry*0.78 and risk_stage<2:
-                    msg=f"⚠️ OPTION RISK WARNING — -22% / HIGH RISK\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\nHard SL remains: {sl:.4f} USD\nLoss from entry: {move_pct:+.2f}%\nPlease review the position manually. No order was placed."
+                if premium <= entry - 0.90 * risk_unit and risk_stage < 2:
+                    msg=f"⚠️ OPTION RISK WARNING — 0.9R FROM ENTRY\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\nMarket SL: {sl:.4f} USD\nPlease review manually. No order was placed."
                     p["risk_stage"]=2
-                elif premium<=entry*0.82 and risk_stage<1:
-                    msg=f"⚠️ OPTION EARLY WARNING — -18%\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\nHard SL remains: {sl:.4f} USD\nLoss from entry: {move_pct:+.2f}%\nPlease review the position manually. No order was placed."
+                elif premium <= entry - 0.70 * risk_unit and risk_stage < 1:
+                    msg=f"⚠️ OPTION EARLY WARNING — 0.7R FROM ENTRY\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\nMarket SL: {sl:.4f} USD\nPlease review manually. No order was placed."
                     p["risk_stage"]=1
             # One-time heads-up when premium covers 80% of the distance to each target.
             # Existing TP hit rules and trailing-stop logic remain unchanged.
