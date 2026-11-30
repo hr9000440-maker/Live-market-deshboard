@@ -523,9 +523,10 @@
       "sl": 773.674,
       "tp1": 742.9259999999999,
       "tp2": 727.5519999999999,
-      "status": "OPEN",
+      "status": "SL HIT",
       "createdAt": "2026-11-30T15:13:36.199Z",
-      "lastEvaluatedCandleTime": 1796053500000
+      "lastEvaluatedCandleTime": 1796054400000,
+      "closedAt": "2026-11-30T16:15:00.000Z"
     },
     {
       "key": "XRP:1796049900000:SELL / SHORT",
@@ -536,12 +537,14 @@
       "sl": 0.9392100000000001,
       "tp1": 0.9253899999999999,
       "tp2": 0.9184799999999999,
-      "status": "TP1 HIT",
+      "status": "BREAKEVEN AFTER TP1",
       "createdAt": "2026-11-30T15:13:37.606Z",
-      "lastEvaluatedCandleTime": 1796053500000,
+      "lastEvaluatedCandleTime": 1796055300000,
       "tp1At": "2026-11-30T15:45:00.000Z",
       "trackingSl": 0.9323,
-      "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "breakEvenAt": "2026-11-30T16:30:00.000Z",
+      "closedAt": "2026-11-30T16:30:00.000Z"
     },
     {
       "key": "ZEC:1796054400000:BUY / LONG",
@@ -552,8 +555,14 @@
       "sl": 757.523,
       "tp1": 791.437,
       "tp2": 808.394,
-      "status": "OPEN",
-      "createdAt": "2026-11-30T16:16:19.966Z"
+      "status": "BREAKEVEN AFTER TP1",
+      "createdAt": "2026-11-30T16:16:19.966Z",
+      "lastEvaluatedCandleTime": 1796056200000,
+      "tp1At": "2026-11-30T16:30:00.000Z",
+      "trackingSl": 774.48,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "breakEvenAt": "2026-11-30T16:45:00.000Z",
+      "closedAt": "2026-11-30T16:45:00.000Z"
     }
   ]
 }
