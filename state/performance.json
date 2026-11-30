@@ -671,6 +671,42 @@
       "trackingSl": 791.1,
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
       "closedAt": "2026-11-30T22:30:00.000Z"
+    },
+    {
+      "key": "BTC:1796079600000:BUY / LONG",
+      "coin": "BTC",
+      "side": "BUY / LONG",
+      "candleTime": 1796079600000,
+      "entry": 59653.68,
+      "sl": 59215.646,
+      "tp1": 60091.714,
+      "tp2": 60529.748,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T23:21:46.698Z"
+    },
+    {
+      "key": "BNB:1796079600000:BUY / LONG",
+      "coin": "BNB",
+      "side": "BUY / LONG",
+      "candleTime": 1796079600000,
+      "entry": 555.2,
+      "sl": 552.235,
+      "tp1": 558.1650000000001,
+      "tp2": 561.1300000000001,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T23:21:47.578Z"
+    },
+    {
+      "key": "XRP:1796079600000:BUY / LONG",
+      "coin": "XRP",
+      "side": "BUY / LONG",
+      "candleTime": 1796079600000,
+      "entry": 0.9448,
+      "sl": 0.93745,
+      "tp1": 0.9521499999999999,
+      "tp2": 0.9594999999999999,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T23:21:48.461Z"
     }
   ]
 }
