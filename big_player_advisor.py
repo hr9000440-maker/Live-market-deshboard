@@ -26,7 +26,7 @@ def _change(new, old):
     return (new / old - 1.0) * 100.0
 
 
-def _request(fetch_json, path, params):
+def _request_bybit(fetch_json, path, params):
     """Fetch and normalize Bybit V5 public linear-market data to the legacy internal shapes."""
     symbol = params.get("symbol", "")
     limit = int(params.get("limit", 100))
@@ -89,6 +89,48 @@ def _request(fetch_json, path, params):
             out.append([start, x[1], x[2], x[3], x[4], x[5], start + 59999, x[6] if len(x) > 6 else "0"])
         return out
     raise RuntimeError("Unsupported market-data endpoint: " + path)
+
+
+def _request_binance(fetch_json, path, params):
+    """Read-only Binance USD-M public API fallback, normalized to the advisor's internal shapes."""
+    symbol = params.get("symbol", "")
+    limit = int(params.get("limit", 100))
+    if path.endswith("/premiumIndex"):
+        return fetch_json("https://fapi.binance.com/fapi/v1/premiumIndex?symbol=" + symbol, timeout=8, retries=1)
+    if path.endswith("/openInterestHist"):
+        rows = fetch_json("https://fapi.binance.com/futures/data/openInterestHist?symbol=" + symbol + "&period=5m&limit=" + str(limit), timeout=8, retries=1)
+        if not isinstance(rows, list) or not rows:
+            raise RuntimeError("Binance open interest history: no data")
+        return rows
+    if path.endswith("/openInterest"):
+        return fetch_json("https://fapi.binance.com/fapi/v1/openInterest?symbol=" + symbol, timeout=8, retries=1)
+    if path.endswith("/takerlongshortRatio"):
+        rows = fetch_json("https://fapi.binance.com/futures/data/takerlongshortRatio?symbol=" + symbol + "&period=5m&limit=2", timeout=8, retries=1)
+        if not isinstance(rows, list) or not rows:
+            raise RuntimeError("Binance taker ratio: no data")
+        return rows
+    if path.endswith("/globalLongShortAccountRatio"):
+        rows = fetch_json("https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=" + symbol + "&period=5m&limit=2", timeout=8, retries=1)
+        if not isinstance(rows, list) or not rows:
+            raise RuntimeError("Binance account ratio: no data")
+        return rows
+    if path.endswith("/depth"):
+        return fetch_json("https://fapi.binance.com/fapi/v1/depth?symbol=" + symbol + "&limit=50", timeout=8, retries=1)
+    if path.endswith("/aggTrades"):
+        return fetch_json("https://fapi.binance.com/fapi/v1/aggTrades?symbol=" + symbol + "&limit=500", timeout=8, retries=1)
+    if path.endswith("/klines"):
+        return fetch_json("https://fapi.binance.com/fapi/v1/klines?symbol=" + symbol + "&interval=1m&limit=" + str(limit), timeout=8, retries=1)
+    raise RuntimeError("Unsupported Binance fallback endpoint: " + path)
+
+
+def _request(fetch_json, path, params):
+    try:
+        return _request_bybit(fetch_json, path, params)
+    except Exception as primary_error:
+        try:
+            return _request_binance(fetch_json, path, params)
+        except Exception as fallback_error:
+            raise RuntimeError("Bybit failed: " + str(primary_error)[:75] + " | Binance fallback failed: " + str(fallback_error)[:75])
 
 
 def _coin_report(coin, fetch_json):
@@ -264,7 +306,7 @@ def build_big_player_report(fetch_json):
                                  "errors": [str(exc)[:180]], "evidence": [],
                                  "score": 0, "confidence": 0, "strong_pressure": False}
     return {
-        "source": "Bybit V5 public linear market data",
+        "source": "Bybit V5 public linear data with Binance USD-M public fallback",
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "refresh_seconds": 60,
         "coins": results,
