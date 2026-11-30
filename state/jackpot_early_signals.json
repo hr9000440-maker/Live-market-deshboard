@@ -78,8 +78,8 @@
       "entry_premium": 8.070839,
       "entry_underlying": 1653.36,
       "key": "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT|1796040000000",
-      "last_bid": 0.0049,
-      "status": "ACTIVE",
+      "last_bid": 0.0026,
+      "status": "CLOSED",
       "target_stage": 3,
       "targets": [
         1648.6210714285712,
