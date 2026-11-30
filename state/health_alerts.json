@@ -1,4 +1,10 @@
 {
-  "active_issues": [],
-  "alerted_issues": []
+  "active_issues": [
+    "BTC/ETH/ZEC option Telegram scanner latest run",
+    "CoinSwitch futures klines feed"
+  ],
+  "alerted_issues": [
+    "BTC/ETH/ZEC option Telegram scanner latest run",
+    "CoinSwitch futures klines feed"
+  ]
 }
