@@ -617,6 +617,18 @@
       "tp2": 0.91152,
       "status": "OPEN",
       "createdAt": "2026-11-30T20:24:24.387Z"
+    },
+    {
+      "key": "ZEC:1796071500000:BUY / LONG",
+      "coin": "ZEC",
+      "side": "BUY / LONG",
+      "candleTime": 1796071500000,
+      "entry": 779.27,
+      "sl": 765.439,
+      "tp1": 793.101,
+      "tp2": 806.932,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T21:14:23.061Z"
     }
   ]
 }
