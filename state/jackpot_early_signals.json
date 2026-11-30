@@ -1,4 +1,6 @@
 {
+  "BTC|BTC-1DEC26-58500-P|STRONG BUY PUT": "1796040000000",
+  "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT": "1796040000000",
   "MOVEMENT|BNB|STRONG BUY CALL": "1796010000000",
   "MOVEMENT|BNB|STRONG BUY PUT": "1795947300000",
   "MOVEMENT|BTC|STRONG BUY CALL": "1795829400000",
@@ -7,5 +9,82 @@
   "MOVEMENT|ETH|STRONG BUY PUT": "1795947300000",
   "MOVEMENT|ZEC|STRONG BUY CALL": "1795974900000",
   "MOVEMENT|ZEC|STRONG BUY PUT": "1795992300000",
-  "__positions__": []
+  "__audit_events__": [
+    {
+      "coin": "BTC",
+      "contract": "BTC-1DEC26-58500-P",
+      "direction": "BUY PUT",
+      "id": "BTC|BTC-1DEC26-58500-P|STRONG BUY PUT|1796040000000",
+      "option_entry": 443.545575,
+      "option_sl": null,
+      "option_targets": [],
+      "sent_at": 1796040622990,
+      "signal_time": 1796040000000,
+      "source": "ZERO_HERO",
+      "underlying_entry": 59270.88,
+      "underlying_sl": 59683.9,
+      "underlying_targets": [
+        59133.53999999999,
+        58996.2,
+        58813.079999999994
+      ]
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-1DEC26-1600-P",
+      "direction": "BUY PUT",
+      "id": "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT|1796040000000",
+      "option_entry": 8.070839,
+      "option_sl": null,
+      "option_targets": [],
+      "sent_at": 1796040626524,
+      "signal_time": 1796040000000,
+      "source": "ZERO_HERO",
+      "underlying_entry": 1653.36,
+      "underlying_sl": 1664.11,
+      "underlying_targets": [
+        1648.6210714285712,
+        1643.8821428571425,
+        1637.563571428571
+      ]
+    }
+  ],
+  "__positions__": [
+    {
+      "atr": 91.56000000000027,
+      "best_underlying": 59270.88,
+      "coin": "BTC",
+      "contract": "BTC-1DEC26-58500-P",
+      "direction": "PUT",
+      "entry_premium": 443.545575,
+      "entry_underlying": 59270.88,
+      "key": "BTC|BTC-1DEC26-58500-P|STRONG BUY PUT|1796040000000",
+      "status": "ACTIVE",
+      "target_stage": 0,
+      "targets": [
+        59133.53999999999,
+        58996.2,
+        58813.079999999994
+      ],
+      "trail_underlying": 59683.9
+    },
+    {
+      "atr": 3.1592857142857644,
+      "best_underlying": 1653.36,
+      "coin": "ETH",
+      "contract": "ETH-1DEC26-1600-P",
+      "direction": "PUT",
+      "entry_premium": 8.070839,
+      "entry_underlying": 1653.36,
+      "key": "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT|1796040000000",
+      "status": "ACTIVE",
+      "target_stage": 0,
+      "targets": [
+        1648.6210714285712,
+        1643.8821428571425,
+        1637.563571428571
+      ],
+      "trail_underlying": 1664.11
+    }
+  ]
 }
