@@ -241,8 +241,64 @@
       ]
     },
     "ETH|ETH-2DEC26-1700-C|STRONG BUY CALL|1796076300000": {
-      "checks": {},
+      "checks": {
+        "15m_15m": {
+          "candle_time": 1796076900000,
+          "close": 1653.08,
+          "direction_correct": true,
+          "move_pct": 0.010284891494394266
+        },
+        "15m_1m": {
+          "candle_time": 1796077140000,
+          "close": 1659.94,
+          "direction_correct": true,
+          "move_pct": 0.4253105129740975
+        },
+        "15m_5m": {
+          "candle_time": 1796076900000,
+          "close": 1659.94,
+          "direction_correct": true,
+          "move_pct": 0.4253105129740975
+        },
+        "30m_15m": {
+          "candle_time": 1796077800000,
+          "close": 1653.78,
+          "direction_correct": true,
+          "move_pct": 0.052634444706600725
+        },
+        "30m_1m": {
+          "candle_time": 1796078040000,
+          "close": 1651.3,
+          "direction_correct": false,
+          "move_pct": -0.09740397238809928
+        },
+        "30m_5m": {
+          "candle_time": 1796077800000,
+          "close": 1651.3,
+          "direction_correct": false,
+          "move_pct": -0.09740397238809928
+        },
+        "60m_15m": {
+          "candle_time": 1796079600000,
+          "close": 1670.56,
+          "direction_correct": true,
+          "move_pct": 1.0678137345650818
+        },
+        "60m_1m": {
+          "candle_time": 1796079840000,
+          "close": 1664.68,
+          "direction_correct": true,
+          "move_pct": 0.7120774875825076
+        },
+        "60m_5m": {
+          "candle_time": 1796079600000,
+          "close": 1664.68,
+          "direction_correct": true,
+          "move_pct": 0.7120774875825076
+        }
+      },
       "coin": "ETH",
+      "completed_at": "2026-11-30T23:26:55.524021+00:00",
       "contract": "ETH-2DEC26-1700-C",
       "created_at": "2026-11-30T22:16:27.843126+00:00",
       "direction": "BUY CALL",
@@ -256,7 +312,7 @@
       "option_targets": [],
       "signal_time": 1796076300000,
       "source": "ZERO_HERO",
-      "status": "TRACKING",
+      "status": "COMPLETE",
       "underlying_sl": 1641.75,
       "underlying_targets": [
         1659.1082142857144,
@@ -267,5 +323,5 @@
   },
   "last_data_errors": [],
   "reported_batches": 0,
-  "updated_at": "2026-11-30T22:16:41.438954+00:00"
+  "updated_at": "2026-11-30T23:26:55.524067+00:00"
 }
