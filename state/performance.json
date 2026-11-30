@@ -451,9 +451,10 @@
       "sl": 754.998,
       "tp1": 776.8019999999999,
       "tp2": 787.7039999999998,
-      "status": "OPEN",
+      "status": "SL HIT",
       "createdAt": "2026-11-30T12:30:41.989Z",
-      "lastEvaluatedCandleTime": 1796045400000
+      "lastEvaluatedCandleTime": 1796046300000,
+      "closedAt": "2026-11-30T14:00:00.000Z"
     },
     {
       "key": "BTC:1796046300000:SELL / SHORT",
@@ -464,8 +465,11 @@
       "sl": 59499.365,
       "tp1": 58841.755,
       "tp2": 58512.95,
-      "status": "OPEN",
-      "createdAt": "2026-11-30T14:00:31.592Z"
+      "status": "SL AFTER TP1",
+      "createdAt": "2026-11-30T14:00:31.592Z",
+      "lastEvaluatedCandleTime": 1796049000000,
+      "tp1At": "2026-11-30T14:30:00.000Z",
+      "closedAt": "2026-11-30T14:45:00.000Z"
     },
     {
       "key": "ETH:1796046300000:SELL / SHORT",
@@ -476,8 +480,11 @@
       "sl": 1651.342,
       "tp1": 1627.7779999999998,
       "tp2": 1615.9959999999996,
-      "status": "OPEN",
-      "createdAt": "2026-11-30T14:00:32.172Z"
+      "status": "SL AFTER TP1",
+      "createdAt": "2026-11-30T14:00:32.172Z",
+      "lastEvaluatedCandleTime": 1796049000000,
+      "tp1At": "2026-11-30T14:30:00.000Z",
+      "closedAt": "2026-11-30T14:45:00.000Z"
     },
     {
       "key": "SOL:1796046300000:SELL / SHORT",
@@ -488,8 +495,10 @@
       "sl": 71.12700000000001,
       "tp1": 70.15299999999999,
       "tp2": 69.66599999999998,
-      "status": "OPEN",
-      "createdAt": "2026-11-30T14:00:33.097Z"
+      "status": "SL HIT",
+      "createdAt": "2026-11-30T14:00:33.097Z",
+      "lastEvaluatedCandleTime": 1796049000000,
+      "closedAt": "2026-11-30T14:45:00.000Z"
     },
     {
       "key": "XRP:1796046300000:SELL / SHORT",
@@ -500,8 +509,10 @@
       "sl": 0.9388200000000001,
       "tp1": 0.92758,
       "tp2": 0.9219599999999999,
-      "status": "OPEN",
-      "createdAt": "2026-11-30T14:00:33.852Z"
+      "status": "SL HIT",
+      "createdAt": "2026-11-30T14:00:33.852Z",
+      "lastEvaluatedCandleTime": 1796049000000,
+      "closedAt": "2026-11-30T14:45:00.000Z"
     }
   ]
 }
