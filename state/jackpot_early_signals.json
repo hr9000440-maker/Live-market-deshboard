@@ -71,22 +71,23 @@
     },
     {
       "atr": 3.1592857142857644,
-      "best_underlying": 1641.77,
+      "best_underlying": 1636.95,
       "coin": "ETH",
       "contract": "ETH-1DEC26-1600-P",
       "direction": "PUT",
       "entry_premium": 8.070839,
       "entry_underlying": 1653.36,
       "key": "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT|1796040000000",
-      "last_bid": 0.0049,
+      "last_bid": 0.0055,
       "status": "ACTIVE",
-      "target_stage": 2,
+      "target_stage": 3,
       "targets": [
         1648.6210714285712,
         1643.8821428571425,
-        1637.563571428571
+        1637.563571428571,
+        1621.1535714285712
       ],
-      "trail_underlying": 1645.5611428571428
+      "trail_underlying": 1640.741142857143
     }
   ]
 }
