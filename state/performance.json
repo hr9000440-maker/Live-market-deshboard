@@ -255,6 +255,54 @@
       "status": "SL HIT",
       "createdAt": "2026-11-29T23:26:31.962Z",
       "closedAt": "2026-11-29T23:45:00.000Z"
+    },
+    {
+      "key": "BTC:1796000400000:BUY / LONG",
+      "coin": "BTC",
+      "side": "BUY / LONG",
+      "candleTime": 1796000400000,
+      "entry": 60261.22,
+      "sl": 59781.856,
+      "tp1": 60740.584,
+      "tp2": 61219.948000000004,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T01:29:03.104Z"
+    },
+    {
+      "key": "SOL:1796000400000:BUY / LONG",
+      "coin": "SOL",
+      "side": "BUY / LONG",
+      "candleTime": 1796000400000,
+      "entry": 71.74,
+      "sl": 71.048,
+      "tp1": 72.43199999999999,
+      "tp2": 73.12399999999998,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T01:29:04.098Z"
+    },
+    {
+      "key": "DOGE:1796000400000:BUY / LONG",
+      "coin": "DOGE",
+      "side": "BUY / LONG",
+      "candleTime": 1796000400000,
+      "entry": 0.05762,
+      "sl": 0.057082999999999995,
+      "tp1": 0.058157,
+      "tp2": 0.058694,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T01:29:05.015Z"
+    },
+    {
+      "key": "XRP:1796000400000:BUY / LONG",
+      "coin": "XRP",
+      "side": "BUY / LONG",
+      "candleTime": 1796000400000,
+      "entry": 0.9428,
+      "sl": 0.93523,
+      "tp1": 0.9503699999999999,
+      "tp2": 0.9579399999999999,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T01:29:05.637Z"
     }
   ]
 }
