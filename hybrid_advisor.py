@@ -40,19 +40,35 @@ def _rsi(values, period=14):
 
 def _technical(fetch_json, coin, interval, limit=100):
     interval_code = {"1m": "1", "5m": "5", "15m": "15"}.get(interval, interval)
-    url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={coin}USDT&interval={interval_code}&limit={limit}"
-    payload = fetch_json(url, timeout=10)
-    if not isinstance(payload, dict) or payload.get("retCode") != 0:
-        raise RuntimeError("Bybit candle API: " + str((payload or {}).get("retMsg", "invalid response")))
-    # Bybit returns newest first; convert to ascending candle rows compatible with the calculations below.
-    raw_rows = (payload.get("result") or {}).get("list") or []
     rows = []
-    for row in reversed(raw_rows):
-        if not isinstance(row, list) or len(row) < 6:
-            continue
-        start_ms = int(row[0])
-        close_ms = start_ms + (int(interval_code) * 60_000) - 1
-        rows.append([start_ms, row[1], row[2], row[3], row[4], row[5], close_ms, row[6] if len(row) > 6 else "0"])
+    data_source = "Bybit V5"
+    try:
+        url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={coin}USDT&interval={interval_code}&limit={limit}"
+        payload = fetch_json(url, timeout=8, retries=1)
+        if not isinstance(payload, dict) or payload.get("retCode") != 0:
+            raise RuntimeError("Bybit candle API: " + str((payload or {}).get("retMsg", "invalid response")))
+        # Bybit returns newest first; convert to ascending rows.
+        raw_rows = (payload.get("result") or {}).get("list") or []
+        for row in reversed(raw_rows):
+            if not isinstance(row, list) or len(row) < 6:
+                continue
+            start_ms = int(row[0])
+            close_ms = start_ms + (int(interval_code) * 60_000) - 1
+            rows.append([start_ms, row[1], row[2], row[3], row[4], row[5], close_ms, row[6] if len(row) > 6 else "0"])
+        if not rows:
+            raise RuntimeError("Bybit returned no candles")
+    except Exception as primary_error:
+        # Public Binance USD-M futures candles are a read-only fallback if Bybit is blocked/unavailable.
+        try:
+            binance_interval = {"1": "1m", "5": "5m", "15": "15m"}[str(interval_code)]
+            url = f"https://fapi.binance.com/fapi/v1/klines?symbol={coin}USDT&interval={binance_interval}&limit={limit}"
+            raw_rows = fetch_json(url, timeout=8, retries=1)
+            if not isinstance(raw_rows, list) or not raw_rows:
+                raise RuntimeError("Binance returned no candles")
+            rows = [row for row in raw_rows if isinstance(row, list) and len(row) >= 6]
+            data_source = "Binance USD-M Futures (Bybit fallback)"
+        except Exception as fallback_error:
+            raise RuntimeError("Bybit failed: " + str(primary_error)[:90] + " | Binance fallback failed: " + str(fallback_error)[:90])
     if not rows:
         raise RuntimeError("Bybit returned no candles")
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
@@ -79,7 +95,7 @@ def _technical(fetch_json, coin, interval, limit=100):
     return {
         "direction": direction, "price": last, "ema9": ema9, "ema21": ema21,
         "rsi14": rsi, "atr14": atr, "volume_ratio": volume_ratio,
-        "candle_close_time": int(closed[-1][6]),
+        "candle_close_time": int(closed[-1][6]), "data_source": data_source,
         "range_high": max(highs[-15:]), "range_low": min(lows[-15:]),
     }
 
