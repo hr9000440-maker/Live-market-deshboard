@@ -134,22 +134,36 @@ async function candles(coin) {
         const sl = buy ? candle.l <= Number(trade.sl) : candle.h >= Number(trade.sl);
         const tp1 = buy ? candle.h >= Number(trade.tp1) : candle.l <= Number(trade.tp1);
         const tp2 = buy ? candle.h >= Number(trade.tp2) : candle.l <= Number(trade.tp2);
-        // Conservative: if SL and target touch in one candle, assume SL first.
+        // Do not re-process a candle already evaluated on an earlier workflow run.
+        if (candle.t <= Number(trade.lastEvaluatedCandleTime || trade.candleTime || 0)) continue;
+        const bothTouched = sl && (tp1 || tp2);
+        const closedAt = new Date(candle.t + 900000).toISOString();
+        trade.lastEvaluatedCandleTime = candle.t;
+        // OHLC cannot reveal which level traded first inside the same 15m candle.
+        // Record ambiguity instead of silently counting a win or loss.
+        if (bothTouched) {
+          trade.status = 'AMBIGUOUS SL/TP SAME CANDLE';
+          trade.ambiguousAt = closedAt;
+          trade.ambiguousLevels = { sl: true, tp1, tp2 };
+          trade.closedAt = closedAt;
+          changes.push(trade.coin + ' ' + trade.side + ': AMBIGUOUS (SL and target touched in same 15m candle)');
+          break;
+        }
         if (sl) {
           trade.status = trade.status === 'TP1 HIT' ? 'SL AFTER TP1' : 'SL HIT';
-          trade.closedAt = new Date(candle.t + 900000).toISOString();
+          trade.closedAt = closedAt;
           changes.push(trade.coin + ' ' + trade.side + ': ' + trade.status);
           break;
         }
         if (tp2) {
           trade.status = 'TP2 HIT';
-          trade.closedAt = new Date(candle.t + 900000).toISOString();
+          trade.closedAt = closedAt;
           changes.push(trade.coin + ' ' + trade.side + ': TP2 HIT');
           break;
         }
         if (tp1 && trade.status === 'OPEN') {
           trade.status = 'TP1 HIT';
-          trade.tp1At = new Date(candle.t + 900000).toISOString();
+          trade.tp1At = closedAt;
           changes.push(trade.coin + ' ' + trade.side + ': TP1 HIT (tracking continues)');
         }
       }
@@ -159,7 +173,7 @@ async function candles(coin) {
   fs.writeFileSync(file, JSON.stringify(perf, null, 2) + '\n');
   if (changes.length) {
     await telegram('📊 SIGNAL PERFORMANCE UPDATE\n' + changes.join('\n')
-      + '\nSignal tracking only; outcomes use completed 15m candle high/low and conservative SL-first assumption.');
+      + '\nSignal tracking only; if SL and target both fall inside one 15m candle, result is marked AMBIGUOUS because OHLC cannot reveal intrabar order.');
   }
   const totals = {};
   for (const trade of perf.trades) totals[trade.status] = (totals[trade.status] || 0) + 1;
