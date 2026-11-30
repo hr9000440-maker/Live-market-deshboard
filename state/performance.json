@@ -542,6 +542,18 @@
       "tp1At": "2026-11-30T15:45:00.000Z",
       "trackingSl": 0.9323,
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
+    },
+    {
+      "key": "ZEC:1796054400000:BUY / LONG",
+      "coin": "ZEC",
+      "side": "BUY / LONG",
+      "candleTime": 1796054400000,
+      "entry": 774.48,
+      "sl": 757.523,
+      "tp1": 791.437,
+      "tp2": 808.394,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T16:16:19.966Z"
     }
   ]
 }
