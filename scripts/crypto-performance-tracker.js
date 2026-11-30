@@ -131,7 +131,10 @@ async function candles(coin) {
       const later = rows.filter(c => c.t > Number(trade.candleTime));
       for (const candle of later) {
         const buy = trade.side === 'BUY / LONG';
-        const sl = buy ? candle.l <= Number(trade.sl) : candle.h >= Number(trade.sl);
+        // After TP1, the paper tracker moves its protective stop to entry (break-even).
+        // Keep the original SL untouched for audit/history; trackingSl records the active test stop.
+        const activeSl = trade.status === 'TP1 HIT' ? Number(trade.entry) : Number(trade.sl);
+        const sl = buy ? candle.l <= activeSl : candle.h >= activeSl;
         const tp1 = buy ? candle.h >= Number(trade.tp1) : candle.l <= Number(trade.tp1);
         const tp2 = buy ? candle.h >= Number(trade.tp2) : candle.l <= Number(trade.tp2);
         // Do not re-process a candle already evaluated on an earlier workflow run.
@@ -150,7 +153,13 @@ async function candles(coin) {
           break;
         }
         if (sl) {
-          trade.status = trade.status === 'TP1 HIT' ? 'SL AFTER TP1' : 'SL HIT';
+          if (trade.status === 'TP1 HIT') {
+            trade.status = 'BREAKEVEN AFTER TP1';
+            trade.trackingSl = Number(trade.entry);
+            trade.breakEvenAt = closedAt;
+          } else {
+            trade.status = 'SL HIT';
+          }
           trade.closedAt = closedAt;
           changes.push(trade.coin + ' ' + trade.side + ': ' + trade.status);
           break;
@@ -164,7 +173,9 @@ async function candles(coin) {
         if (tp1 && trade.status === 'OPEN') {
           trade.status = 'TP1 HIT';
           trade.tp1At = closedAt;
-          changes.push(trade.coin + ' ' + trade.side + ': TP1 HIT (tracking continues)');
+          trade.trackingSl = Number(trade.entry);
+          trade.trackingSlMode = 'BREAK_EVEN_AFTER_TP1';
+          changes.push(trade.coin + ' ' + trade.side + ': TP1 HIT — tracking SL moved to entry (break-even test)');
         }
       }
     }
