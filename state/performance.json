@@ -633,9 +633,13 @@
       "sl": 765.439,
       "tp1": 793.101,
       "tp2": 806.932,
-      "status": "OPEN",
+      "status": "TP2 HIT",
       "createdAt": "2026-11-30T21:14:23.061Z",
-      "lastEvaluatedCandleTime": 1796072400000
+      "lastEvaluatedCandleTime": 1796076000000,
+      "tp1At": "2026-11-30T22:00:00.000Z",
+      "trackingSl": 779.27,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-11-30T22:15:00.000Z"
     },
     {
       "key": "ETH:1796075100000:BUY / LONG",
@@ -646,8 +650,10 @@
       "sl": 1636.844,
       "tp1": 1657.116,
       "tp2": 1667.252,
-      "status": "OPEN",
-      "createdAt": "2026-11-30T22:12:39.611Z"
+      "status": "TP2 HIT",
+      "createdAt": "2026-11-30T22:12:39.611Z",
+      "lastEvaluatedCandleTime": 1796076900000,
+      "closedAt": "2026-11-30T22:30:00.000Z"
     },
     {
       "key": "ZEC:1796075100000:BUY / LONG",
@@ -658,8 +664,13 @@
       "sl": 776.677,
       "tp1": 805.523,
       "tp2": 819.946,
-      "status": "OPEN",
-      "createdAt": "2026-11-30T22:12:40.193Z"
+      "status": "TP2 HIT",
+      "createdAt": "2026-11-30T22:12:40.193Z",
+      "lastEvaluatedCandleTime": 1796076900000,
+      "tp1At": "2026-11-30T22:15:00.000Z",
+      "trackingSl": 791.1,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-11-30T22:30:00.000Z"
     }
   ]
 }
