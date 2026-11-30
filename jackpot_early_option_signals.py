@@ -515,18 +515,48 @@ def monitor_positions(coin, payload, underlying, sig, state):
         pos.update({"best_underlying": best, "trail_underlying": stop, "atr": atr, "last_bid": bid})
         targets = pos["targets"]
         stage = int(pos.get("target_stage", 0))
+        # Convert the live option quote to USD consistently with the entry quote.
+        source = str(payload.get("source") or "").lower()
+        quote_is_usd = any(x in source for x in ("paradex", "bybit", "binance"))
+        bid_usd = bid if quote_is_usd else bid * market
+        ask_usd = ask if quote_is_usd else ask * market
+        entry_premium = float(pos.get("entry_premium") or 0)
+        profit_pct = ((bid_usd / entry_premium) - 1.0) * 100.0 if entry_premium > 0 else None
+        profit_text = f"{profit_pct:+.2f}%" if profit_pct is not None else "N/A"
         while stage < len(targets) and (market >= targets[stage] if call else market <= targets[stage]):
-            telegram("🚀 ZERO HERO TARGET HIT — " + coin + "\\n" + pos["contract"] + f"\\nUnderlying: {market:.4f} USD | Target {stage + 1} reached\\nOption bid: {bid:.6f} USD\\nNext target remains movement-based. Signal only.")
+            hit_target = stage + 1
             stage += 1
+            next_target = targets[stage] if stage < len(targets) else (best + 5.0 * atr if call else best - 5.0 * atr)
+            telegram(
+                "🚀 ZERO HERO TARGET HIT — " + coin + "\\n" + pos["contract"]
+                + f"\\nTarget {hit_target}: HIT | Underlying: {market:.4f} USD"
+                + f"\\nOption Bid / Ask: {bid_usd:.6f} / {ask_usd:.6f} USD"
+                + f"\\nProfit vs entry premium: {profit_text}"
+                + f"\\nTrailing SL: {stop:.4f} USD underlying"
+                + f"\\nNext target: {next_target:.4f} USD underlying"
+                + "\\nACTION: HOLD — monitor next target / trailing SL. Signal only; no order placed."
+            )
         pos["target_stage"] = stage
         if stage >= len(targets):
             targets.append(best + (5.0 * atr if call else -5.0 * atr))
         stopped = market <= stop if call else market >= stop
         if stopped:
             pos["status"] = "CLOSED"
-            telegram("🛑 ZERO HERO TRAILING SL EXIT — " + coin + "\\n" + pos["contract"] + f"\\nUnderlying: {market:.4f} USD | Trailing SL: {stop:.4f} USD\\nOption bid: {bid:.6f} USD\\nMarket-structure exit alert. Signal only; no order placed.")
+            telegram(
+                "🛑 ZERO HERO TRAILING SL EXIT — " + coin + "\\n" + pos["contract"]
+                + f"\\nUnderlying: {market:.4f} USD | Trailing SL: {stop:.4f} USD"
+                + f"\\nOption Bid / Ask: {bid_usd:.6f} / {ask_usd:.6f} USD"
+                + f"\\nProfit vs entry premium: {profit_text}"
+                + "\\nACTION: EXIT alert — underlying trailing SL reached. Signal only; no order placed."
+            )
         elif abs(stop - old_stop) > 1e-12:
-            telegram("🔒 ZERO HERO TRAILING SL UPDATED — " + coin + "\\n" + pos["contract"] + f"\\nNew underlying SL: {stop:.4f} USD | Favorable extreme: {best:.4f} | ATR: {atr:.4f}\\nOption bid: {bid:.6f} USD\\nSL only tightens; never widens. Signal only.")
+            telegram(
+                "🔒 ZERO HERO TRAILING SL UPDATED — " + coin + "\\n" + pos["contract"]
+                + f"\\nNew underlying SL: {stop:.4f} USD | Favorable extreme: {best:.4f} | ATR: {atr:.4f}"
+                + f"\\nOption Bid / Ask: {bid_usd:.6f} / {ask_usd:.6f} USD"
+                + f"\\nProfit vs entry premium: {profit_text}"
+                + "\\nACTION: HOLD — SL only tightens, never widens. Signal only."
+            )
         changed = True
     return changed
 
