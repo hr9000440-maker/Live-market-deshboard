@@ -563,6 +563,30 @@
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
       "breakEvenAt": "2026-11-30T16:45:00.000Z",
       "closedAt": "2026-11-30T16:45:00.000Z"
+    },
+    {
+      "key": "BTC:1796061600000:SELL / SHORT",
+      "coin": "BTC",
+      "side": "SELL / SHORT",
+      "candleTime": 1796061600000,
+      "entry": 58565.13,
+      "sl": 59134.537,
+      "tp1": 57995.723,
+      "tp2": 57426.316,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T18:21:55.239Z"
+    },
+    {
+      "key": "XRP:1796061600000:SELL / SHORT",
+      "coin": "XRP",
+      "side": "SELL / SHORT",
+      "candleTime": 1796061600000,
+      "entry": 0.9266,
+      "sl": 0.93489,
+      "tp1": 0.91831,
+      "tp2": 0.9100199999999999,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T18:21:56.693Z"
     }
   ]
 }
