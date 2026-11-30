@@ -131,40 +131,41 @@
     },
     {
       "atr": 158.09857142857177,
-      "best_underlying": 59082.64,
+      "best_underlying": 59544.59,
       "coin": "BTC",
       "contract": "BTC-2DEC26-59000-C",
       "direction": "CALL",
       "entry_premium": 645.2594499999999,
       "entry_underlying": 58818.1,
       "key": "BTC|BTC-2DEC26-59000-C|STRONG BUY CALL|1796072700000",
-      "last_bid": 0.013,
+      "last_bid": 0.0175,
       "status": "ACTIVE",
-      "target_stage": 1,
+      "target_stage": 2,
       "targets": [
         59055.24785714286,
         59292.39571428571,
         59608.59285714286
       ],
-      "trail_underlying": 58892.921714285716
+      "trail_underlying": 59354.87171428571
     },
     {
       "atr": 4.132142857142834,
-      "best_underlying": 1652.91,
+      "best_underlying": 1664.23,
       "coin": "ETH",
       "contract": "ETH-2DEC26-1700-C",
       "direction": "CALL",
       "entry_premium": 8.101758,
       "entry_underlying": 1652.91,
       "key": "ETH|ETH-2DEC26-1700-C|STRONG BUY CALL|1796076300000",
+      "last_bid": 0.006,
       "status": "ACTIVE",
-      "target_stage": 0,
+      "target_stage": 1,
       "targets": [
         1659.1082142857144,
         1665.3064285714286,
         1673.5707142857143
       ],
-      "trail_underlying": 1641.75
+      "trail_underlying": 1659.2714285714287
     }
   ]
 }
