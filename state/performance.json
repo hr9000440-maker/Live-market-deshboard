@@ -454,6 +454,54 @@
       "status": "OPEN",
       "createdAt": "2026-11-30T12:30:41.989Z",
       "lastEvaluatedCandleTime": 1796045400000
+    },
+    {
+      "key": "BTC:1796046300000:SELL / SHORT",
+      "coin": "BTC",
+      "side": "SELL / SHORT",
+      "candleTime": 1796046300000,
+      "entry": 59170.56,
+      "sl": 59499.365,
+      "tp1": 58841.755,
+      "tp2": 58512.95,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T14:00:31.592Z"
+    },
+    {
+      "key": "ETH:1796046300000:SELL / SHORT",
+      "coin": "ETH",
+      "side": "SELL / SHORT",
+      "candleTime": 1796046300000,
+      "entry": 1639.56,
+      "sl": 1651.342,
+      "tp1": 1627.7779999999998,
+      "tp2": 1615.9959999999996,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T14:00:32.172Z"
+    },
+    {
+      "key": "SOL:1796046300000:SELL / SHORT",
+      "coin": "SOL",
+      "side": "SELL / SHORT",
+      "candleTime": 1796046300000,
+      "entry": 70.64,
+      "sl": 71.12700000000001,
+      "tp1": 70.15299999999999,
+      "tp2": 69.66599999999998,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T14:00:33.097Z"
+    },
+    {
+      "key": "XRP:1796046300000:SELL / SHORT",
+      "coin": "XRP",
+      "side": "SELL / SHORT",
+      "candleTime": 1796046300000,
+      "entry": 0.9332,
+      "sl": 0.9388200000000001,
+      "tp1": 0.92758,
+      "tp2": 0.9219599999999999,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T14:00:33.852Z"
     }
   ]
 }
