@@ -524,7 +524,8 @@
       "tp1": 742.9259999999999,
       "tp2": 727.5519999999999,
       "status": "OPEN",
-      "createdAt": "2026-11-30T15:13:36.199Z"
+      "createdAt": "2026-11-30T15:13:36.199Z",
+      "lastEvaluatedCandleTime": 1796053500000
     },
     {
       "key": "XRP:1796049900000:SELL / SHORT",
@@ -535,8 +536,12 @@
       "sl": 0.9392100000000001,
       "tp1": 0.9253899999999999,
       "tp2": 0.9184799999999999,
-      "status": "OPEN",
-      "createdAt": "2026-11-30T15:13:37.606Z"
+      "status": "TP1 HIT",
+      "createdAt": "2026-11-30T15:13:37.606Z",
+      "lastEvaluatedCandleTime": 1796053500000,
+      "tp1At": "2026-11-30T15:45:00.000Z",
+      "trackingSl": 0.9323,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
     }
   ]
 }
