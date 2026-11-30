@@ -491,8 +491,26 @@ def monitor_positions(coin, payload, underlying, sig, state):
     positions = state.setdefault("__positions__", [])
     rows = payload.get("rows") if isinstance(payload.get("rows"), list) else []
     changed = False
+    audit_events = state.get("__audit_events__") if isinstance(state.get("__audit_events__"), list) else []
     for pos in positions:
         if pos.get("coin") != coin or pos.get("status") != "ACTIVE":
+            continue
+        # Only monitor positions tied to the exact original ZERO_HERO entry audit.
+        # Legacy/orphan positions are quarantined, never silently treated as live entries.
+        entry_id = str(pos.get("key") or "")
+        audit = next((e for e in reversed(audit_events)
+                      if isinstance(e, dict) and e.get("source") == "ZERO_HERO"
+                      and str(e.get("id") or "") == entry_id
+                      and e.get("coin") == coin
+                      and e.get("contract") == pos.get("contract")
+                      and e.get("direction") == ("BUY CALL" if pos.get("direction") == "CALL" else "BUY PUT")
+                      and float(e.get("option_entry") or 0) > 0
+                      and float(e.get("underlying_entry") or 0) > 0), None)
+        if not audit:
+            pos["status"] = "UNVERIFIED"
+            pos["monitor_note"] = "No exact original ZERO_HERO entry audit; target/SL alerts suppressed pending review."
+            changed = True
+            print(coin + ": quarantined unverified active position " + str(pos.get("contract") or "unknown"))
             continue
         quote = next((x for x in rows if str(x.get("instrument_name") or "") == pos.get("contract")), None)
         if not quote:
@@ -529,6 +547,8 @@ def monitor_positions(coin, payload, underlying, sig, state):
             next_target = targets[stage] if stage < len(targets) else (best + 5.0 * atr if call else best - 5.0 * atr)
             telegram(
                 "🚀 ZERO HERO TARGET HIT — " + coin + "\\n" + pos["contract"]
+                + f"\\nOriginal entry signal: {audit.get('direction')} | Entry premium: {float(audit.get('option_entry')):.6f} USD"
+                + f"\\nEntry underlying: {float(audit.get('underlying_entry')):.4f} USD | Signal time: {datetime.fromtimestamp(float(audit.get('signal_time')) / 1000, timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}"
                 + f"\\nTarget {hit_target}: HIT | Underlying: {market:.4f} USD"
                 + f"\\nOption Bid / Ask: {bid_usd:.6f} / {ask_usd:.6f} USD"
                 + f"\\nProfit vs entry premium: {profit_text}"
