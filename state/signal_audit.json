@@ -80,6 +80,86 @@
         58813.079999999994
       ]
     },
+    "BTC|BTC-2DEC26-59000-C|STRONG BUY CALL|1796072700000": {
+      "checks": {
+        "15m_15m": {
+          "candle_time": 1796073300000,
+          "close": 58688.23,
+          "direction_correct": false,
+          "move_pct": -0.22079937978274344
+        },
+        "15m_1m": {
+          "candle_time": 1796073540000,
+          "close": 58729.54,
+          "direction_correct": false,
+          "move_pct": -0.15056589723231317
+        },
+        "15m_5m": {
+          "candle_time": 1796073300000,
+          "close": 58729.54,
+          "direction_correct": false,
+          "move_pct": -0.15056589723231317
+        },
+        "30m_15m": {
+          "candle_time": 1796074200000,
+          "close": 58883.66,
+          "direction_correct": true,
+          "move_pct": 0.11146228796918844
+        },
+        "30m_1m": {
+          "candle_time": 1796074440000,
+          "close": 58772.12,
+          "direction_correct": false,
+          "move_pct": -0.07817321538777788
+        },
+        "30m_5m": {
+          "candle_time": 1796074200000,
+          "close": 58772.12,
+          "direction_correct": false,
+          "move_pct": -0.07817321538777788
+        },
+        "60m_15m": {
+          "candle_time": 1796076000000,
+          "close": 59130.03,
+          "direction_correct": true,
+          "move_pct": 0.5303299494543445
+        },
+        "60m_1m": {
+          "candle_time": 1796076240000,
+          "close": 59092.35,
+          "direction_correct": true,
+          "move_pct": 0.4662680365397742
+        },
+        "60m_5m": {
+          "candle_time": 1796076000000,
+          "close": 59092.35,
+          "direction_correct": true,
+          "move_pct": 0.4662680365397742
+        }
+      },
+      "coin": "BTC",
+      "completed_at": "2026-11-30T22:16:41.437813+00:00",
+      "contract": "BTC-2DEC26-59000-C",
+      "created_at": "2026-11-30T22:16:27.843101+00:00",
+      "direction": "BUY CALL",
+      "entry": 58818.1,
+      "first_hit": {
+        "result": "UNDERLYING TARGET FIRST",
+        "time": 1796076180000
+      },
+      "option_entry": 645.2594499999999,
+      "option_sl": null,
+      "option_targets": [],
+      "signal_time": 1796072700000,
+      "source": "ZERO_HERO",
+      "status": "COMPLETE",
+      "underlying_sl": 58186.0,
+      "underlying_targets": [
+        59055.24785714286,
+        59292.39571428571,
+        59608.59285714286
+      ]
+    },
     "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT|1796040000000": {
       "checks": {
         "15m_15m": {
@@ -159,9 +239,33 @@
         1643.8821428571425,
         1637.563571428571
       ]
+    },
+    "ETH|ETH-2DEC26-1700-C|STRONG BUY CALL|1796076300000": {
+      "checks": {},
+      "coin": "ETH",
+      "contract": "ETH-2DEC26-1700-C",
+      "created_at": "2026-11-30T22:16:27.843126+00:00",
+      "direction": "BUY CALL",
+      "entry": 1652.91,
+      "first_hit": {
+        "result": "UNDERLYING TARGET FIRST",
+        "time": 1796076900000
+      },
+      "option_entry": 8.101758,
+      "option_sl": null,
+      "option_targets": [],
+      "signal_time": 1796076300000,
+      "source": "ZERO_HERO",
+      "status": "TRACKING",
+      "underlying_sl": 1641.75,
+      "underlying_targets": [
+        1659.1082142857144,
+        1665.3064285714286,
+        1673.5707142857143
+      ]
     }
   },
   "last_data_errors": [],
   "reported_batches": 0,
-  "updated_at": "2026-11-30T21:13:40.490702+00:00"
+  "updated_at": "2026-11-30T22:16:41.438954+00:00"
 }
