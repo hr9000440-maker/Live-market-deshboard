@@ -59,14 +59,15 @@
       "entry_premium": 443.545575,
       "entry_underlying": 59270.88,
       "key": "BTC|BTC-1DEC26-58500-P|STRONG BUY PUT|1796040000000",
-      "status": "ACTIVE",
+      "last_bid": 0.0045,
+      "status": "CLOSED",
       "target_stage": 0,
       "targets": [
         59133.53999999999,
         58996.2,
         58813.079999999994
       ],
-      "trail_underlying": 59683.9
+      "trail_underlying": 59380.752
     },
     {
       "atr": 3.1592857142857644,
@@ -77,6 +78,7 @@
       "entry_premium": 8.070839,
       "entry_underlying": 1653.36,
       "key": "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT|1796040000000",
+      "last_bid": 0.0034,
       "status": "ACTIVE",
       "target_stage": 0,
       "targets": [
@@ -84,7 +86,7 @@
         1643.8821428571425,
         1637.563571428571
       ],
-      "trail_underlying": 1664.11
+      "trail_underlying": 1657.1511428571428
     }
   ]
 }
