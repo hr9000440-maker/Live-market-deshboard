@@ -396,6 +396,18 @@
       "tp2": 0.9559400000000001,
       "status": "OPEN",
       "createdAt": "2026-11-30T05:57:46.979Z"
+    },
+    {
+      "key": "BNB:1796021100000:BUY / LONG",
+      "coin": "BNB",
+      "side": "BUY / LONG",
+      "candleTime": 1796021100000,
+      "entry": 556.85,
+      "sl": 554.373,
+      "tp1": 559.327,
+      "tp2": 561.804,
+      "status": "OPEN",
+      "createdAt": "2026-11-30T07:14:21.213Z"
     }
   ]
 }
