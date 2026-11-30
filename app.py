@@ -32,6 +32,54 @@ feed = {
 }
 _socket_thread_started = False
 
+# REST fallback for BNB USD-M futures only when the CoinSwitch stream is absent/stale.
+# Cached to avoid repeatedly hitting the public endpoint during dashboard polling.
+_bnb_fallback_lock = threading.RLock()
+_bnb_fallback_cache = {"fetched_at": 0.0, "candles": [], "error": None}
+
+
+def _get_bnb_futures_fallback(now_ms):
+    with _bnb_fallback_lock:
+        if time.monotonic() - _bnb_fallback_cache["fetched_at"] < 45:
+            return _bnb_fallback_cache["candles"], _bnb_fallback_cache["error"]
+    try:
+        payload = _fetch_json(
+            "https://fapi.binance.com/fapi/v1/klines?symbol=BNBUSDT&interval=15m&limit=200",
+            timeout=6, retries=1
+        )
+        if not isinstance(payload, list):
+            raise RuntimeError("Binance Futures returned an invalid candle list")
+        rows = []
+        for item in payload:
+            if not isinstance(item, list) or len(item) < 7:
+                continue
+            start, high, low, close = int(item[0]), float(item[2]), float(item[3]), float(item[4])
+            close_time = int(item[6])
+            if start <= 0 or min(high, low, close) <= 0 or high < low:
+                continue
+            rows.append({
+                "symbol": "BNBUSDT", "interval": 15,
+                "open": float(item[1]), "high": high, "low": low, "close": close,
+                "volume": float(item[5]), "quote_volume": float(item[7]) if len(item) > 7 else 0.0,
+                "start_time": start, "close_time": close_time,
+                "closed": close_time <= now_ms,
+                "exchange_update_time": now_ms,
+                "source": "Binance USD-M Futures REST fallback",
+            })
+        if not rows:
+            raise RuntimeError("Binance Futures returned no valid BNB candles")
+        with _bnb_fallback_lock:
+            _bnb_fallback_cache.update({
+                "fetched_at": time.monotonic(), "candles": rows[-200:], "error": None
+            })
+        return rows[-200:], None
+    except Exception as exc:
+        message = str(exc)[:200]
+        with _bnb_fallback_lock:
+            _bnb_fallback_cache.update({"fetched_at": time.monotonic(), "error": message})
+            cached = _bnb_fallback_cache["candles"]
+        return cached, message
+
 
 def _utc_now():
     return datetime.now(timezone.utc).isoformat()
@@ -1175,6 +1223,24 @@ def coinswitch_futures_klines():
             "coins": feed["coins"],
         }
     now_ms = int(time.time() * 1000)
+    bnb = snapshot["coins"].get("BNB", {})
+    bnb_rows = bnb.get("candles") or []
+    bnb_last = bnb_rows[-1] if bnb_rows else None
+    bnb_age = (now_ms - int(bnb_last.get("exchange_update_time") or 0)) if bnb_last else None
+    if not bnb_last or not bnb_last.get("exchange_update_time") or bnb_age > 120000:
+        fallback_rows, fallback_error = _get_bnb_futures_fallback(now_ms)
+        if fallback_rows:
+            bnb["candles"] = fallback_rows
+            bnb["source"] = "Binance USD-M Futures REST fallback"
+            bnb["fallback_active"] = True
+            bnb["fallback_error"] = None
+        else:
+            bnb["fallback_active"] = False
+            bnb["fallback_error"] = fallback_error
+    else:
+        bnb["source"] = "CoinSwitch Futures V2 WebSocket"
+        bnb["fallback_active"] = False
+        bnb["fallback_error"] = None
     for coin_data in snapshot["coins"].values():
         rows = coin_data["candles"]
         last = rows[-1] if rows else None
@@ -1183,6 +1249,8 @@ def coinswitch_futures_klines():
         coin_data["last_candle_closed"] = last["closed"] if last else None
         coin_data["age_seconds"] = max(0, int((now_ms - last["exchange_update_time"]) / 1000)) if last and last["exchange_update_time"] else None
         coin_data["fresh"] = bool(last and last["exchange_update_time"] and now_ms - last["exchange_update_time"] <= 120000)
+    if bnb.get("fallback_active"):
+        snapshot["source"] = "CoinSwitch Futures V2 WebSocket + Binance USD-M Futures BNB fallback"
     response = make_response(jsonify(snapshot))
     response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
