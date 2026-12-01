@@ -769,6 +769,18 @@
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
       "breakEvenAt": "2026-12-01T09:30:00.000Z",
       "closedAt": "2026-12-01T09:30:00.000Z"
+    },
+    {
+      "key": "SOL:1796121900000:BUY / LONG",
+      "coin": "SOL",
+      "side": "BUY / LONG",
+      "candleTime": 1796121900000,
+      "entry": 73.71,
+      "sl": 73.28999999999999,
+      "tp1": 74.13,
+      "tp2": 74.55,
+      "status": "OPEN",
+      "createdAt": "2026-12-01T11:13:51.142Z"
     }
   ]
 }
