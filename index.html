@@ -1135,7 +1135,7 @@ function notifyTradeSignal(s){
  const cfg=tgConfig();
  const tgKey='tgCryptoSent_'+s.coin;
  if(cfg.token&&cfg.chatId&&localStorage.getItem(tgKey)!==stamp){
-  const message='🚦 '+s.coin+' TRADE SIGNAL\n'+direction+'\nEntry: '+fmt(s.entry)+'\nStop Loss: '+fmt(s.sl)+'\nTP1: '+fmt(s.t1)+'\nTP2: '+fmt(s.t2)+'\nTP3: '+fmt(s.t3)+'\nRSI14: '+fmt(s.rv)+'\nEMA9: '+fmt(s.e9)+' | EMA21: '+fmt(s.e21)+'\n15m: '+s.time+'\nSignal only — dashboard कोई order place नहीं करता।';
+  const message='🚦 '+s.coin+' TRADE SIGNAL\n'+direction+'\nEntry: '+fmt(s.entry)+'\nStop Loss: '+fmt(s.sl)+'\nTP1: '+fmt(s.t1)+'\nTP2: '+fmt(s.t2)+'\nTP3: '+fmt(s.t3)+'\nRSI14: '+fmt(s.rv)+'\nEMA9: '+fmt(s.e9)+' | EMA21: '+fmt(s.e21)+'\n1H close: '+s.time+'\nSignal only — dashboard कोई order place नहीं करता।';
   sendTelegramText(message).then(()=>localStorage.setItem(tgKey,stamp)).catch(e=>telegramStatus('Telegram signal error: '+e.message));
  }
 }
