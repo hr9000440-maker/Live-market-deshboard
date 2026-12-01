@@ -779,9 +779,14 @@
       "sl": 73.28999999999999,
       "tp1": 74.13,
       "tp2": 74.55,
-      "status": "OPEN",
+      "status": "BREAKEVEN AFTER TP1",
       "createdAt": "2026-12-01T11:13:51.142Z",
-      "lastEvaluatedCandleTime": 1796128200000
+      "lastEvaluatedCandleTime": 1796130900000,
+      "tp1At": "2026-12-01T13:00:00.000Z",
+      "trackingSl": 73.71,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "breakEvenAt": "2026-12-01T13:30:00.000Z",
+      "closedAt": "2026-12-01T13:30:00.000Z"
     }
   ]
 }
