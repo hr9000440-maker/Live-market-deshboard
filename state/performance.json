@@ -797,8 +797,13 @@
       "sl": 60768.043,
       "tp1": 60211.957,
       "tp2": 59933.914000000004,
-      "status": "OPEN",
-      "createdAt": "2026-12-01T21:08:49.919Z"
+      "status": "TP2 HIT",
+      "createdAt": "2026-12-01T21:08:49.919Z",
+      "lastEvaluatedCandleTime": 1796164200000,
+      "tp1At": "2026-12-01T21:15:00.000Z",
+      "trackingSl": 60490,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-12-01T22:45:00.000Z"
     },
     {
       "key": "XRP:1796157900000:BUY / LONG",
@@ -809,8 +814,10 @@
       "sl": 0.9557599999999999,
       "tp1": 0.96624,
       "tp2": 0.97148,
-      "status": "OPEN",
-      "createdAt": "2026-12-01T21:08:51.297Z"
+      "status": "SL HIT",
+      "createdAt": "2026-12-01T21:08:51.297Z",
+      "lastEvaluatedCandleTime": 1796162400000,
+      "closedAt": "2026-12-01T22:15:00.000Z"
     },
     {
       "key": "XRP:1796164200000:SELL / SHORT",
