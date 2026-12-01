@@ -1041,8 +1041,8 @@ async function analyzeCryptoCoin(coin){
   if(confirmedSupertrend?.direction!=='SELL')sellFailed.push('Supertrend SELL नहीं');
   diagnostic=buyFailed.length<=sellFailed.length?'BUY की शर्तें: '+buyFailed.join(' • '):'SELL की शर्तें: '+sellFailed.join(' • ');
  }else diagnostic='Signal trigger confirmed: '+reason;
- // Accuracy-first: 1h trend, 1H trend, ADX, 1H/5m volume and candle-body are hard entry gates.
- const h1Info='1h trend context; 15m + 5m confirmation required';
+ // Accuracy-first: closed 1H direction, ADX, 1H/5m volume and candle-body are hard entry gates.
+ const h1Info='1H बंद candle अंतिम दिशा; 5m/1m केवल entry context';
  const prevSide=null;
  const strong=side!=='WAIT',signalType=side==='WAIT'?'WAIT':(earlyEntryUsed?'1H FINAL + 1m/5m CONTEXT':(fastEntryUsed?'1H FINAL + 5m ENTRY':'1H FINAL'));
  const entry=Number.isFinite(fiveEntry)?fiveEntry:confirmedClose;
@@ -1050,7 +1050,7 @@ async function analyzeCryptoCoin(coin){
  const sl=side==='BUY / LONG'?entry-1.2*riskAtr:side==='SELL / SHORT'?entry+1.2*riskAtr:null;
  const risk=sl===null?null:Math.abs(entry-sl),t1=sl===null?null:(side==='BUY / LONG'?entry+risk:entry-risk),t2=sl===null?null:(side==='BUY / LONG'?entry+2*risk:entry-2*risk),t3=sl===null?null:(side==='BUY / LONG'?entry+3*risk:entry-3*risk);
  const previous=prevSide||'कोई पिछला सिग्नल नहीं',changeReason=previous===side?'सिग्नल वही रहा':('सिग्नल बदला: '+previous+' → '+side);
- const quality='DATA: '+usedFeed+' • 1H final direction • 5m entry • ADX≥20 • 1H/5m volume≥1.20x • 1H/5m candle body≥55% • 1m RSI '+(Number.isFinite(oneRsi)?oneRsi.toFixed(1):'N/A')+' • 15m ADX '+(Number.isFinite(confirmedAdx)?confirmedAdx.toFixed(1):'N/A')+' • Supertrend '+(confirmedSupertrend?.direction||'N/A')+' • 1m early context • 5m RSI '+(Number.isFinite(fiveRsi)?fiveRsi.toFixed(1):'N/A')+' • Strict quality gate: ADX≥20, volume≥1.20x और candle body≥55% अनिवार्य';
+ const quality='DATA: '+usedFeed+' • 1H final direction • 5m entry • ADX≥20 • 1H/5m volume≥1.20x • 1H/5m candle body≥55% • 1m RSI '+(Number.isFinite(oneRsi)?oneRsi.toFixed(1):'N/A')+' • 1H ADX '+(Number.isFinite(confirmedAdx)?confirmedAdx.toFixed(1):'N/A')+' • Supertrend '+(confirmedSupertrend?.direction||'N/A')+' • 1m early context • 5m RSI '+(Number.isFinite(fiveRsi)?fiveRsi.toFixed(1):'N/A')+' • Strict quality gate: 1H/5m ADX, volume≥1.20x और candle body≥55%';
  const signal={coin,side,strong,baseSide:side,signalType,reason,diagnostic,quality,changeReason,previous,entry,sl,t1,t2,t3,atr:riskAtr,rv:Number.isFinite(fiveRsi)?fiveRsi:confirmedRsi,e9:Number.isFinite(fiveE9)?fiveE9:confirmedE9,e21:Number.isFinite(fiveE21)?fiveE21:confirmedE21,volume,avgVol,open,high,low,confirmedSide,confirmedClose,confirmedE9,confirmedE21,confirmedRsi,confirmedAdx,confirmedSupertrend,confirmationReason,fiveRsi,oneClose,multiReason,time:new Date(Number(closedCandles.at(-1)[0])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),candleTime:thisCandle};
  cryptoSignalLock[coin]={candleTime:thisCandle,signal};
  return signal;
@@ -1307,8 +1307,8 @@ async function loadCryptoSignal(){
   cryptoTrendSignal[coin]=s.side==='BUY / LONG'?'BUY CALL':s.side==='SELL / SHORT'?'BUY PUT':'WAIT';
   cryptoSignalStrength[coin]=!!s.strong;
   showCoinSignal(s);renderCryptoOptions();
-  box.innerHTML='<div class="grid"><div class="result"><small>5m Entry Signal / 15m Trend — '+coin+'</small><strong class="'+(s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral')+'">'+(coin==='ZEC'?(s.side==='BUY / LONG'?'BUY CALL DIRECTION':s.side==='SELL / SHORT'?'BUY PUT DIRECTION':'WAIT'):s.side)+'</strong></div><div class="result"><small>RSI 14 / EMA 9 / EMA 21</small><strong>'+fmt(s.rv)+' / '+fmt(s.e9)+' / '+fmt(s.e21)+'</strong></div></div><p class="note">'+s.reason+' • '+s.changeReason+' • 1H candle: '+s.time+'. केवल योग्य trade signal; कोई automatic order नहीं।'
- }catch(e){box.innerHTML='<p class="note">5m/15m signal उपलब्ध नहीं: '+e.message+'. अभी WAIT रखें।</p>'}
+  box.innerHTML='<div class="grid"><div class="result"><small>5m Entry / 1H Final Direction — '+coin+'</small><strong class="'+(s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral')+'">'+(coin==='ZEC'?(s.side==='BUY / LONG'?'BUY CALL DIRECTION':s.side==='SELL / SHORT'?'BUY PUT DIRECTION':'WAIT'):s.side)+'</strong></div><div class="result"><small>RSI 14 / EMA 9 / EMA 21</small><strong>'+fmt(s.rv)+' / '+fmt(s.e9)+' / '+fmt(s.e21)+'</strong></div></div><p class="note">'+s.reason+' • '+s.changeReason+' • 1H candle: '+s.time+'. केवल योग्य trade signal; कोई automatic order नहीं।'
+ }catch(e){box.innerHTML='<p class="note">1H/5m/1m signal data उपलब्ध नहीं: '+e.message+'. अभी WAIT रखें।</p>'}
 }
 const OPTION_TRACK_KEY='manualOptionMovementTracker_v1';
 function getOptionTrackerRows(){try{return JSON.parse(localStorage.getItem(OPTION_TRACK_KEY)||'[]')}catch{return []}}
