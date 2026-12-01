@@ -681,9 +681,13 @@
       "sl": 59215.646,
       "tp1": 60091.714,
       "tp2": 60529.748,
-      "status": "OPEN",
+      "status": "TP2 HIT",
       "createdAt": "2026-11-30T23:21:46.698Z",
-      "lastEvaluatedCandleTime": 1796085000000
+      "lastEvaluatedCandleTime": 1796093100000,
+      "tp1At": "2026-12-01T02:30:00.000Z",
+      "trackingSl": 59653.68,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-12-01T03:00:00.000Z"
     },
     {
       "key": "BNB:1796079600000:BUY / LONG",
@@ -694,9 +698,13 @@
       "sl": 552.235,
       "tp1": 558.1650000000001,
       "tp2": 561.1300000000001,
-      "status": "OPEN",
+      "status": "TP2 HIT",
       "createdAt": "2026-11-30T23:21:47.578Z",
-      "lastEvaluatedCandleTime": 1796085000000
+      "lastEvaluatedCandleTime": 1796092200000,
+      "tp1At": "2026-12-01T02:30:00.000Z",
+      "trackingSl": 555.2,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-12-01T02:45:00.000Z"
     },
     {
       "key": "XRP:1796079600000:BUY / LONG",
