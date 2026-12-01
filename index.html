@@ -886,6 +886,8 @@ async function analyzeCryptoCoin(coin){
  ];
  let raw=null,lastFeedError='',usedFeed='';
  const feedControllers=[];
+ // Keep the confirmed 1H candle array in analyzeCryptoCoin scope; it is also used below for signal identity.
+ let h1Candles=[];
  // Race public feeds, then cancel losing requests as soon as one valid source wins.
  const attemptFeed=async feed=>{
   const controller=new AbortController();feedControllers.push(controller);
@@ -948,7 +950,7 @@ async function analyzeCryptoCoin(coin){
  if(bullishQuality){confirmedSide='BUY / LONG';confirmationReason='CONFIRMED: बंद 1H candle EMA9 और EMA21 के ऊपर, EMA9>EMA21, EMA21 ऊपर/स्थिर, RSI '+confirmedRsi.toFixed(1)+', ADX '+confirmedAdx.toFixed(1)+' और Supertrend BUY';}
  else if(bearishQuality){confirmedSide='SELL / SHORT';confirmationReason='CONFIRMED: बंद 1H candle EMA9 और EMA21 के नीचे, EMA9<EMA21, EMA21 नीचे/स्थिर, RSI '+confirmedRsi.toFixed(1)+', ADX '+confirmedAdx.toFixed(1)+' और Supertrend SELL';}
  // 1H is the only final direction gate. 5m/1m help with entry timing; 15m is not required.
- let fiveRsi=NaN,fiveE9=NaN,fiveE21=NaN,fiveEntry=NaN,fiveAtr=NaN,fiveCandleTime=NaN,fastEntryUsed=false,earlyEntryUsed=false,oneRsi=NaN,oneE9=NaN,oneE21=NaN,oneClose=confirmedClose,h1Candles=[];
+ let fiveRsi=NaN,fiveE9=NaN,fiveE21=NaN,fiveEntry=NaN,fiveAtr=NaN,fiveCandleTime=NaN,fastEntryUsed=false,earlyEntryUsed=false,oneRsi=NaN,oneE9=NaN,oneE21=NaN,oneClose=confirmedClose;
  let entrySide='WAIT',entryReason='1H अंतिम पुष्टि और entry setup की प्रतीक्षा',multiReason='1H अंतिम पुष्टि अनिवार्य';
  try{
   const cachedH1=cryptoH1Cache[symbol];
