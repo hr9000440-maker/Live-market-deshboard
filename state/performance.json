@@ -733,6 +733,30 @@
       "createdAt": "2026-12-01T04:06:02.910Z",
       "lastEvaluatedCandleTime": 1796103000000,
       "closedAt": "2026-12-01T05:45:00.000Z"
+    },
+    {
+      "key": "BTC:1796113800000:BUY / LONG",
+      "coin": "BTC",
+      "side": "BUY / LONG",
+      "candleTime": 1796113800000,
+      "entry": 60835.49,
+      "sl": 60533.095,
+      "tp1": 61137.884999999995,
+      "tp2": 61440.27999999999,
+      "status": "OPEN",
+      "createdAt": "2026-12-01T08:58:33.295Z"
+    },
+    {
+      "key": "ETH:1796113800000:BUY / LONG",
+      "coin": "ETH",
+      "side": "BUY / LONG",
+      "candleTime": 1796113800000,
+      "entry": 1701.57,
+      "sl": 1690.946,
+      "tp1": 1712.194,
+      "tp2": 1722.818,
+      "status": "OPEN",
+      "createdAt": "2026-12-01T08:58:33.866Z"
     }
   ]
 }
