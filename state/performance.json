@@ -780,7 +780,8 @@
       "tp1": 74.13,
       "tp2": 74.55,
       "status": "OPEN",
-      "createdAt": "2026-12-01T11:13:51.142Z"
+      "createdAt": "2026-12-01T11:13:51.142Z",
+      "lastEvaluatedCandleTime": 1796128200000
     }
   ]
 }
