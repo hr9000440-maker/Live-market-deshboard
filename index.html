@@ -251,7 +251,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <h2>📈 CRYPTO EVERY MOVEMENT LOG — BTC / ETH / BNB / ZEC</h2>
 <p class="note">हर refresh पर चारों coins का price, 1H candle OHLC, RSI, EMA9/EMA21 और BUY/SELL/WAIT status capture होगा। Price/स्थिति बदलने पर नया snapshot save होगा; data इसी browser के Local Storage में रहेगा।</p>
 <div class="grid"><div class="result"><small>Captured Movements</small><strong id="movementCount">0</strong></div><div class="result"><small>Last Capture</small><strong id="movementLast">—</strong></div></div>
-<div class="option-table-wrap"><table class="option-table" style="min-width:900px"><thead><tr><th>Time (IST)</th><th>Coin</th><th>Price</th><th>15m Open</th><th>High</th><th>Low</th><th>RSI</th><th>EMA9</th><th>EMA21</th><th>Status</th></tr></thead><tbody id="movementRows"><tr><td colspan="10">Capture शुरू होने का इंतज़ार…</td></tr></tbody></table></div>
+<div class="option-table-wrap"><table class="option-table" style="min-width:900px"><thead><tr><th>Time (IST)</th><th>Coin</th><th>Price</th><th>1H Open</th><th>High</th><th>Low</th><th>RSI</th><th>EMA9</th><th>EMA21</th><th>Status</th></tr></thead><tbody id="movementRows"><tr><td colspan="10">Capture शुरू होने का इंतज़ार…</td></tr></tbody></table></div>
 <button type="button" onclick="exportCryptoMovementLog()">⬇️ Movement CSV Export</button>
 <button type="button" onclick="clearCryptoMovementLog()">🗑️ Movement Log Clear</button>
 </section>
@@ -944,7 +944,7 @@ async function analyzeCryptoCoin(coin){
  const adxStrong=Number.isFinite(confirmedAdx)&&confirmedAdx>=18;
  const bullishQuality=confirmedClose>confirmedE9&&confirmedClose>confirmedE21&&confirmedE9>confirmedE21&&confirmedE21>=previousE21&&confirmedRsi>=42&&confirmedRsi<=78&&confirmedLocation>=0.55&&adxStrong&&confirmedSupertrend?.direction==='BUY';
  const bearishQuality=confirmedClose<confirmedE9&&confirmedClose<confirmedE21&&confirmedE9<confirmedE21&&confirmedE21<=previousE21&&confirmedRsi>=22&&confirmedRsi<=58&&confirmedLocation<=0.45&&adxStrong&&confirmedSupertrend?.direction==='SELL';
- let confirmedSide='WAIT',confirmationReason='15m EMA/RSI के साथ ADX (≥18) और Supertrend की पुष्टि अधूरी';
+ let confirmedSide='WAIT',confirmationReason='बंद 1H EMA9/EMA21, RSI, ADX और Supertrend की पुष्टि अधूरी';
  if(bullishQuality){confirmedSide='BUY / LONG';confirmationReason='CONFIRMED: बंद 1H candle EMA9 और EMA21 के ऊपर, EMA9>EMA21, EMA21 ऊपर/स्थिर, RSI '+confirmedRsi.toFixed(1)+', ADX '+confirmedAdx.toFixed(1)+' और Supertrend BUY';}
  else if(bearishQuality){confirmedSide='SELL / SHORT';confirmationReason='CONFIRMED: बंद 1H candle EMA9 और EMA21 के नीचे, EMA9<EMA21, EMA21 नीचे/स्थिर, RSI '+confirmedRsi.toFixed(1)+', ADX '+confirmedAdx.toFixed(1)+' और Supertrend SELL';}
  // 1H is the only final direction gate. 5m/1m help with entry timing; 15m is not required.
@@ -973,14 +973,11 @@ async function analyzeCryptoCoin(coin){
   // while 5m EMA9 slope/price confirms that the move is not fighting the entry timeframe.
   const h1Closes=h1Candles.map(x=>Number(x[4]));
   const h1Ready=h1Closes.length>=22;
-  const h1Close=h1Ready?h1Closes.at(-1):NaN,h1E21=h1Ready?ema(h1Closes.slice(-50),21):NaN,h1PrevE21=h1Ready?ema(h1Closes.slice(0,-1).slice(-50),21):NaN;
-  const h1Bull=h1Ready&&h1Close>h1E21&&h1E21>h1PrevE21,h1Bear=h1Ready&&h1Close<h1E21&&h1E21<h1PrevE21;
-  // HARD GATE: fully closed 1H candle is the only final BUY/SELL direction confirmation.
-  // 15m/5m/1m cannot override or independently create a trade signal.
-  const trendBull=h1Ready&&h1Bull;
-  const trendBear=h1Ready&&h1Bear;
-  confirmedSide=trendBull?'BUY / LONG':trendBear?'SELL / SHORT':'WAIT';
-  confirmationReason=trendBull?'1H बंद candle BUY दिशा की अंतिम पुष्टि करती है':trendBear?'1H बंद candle SELL दिशा की अंतिम पुष्टि करती है':'1H बंद candle से BUY/SELL की पुष्टि नहीं';
+  // Reuse the strict closed-1H confirmation computed above; do not overwrite it
+  // with the older, weaker EMA21-only rule.
+  const trendBull=h1Ready&&confirmedSide==='BUY / LONG';
+  const trendBear=h1Ready&&confirmedSide==='SELL / SHORT';
+  // 1H is the only final direction gate. 5m/1m are entry context only; no 15m dependency.
   const oneCloses=oneCandles.map(x=>Number(x[4]));
   const oneHighs=oneCandles.map(x=>Number(x[2]));
   const oneLows=oneCandles.map(x=>Number(x[3]));
