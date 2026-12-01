@@ -811,6 +811,18 @@
       "tp2": 0.97148,
       "status": "OPEN",
       "createdAt": "2026-12-01T21:08:51.297Z"
+    },
+    {
+      "key": "XRP:1796164200000:SELL / SHORT",
+      "coin": "XRP",
+      "side": "SELL / SHORT",
+      "candleTime": 1796164200000,
+      "entry": 0.9438,
+      "sl": 0.94875,
+      "tp1": 0.93885,
+      "tp2": 0.9339,
+      "status": "OPEN",
+      "createdAt": "2026-12-01T22:48:18.460Z"
     }
   ]
 }
