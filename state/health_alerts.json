@@ -1,4 +1,12 @@
 {
-  "active_issues": [],
-  "alerted_issues": []
+  "active_issues": [
+    "BTC/ETH/ZEC option Telegram scanner latest run",
+    "Render dashboard",
+    "Render health endpoint"
+  ],
+  "alerted_issues": [
+    "BTC/ETH/ZEC option Telegram scanner latest run",
+    "Render dashboard",
+    "Render health endpoint"
+  ]
 }
