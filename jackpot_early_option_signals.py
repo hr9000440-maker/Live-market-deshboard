@@ -546,15 +546,15 @@ def monitor_positions(coin, payload, underlying, sig, state):
             stage += 1
             next_target = targets[stage] if stage < len(targets) else (best + 5.0 * atr if call else best - 5.0 * atr)
             telegram(
-                "🚀 ZERO HERO TARGET HIT — " + coin + "\\n" + pos["contract"]
-                + f"\\nOriginal entry signal: {audit.get('direction')} | Entry premium: {float(audit.get('option_entry')):.6f} USD"
-                + f"\\nEntry underlying: {float(audit.get('underlying_entry')):.4f} USD | Signal time: {datetime.fromtimestamp(float(audit.get('signal_time')) / 1000, timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}"
-                + f"\\nTarget {hit_target}: HIT | Underlying: {market:.4f} USD"
-                + f"\\nOption Bid / Ask: {bid_usd:.6f} / {ask_usd:.6f} USD"
-                + f"\\nProfit vs entry premium: {profit_text}"
-                + f"\\nTrailing SL: {stop:.4f} USD underlying"
-                + f"\\nNext target: {next_target:.4f} USD underlying"
-                + "\\nACTION: HOLD — monitor next target / trailing SL. Signal only; no order placed."
+                "🚀 ZERO HERO — लक्ष्य पूरा हुआ: " + coin + "\\n" + pos["contract"]
+                + f"\\nपहला संकेत: {audit.get('direction')} | ऑप्शन खरीद भाव: {float(audit.get('option_entry')):.6f} USD"
+                + f"\\nशुरुआती BNB/कॉइन भाव: {float(audit.get('underlying_entry')):.4f} USD | संकेत समय: {datetime.fromtimestamp(float(audit.get('signal_time')) / 1000, timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}"
+                + f"\\nलक्ष्य {hit_target}: पूरा हुआ | कॉइन का भाव: {market:.4f} USD"
+                + f"\\nऑप्शन Bid / Ask: {bid_usd:.6f} / {ask_usd:.6f} USD"
+                + f"\\nखरीद भाव के मुकाबले लाभ/हानि: {profit_text}"
+                + f"\\nनया Trailing SL स्तर: {stop:.4f} USD (कॉइन का भाव)"
+                + f"\\nअगला लक्ष्य: {next_target:.4f} USD (कॉइन का भाव)"
+                + "\\nक्या करें: अगला लक्ष्य और Trailing SL देखते रहें। यह केवल सूचना है; कोई ऑर्डर नहीं लगाया गया।"
             )
         pos["target_stage"] = stage
         if stage >= len(targets):
@@ -563,19 +563,19 @@ def monitor_positions(coin, payload, underlying, sig, state):
         if stopped:
             pos["status"] = "CLOSED"
             telegram(
-                "🛑 ZERO HERO TRAILING SL EXIT — " + coin + "\\n" + pos["contract"]
-                + f"\\nUnderlying: {market:.4f} USD | Trailing SL: {stop:.4f} USD"
+                "🛑 ZERO HERO — Trailing SL लगा: " + coin + "\\n" + pos["contract"]
+                + f"\\nकॉइन का भाव: {market:.4f} USD | Trailing SL: {stop:.4f} USD"
                 + f"\\nOption Bid / Ask: {bid_usd:.6f} / {ask_usd:.6f} USD"
                 + f"\\nProfit vs entry premium: {profit_text}"
-                + "\\nACTION: EXIT alert — underlying trailing SL reached. Signal only; no order placed."
+                + "\\nक्या करें: SL स्तर पहुँच गया है। अपनी स्थिति जाँचें। यह केवल सूचना है; कोई ऑर्डर अपने-आप नहीं लगाया गया।"
             )
         elif abs(stop - old_stop) > 1e-12:
             telegram(
-                "🔒 ZERO HERO TRAILING SL UPDATED — " + coin + "\\n" + pos["contract"]
-                + f"\\nNew underlying SL: {stop:.4f} USD | Favorable extreme: {best:.4f} | ATR: {atr:.4f}"
+                "🔒 ZERO HERO — Trailing SL बदला: " + coin + "\\n" + pos["contract"]
+                + f"\\nनया SL स्तर: {stop:.4f} USD | अब तक का बेहतर भाव: {best:.4f} | ATR: {atr:.4f}"
                 + f"\\nOption Bid / Ask: {bid_usd:.6f} / {ask_usd:.6f} USD"
                 + f"\\nProfit vs entry premium: {profit_text}"
-                + "\\nACTION: HOLD — SL only tightens, never widens. Signal only."
+                + "\\nक्या करें: SL केवल सुरक्षित दिशा में आगे बढ़ेगा, पीछे नहीं जाएगा। यह केवल सूचना है।"
             )
         changed = True
     return changed
@@ -662,17 +662,17 @@ def main():
                 target_method = "Option premium target not estimated without Greeks"
             side = "BUY CALL" if is_call else "BUY PUT"
             msg = (
-                "⚡ ZERO HERO JACKPOT — " + coin + " (1m EARLY → 5m ENTRY → 15m CONFIRM)\\n"
+                "⚡ ZERO HERO — " + coin + " (1m शुरुआती हलचल → 5m एंट्री जाँच → 15m पुष्टि)\\n"
                 + side + "\\nContract: " + option["name"] + "\\n"
-                + f"Underlying: {underlying:,.2f} USD | Suggested LIMIT BUY: {entry:.6f} USD (≈ ₹{option['premium_inr']:.2f})\\n"
+                + f"कॉइन का भाव: {underlying:,.2f} USD | सुझाया गया LIMIT BUY भाव: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\\n"
                 + f"Bid: {option['bid']:.6f} | Ask: {option['ask']:.6f} | Spread: {option['spread']*100:.2f}%\\n"
                 + sl_line + target_text
                 + f"5m RSI14: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.2f} | EMA21: {sig['ema21']:.2f}\\n"
-                + f"15m confirmation: RSI {confirm['rsi']:.1f} | Close {confirm['close']:.4f} vs EMA9 {confirm['ema9']:.4f} | Supertrend {confirm['supertrend']}\\n"
-                + f"5m move: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
+                + f"15m पुष्टि: RSI {confirm['rsi']:.1f} | बंद भाव {confirm['close']:.4f} | EMA9 {confirm['ema9']:.4f} | Supertrend {confirm['supertrend']}\\n"
+                + f"5m चाल: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
                 + f"MACD: {sig['macd']:.5f} | Signal: {sig['macd_signal']:.5f} | Histogram: {sig['macd_hist']:.5f} | Volume: {sig['volume_ratio']:.2f}x\\n"
-                + f"Market data: {sig['source']} | Option source: {payload.get('source', 'unknown')}\\n"
-                + target_method + f". Targets and trailing SL follow underlying movement; SL only tightens. No fixed option premium-price limit; <=10% spread and liquidity checks retained. Signal only — no automatic order."
+                + f"डेटा स्रोत: {sig['source']} | ऑप्शन डेटा स्रोत: {payload.get('source', 'unknown')}\\n"
+                + target_method + f". लक्ष्य और Trailing SL कॉइन के भाव के साथ बदलेंगे; SL केवल सुरक्षित दिशा में आगे बढ़ेगा। ऑप्शन प्रीमियम पर कोई तय कीमत सीमा नहीं है; Spread 10% या कम और Liquidity की जाँच जरूरी है। यह केवल संकेत है; कोई ऑर्डर अपने-आप नहीं लगेगा."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
@@ -713,13 +713,13 @@ def main():
                         stop = min(sig["swing_low"], sig["price"] - 1.2 * sig["atr"]) if is_call else max(sig["swing_high"], sig["price"] + 1.2 * sig["atr"])
                         tps = [sig["price"] + sign * sig["atr"] * m for m in (1.5, 3.0, 5.0)]
                         movement_msg = (
-                            "⚡ ZERO HERO MARKET MOVEMENT — " + coin + "\\n"
-                            + sig["direction"] + " (1m early movement)\\n"
-                            + f"Underlying reference: {underlying:.4f} USD\\n"
-                            + f"Underlying SL / invalidation: {stop:.4f} USD\\n"
-                            + "Underlying targets: " + " / ".join(f"{x:.4f}" for x in tps) + " USD\\n"
-                            + f"1m move: {sig['move_pct']:.3f}% | RSI14: {sig['rsi']:.1f} | ATR: {sig['atr']:.4f}\\n"
-                            + f"⚠️ NO OPTION ENTRY: कोई contract <=10% spread और liquidity filter पास नहीं कर पाया। Premium पर fixed price limit नहीं है। यह underlying movement alert है, option buy recommendation नहीं।"
+                            "⚡ ZERO HERO — बाजार की शुरुआती हलचल: " + coin + "\\n"
+                            + ( "मजबूत CALL की शुरुआती हलचल" if is_call else "मजबूत PUT की शुरुआती हलचल") + " (1m)\\n"
+                            + f"कॉइन का अभी का भाव: {underlying:.4f} USD\\n"
+                            + f"गलत साबित होने का स्तर (SL): {stop:.4f} USD\\n"
+                            + "कॉइन के संभावित लक्ष्य: " + " / ".join(f"{x:.4f}" for x in tps) + " USD\\n"
+                            + f"1m में भाव की चाल: {sig['move_pct']:.3f}% | RSI14: {sig['rsi']:.1f} | ATR: {sig['atr']:.4f}\\n"
+                            + f"⚠️ अभी ऑप्शन खरीदने का संकेत नहीं: कोई ऐसा कॉन्ट्रैक्ट नहीं मिला जिसका Spread 10% या कम हो और Liquidity की शर्त पूरी हो। प्रीमियम की कोई तय कीमत सीमा नहीं है। यह केवल कॉइन की शुरुआती हलचल है, ऑप्शन खरीदने की सलाह नहीं।"
                         )
                         telegram(movement_msg)
                         state[movement_key] = movement_stamp
