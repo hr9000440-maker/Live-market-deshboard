@@ -743,8 +743,14 @@
       "sl": 60533.095,
       "tp1": 61137.884999999995,
       "tp2": 61440.27999999999,
-      "status": "OPEN",
-      "createdAt": "2026-12-01T08:58:33.295Z"
+      "status": "BREAKEVEN AFTER TP1",
+      "createdAt": "2026-12-01T08:58:33.295Z",
+      "lastEvaluatedCandleTime": 1796116500000,
+      "tp1At": "2026-12-01T09:15:00.000Z",
+      "trackingSl": 60835.49,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "breakEvenAt": "2026-12-01T09:30:00.000Z",
+      "closedAt": "2026-12-01T09:30:00.000Z"
     },
     {
       "key": "ETH:1796113800000:BUY / LONG",
@@ -755,8 +761,14 @@
       "sl": 1690.946,
       "tp1": 1712.194,
       "tp2": 1722.818,
-      "status": "OPEN",
-      "createdAt": "2026-12-01T08:58:33.866Z"
+      "status": "BREAKEVEN AFTER TP1",
+      "createdAt": "2026-12-01T08:58:33.866Z",
+      "lastEvaluatedCandleTime": 1796116500000,
+      "tp1At": "2026-12-01T09:15:00.000Z",
+      "trackingSl": 1701.57,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "breakEvenAt": "2026-12-01T09:30:00.000Z",
+      "closedAt": "2026-12-01T09:30:00.000Z"
     }
   ]
 }
