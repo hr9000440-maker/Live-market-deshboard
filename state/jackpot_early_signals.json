@@ -138,7 +138,7 @@
       "entry_premium": 645.2594499999999,
       "entry_underlying": 58818.1,
       "key": "BTC|BTC-2DEC26-59000-C|STRONG BUY CALL|1796072700000",
-      "last_bid": 0.0175,
+      "last_bid": 0.016,
       "status": "ACTIVE",
       "target_stage": 2,
       "targets": [
@@ -157,8 +157,8 @@
       "entry_premium": 8.101758,
       "entry_underlying": 1652.91,
       "key": "ETH|ETH-2DEC26-1700-C|STRONG BUY CALL|1796076300000",
-      "last_bid": 0.006,
-      "status": "ACTIVE",
+      "last_bid": 0.005,
+      "status": "CLOSED",
       "target_stage": 1,
       "targets": [
         1659.1082142857144,
