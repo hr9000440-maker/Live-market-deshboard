@@ -1,0 +1,50 @@
+name: Freqtrade-Inspired Strategy Paper Test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'freqtrade_paper_strategy.py'
+      - '.github/workflows/freqtrade-paper-strategy.yml'
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: freqtrade-inspired-paper-test
+  cancel-in-progress: false
+jobs:
+  paper-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile paper strategy
+        run: python -m py_compile freqtrade_paper_strategy.py options_strong_signals.py option_risk.py
+      - name: Run paper-only strategy
+        run: python freqtrade_paper_strategy.py
+      - name: Save paper results
+        if: always()
+        run: |
+          if [[ -n "$(git status --porcelain state/freqtrade_paper_strategy.json reports/freqtrade-paper-latest.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/freqtrade_paper_strategy.json reports/freqtrade-paper-latest.json
+            git commit -m "Update Freqtrade-inspired paper strategy results"
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin main
+              if git push; then
+                exit 0
+              fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not publish paper strategy state after 5 retries"
+            exit 1
+          fi
