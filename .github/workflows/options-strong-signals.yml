@@ -1,4 +1,4 @@
-name: Seven Coin 15m Confirmed CALL PUT Direction Signals
+name: Seven Coin 1h Direction 5m Entry CALL PUT Signals
 on:
   push:
     branches: [main]
