@@ -1,14 +1,14 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-02T07:17:14.522350+00:00
+Generated (UTC): 2026-12-02T10:33:42.524045+00:00
 
 ## Summary
 - Total tracked signals: **35**
 - Active: **0**
-- STOPPED: **20**
+- STOPPED: **21**
 - Trailing SL stopped: **2**
 - Final target hit: **6**
-- Other statuses: **7**
+- Other statuses: **6**
 - Records with quality metrics: **23/35**
 - Records missing a valid entry: **0**
 
@@ -17,7 +17,7 @@ Generated (UTC): 2026-12-02T07:17:14.522350+00:00
 | Coin | Active | SL stopped | Trailing SL | Target hit | Other |
 |---|---:|---:|---:|---:|---:|
 | BTC | 0 | 12 | 1 | 3 | 4 |
-| DOGE | 0 | 0 | 0 | 0 | 1 |
+| DOGE | 0 | 1 | 0 | 0 | 0 |
 | ETH | 0 | 8 | 1 | 3 | 2 |
 
 ## Per-signal detail
@@ -57,7 +57,7 @@ Generated (UTC): 2026-12-02T07:17:14.522350+00:00
 | BTC | BTC-29NOV26-59500-P | STOPPED | 0 | +0.00% | -34.50% | 32.7 | 2.23 | 65% | 72.6 | 4.43779 | 0.17% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
 | BTC | BTC-29NOV26-58500-P | STOPPED | 0 | +0.00% | -33.63% | 31.9 | 2.60 | 48% | 18.6 | -19.96740 | 0.16% | CAUTION — ADX 20 से कम: trend कमजोर |
 | ETH | ETH-29NOV26-1620-P | STOPPED | 0 | +0.00% | -31.24% | 25.6 | 2.57 | 55% | 29.0 | -1.11937 | 0.20% | GOOD — ADX/MACD/Volume aligned |
-| DOGE | DOGE_USDT-20261225-0.07-P | RISK_LEVELS_UNAVAILABLE | 0 | +0.00% | -11.52% | 24.7 | 2.28 | 55% | 29.1 | -0.00004 | 0.18% | GOOD — ADX/MACD/Volume aligned |
+| DOGE | DOGE_USDT-20261225-0.07-P | STOPPED | 0 | +0.00% | -26.86% | 24.7 | 2.28 | 55% | 29.1 | -0.00004 | 0.18% | GOOD — ADX/MACD/Volume aligned |
 | BTC | BTC-11DEC26-61000-C | STOPPED | 0 | +0.00% | -3.55% | 71.3 | 3.95 | 67% | 48.8 | 19.20682 | 0.11% | GOOD — ADX/MACD/Volume aligned |
 
 ## Audit limitations
