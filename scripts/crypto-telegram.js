@@ -181,7 +181,7 @@ async function analyze(coin) {
   const risk = Math.abs(entry-sl);
   const tp1 = side === 'BUY / LONG' ? entry+risk : entry-risk;
   const tp2 = side === 'BUY / LONG' ? entry+2*risk : entry-2*risk;
-  return { coin, side, candleTime: last.t, entry, sl, tp1, tp2, rv, e9, e21, atrPct, lastVol:last.v, avgVol, livePrice };
+  return { coin, side, candleTime: last.t, entry, sl, tp1, tp2, rv, e9, e21, atrPct, lastVol:last.v, avgVol, last, livePrice };
 }
 
 (async () => {
