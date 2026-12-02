@@ -319,9 +319,89 @@
         1665.3064285714286,
         1673.5707142857143
       ]
+    },
+    "ETH|ETH-4DEC26-1680-C|STRONG BUY CALL|1796197500000": {
+      "checks": {
+        "15m_15m": {
+          "candle_time": 1796197500000,
+          "close": 1677.43,
+          "direction_correct": true,
+          "move_pct": 0.17198650383685177
+        },
+        "15m_1m": {
+          "candle_time": 1796198340000,
+          "close": 1677.43,
+          "direction_correct": true,
+          "move_pct": 0.17198650383685177
+        },
+        "15m_5m": {
+          "candle_time": 1796198100000,
+          "close": 1677.43,
+          "direction_correct": true,
+          "move_pct": 0.17198650383685177
+        },
+        "30m_15m": {
+          "candle_time": 1796198400000,
+          "close": 1687.31,
+          "direction_correct": true,
+          "move_pct": 0.7619957600549343
+        },
+        "30m_1m": {
+          "candle_time": 1796199240000,
+          "close": 1687.31,
+          "direction_correct": true,
+          "move_pct": 0.7619957600549343
+        },
+        "30m_5m": {
+          "candle_time": 1796199000000,
+          "close": 1687.31,
+          "direction_correct": true,
+          "move_pct": 0.7619957600549343
+        },
+        "60m_15m": {
+          "candle_time": 1796200200000,
+          "close": 1685.96,
+          "direction_correct": true,
+          "move_pct": 0.6813770863814295
+        },
+        "60m_1m": {
+          "candle_time": 1796201040000,
+          "close": 1685.96,
+          "direction_correct": true,
+          "move_pct": 0.6813770863814295
+        },
+        "60m_5m": {
+          "candle_time": 1796200800000,
+          "close": 1685.96,
+          "direction_correct": true,
+          "move_pct": 0.6813770863814295
+        }
+      },
+      "coin": "ETH",
+      "completed_at": "2026-12-02T10:03:23.215894+00:00",
+      "contract": "ETH-4DEC26-1680-C",
+      "created_at": "2026-12-02T10:03:10.520172+00:00",
+      "direction": "BUY CALL",
+      "entry": 1674.55,
+      "first_hit": {
+        "result": "UNDERLYING TARGET FIRST",
+        "time": 1796198100000
+      },
+      "option_entry": 23.375100000000003,
+      "option_sl": null,
+      "option_targets": [],
+      "signal_time": 1796197500000,
+      "source": "ZERO_HERO",
+      "status": "COMPLETE",
+      "underlying_sl": 1664.49,
+      "underlying_targets": [
+        1678.7425,
+        1682.935,
+        1688.525
+      ]
     }
   },
   "last_data_errors": [],
   "reported_batches": 0,
-  "updated_at": "2026-12-02T07:30:49.000166+00:00"
+  "updated_at": "2026-12-02T10:03:23.215926+00:00"
 }
