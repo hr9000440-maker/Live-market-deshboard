@@ -75,7 +75,8 @@ def process_open_position(state, coin, pos, candle, atr):
 
     target1_hit = high >= tp1 if side == 1 else low <= tp1
     target2_hit = high >= tp2 if side == 1 else low <= tp2
-    if pos["stage"] == 0 and target1_hit:
+    was_stage = int(pos["stage"])
+    if was_stage == 0 and target1_hit:
         pos["net_pnl_pct"] = round(float(pos.get("net_pnl_pct", 0.0)) +
                                    net_leg_pct(float(pos["entry"]), tp1, side, 0.5), 4)
         pos["remaining_weight"] = 0.5
@@ -83,7 +84,7 @@ def process_open_position(state, coin, pos, candle, atr):
         # After TP1, move stop to breakeven; it may only tighten from here.
         pos["stop"] = float(pos["entry"])
         print(f"{coin}: PAPER TP1 | half booked | stop moved to breakeven")
-    if target2_hit and pos["stage"] >= 1:
+    if target2_hit and was_stage >= 1:
         close_position(state, coin, pos, "TP2_HIT", tp2, ts)
         return True
 
@@ -112,7 +113,7 @@ def build_candidate(coin, hour_rows, five_rows, source_1h, source_5m):
     if not (long_bias or short_bias):
         return None, "1h EMA21/50 direction not aligned"
 
-    close_rows = five[:-1] if len(five) > 1 else five
+    close_rows = five
     if len(close_rows) < 25:
         return None, "5m completed candles insufficient"
     closes = [float(x[4]) for x in close_rows]
