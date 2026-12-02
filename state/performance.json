@@ -848,6 +848,18 @@
       "tp1At": "2026-12-02T00:30:00.000Z",
       "trackingSl": 823.44,
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
+    },
+    {
+      "key": "BNB:1796178600000:BUY / LONG",
+      "coin": "BNB",
+      "side": "BUY / LONG",
+      "candleTime": 1796178600000,
+      "entry": 568.24,
+      "sl": 565.162,
+      "tp1": 571.318,
+      "tp2": 574.396,
+      "status": "OPEN",
+      "createdAt": "2026-12-02T02:48:59.531Z"
     }
   ]
 }
