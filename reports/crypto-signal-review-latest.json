@@ -1,0 +1,146 @@
+{
+  "generated_at_utc": "2026-12-02T16:31:19.820190+00:00",
+  "total_signals": 64,
+  "status_counts": {
+    "TP2 HIT": 14,
+    "SL AFTER TP1": 10,
+    "SL HIT": 32,
+    "BREAKEVEN AFTER TP1": 7,
+    "TP1 HIT": 1
+  },
+  "outcome_counts": {
+    "WIN": 14,
+    "MIXED_OR_UNRESOLVED": 18,
+    "LOSS": 32
+  },
+  "decisive_tp2_vs_sl": 46,
+  "tp2_wins": 14,
+  "sl_losses": 32,
+  "tp2_rate_pct_among_decisive": 30.4,
+  "open_signals": 0,
+  "mixed_or_unresolved": 18,
+  "by_coin": {
+    "BNB": {
+      "LOSS": 4,
+      "WIN": 2,
+      "MIXED_OR_UNRESOLVED": 1
+    },
+    "BTC": {
+      "MIXED_OR_UNRESOLVED": 5,
+      "LOSS": 5,
+      "WIN": 2
+    },
+    "DOGE": {
+      "LOSS": 3,
+      "MIXED_OR_UNRESOLVED": 2,
+      "WIN": 2
+    },
+    "ETH": {
+      "MIXED_OR_UNRESOLVED": 4,
+      "LOSS": 2,
+      "WIN": 2
+    },
+    "SOL": {
+      "MIXED_OR_UNRESOLVED": 2,
+      "WIN": 1,
+      "LOSS": 3
+    },
+    "XRP": {
+      "WIN": 2,
+      "MIXED_OR_UNRESOLVED": 2,
+      "LOSS": 9
+    },
+    "ZEC": {
+      "LOSS": 6,
+      "MIXED_OR_UNRESOLVED": 2,
+      "WIN": 3
+    }
+  },
+  "by_side": {
+    "BUY / LONG": {
+      "MIXED_OR_UNRESOLVED": 7,
+      "LOSS": 19,
+      "WIN": 9
+    },
+    "SELL / SHORT": {
+      "WIN": 5,
+      "MIXED_OR_UNRESOLVED": 11,
+      "LOSS": 13
+    }
+  },
+  "cohort_comparisons": [
+    {
+      "type": "coin",
+      "name": "BNB",
+      "decisive": 6,
+      "wins": 2,
+      "losses": 4,
+      "win_rate_pct": 33.3
+    },
+    {
+      "type": "coin",
+      "name": "BTC",
+      "decisive": 7,
+      "wins": 2,
+      "losses": 5,
+      "win_rate_pct": 28.6
+    },
+    {
+      "type": "coin",
+      "name": "DOGE",
+      "decisive": 5,
+      "wins": 2,
+      "losses": 3,
+      "win_rate_pct": 40.0
+    },
+    {
+      "type": "coin",
+      "name": "XRP",
+      "decisive": 11,
+      "wins": 2,
+      "losses": 9,
+      "win_rate_pct": 18.2
+    },
+    {
+      "type": "coin",
+      "name": "ZEC",
+      "decisive": 9,
+      "wins": 3,
+      "losses": 6,
+      "win_rate_pct": 33.3
+    },
+    {
+      "type": "side",
+      "name": "BUY / LONG",
+      "decisive": 28,
+      "wins": 9,
+      "losses": 19,
+      "win_rate_pct": 32.1
+    },
+    {
+      "type": "side",
+      "name": "SELL / SHORT",
+      "decisive": 18,
+      "wins": 5,
+      "losses": 13,
+      "win_rate_pct": 27.8
+    }
+  ],
+  "indicator_comparisons": [],
+  "suggestions": [
+    "समग्र TP2 बनाम SL सफलता दर 40% से कम है। नए फ़िल्टर लागू न करें; पहले 1H trend, candle confirmation और live-entry slippage की अलग-अलग Paper Testing करें।",
+    "BNB (coin) समूह में 6 निर्णायक परिणामों पर TP2 दर 33.3% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
+    "BTC (coin) समूह में 7 निर्णायक परिणामों पर TP2 दर 28.6% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
+    "XRP (coin) समूह में 11 निर्णायक परिणामों पर TP2 दर 18.2% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
+    "ZEC (coin) समूह में 9 निर्णायक परिणामों पर TP2 दर 33.3% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
+    "BUY / LONG (side) समूह में 28 निर्णायक परिणामों पर TP2 दर 32.1% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
+    "SELL / SHORT (side) समूह में 18 निर्णायक परिणामों पर TP2 दर 27.8% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।"
+  ],
+  "limitations": [
+    "TP2 vs SL दर केवल निर्णायक TP2 HIT और SL HIT रिकॉर्ड पर आधारित है; mixed/ambiguous/open परिणाम अलग रखे गए हैं।",
+    "यह paper tracker का underlying spot outcome है, CoinSwitch option premium का वास्तविक P&L नहीं।",
+    "Fees, spread, slippage और partial exits शामिल नहीं हैं; TP1 के बाद break-even रिकॉर्ड को जीत नहीं गिना गया।",
+    "Indicator cohort में केवल नए signals शामिल होंगे जिनमें signalMetrics रिकॉर्ड है; पुराने records में यह डेटा नहीं है।",
+    "कम-से-कम 5 परिणाम वाले समूह भी केवल समीक्षा संकेत हैं, प्रमाणित trading edge नहीं।"
+  ]
+}
