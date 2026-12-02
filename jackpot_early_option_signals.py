@@ -11,7 +11,7 @@ import time
 import urllib.parse
 from datetime import datetime, timezone
 
-from options_strong_signals import OPTION_API, candles, expiry_ms, ema, get_json, rsi, telegram
+from options_strong_signals import OPTION_API, candles, candles_1h, expiry_ms, ema, get_json, rsi, telegram
 
 
 def macd(values, fast=12, slow=26, signal=9):
