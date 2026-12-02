@@ -1,14 +1,24 @@
 {
   "active_issues": [
+    "1H Crypto Telegram signal scanner workflow stale",
+    "BNB CoinSwitch live stream",
     "BNB diagnostics futures",
     "BTC diagnostics futures",
+    "CoinSwitch futures klines feed",
     "ETH diagnostics futures",
+    "Independent signal auditor workflow stale",
+    "Option premium SL/TP monitor workflow stale",
     "ZEC diagnostics futures"
   ],
   "alerted_issues": [
+    "1H Crypto Telegram signal scanner workflow stale",
+    "BNB CoinSwitch live stream",
     "BNB diagnostics futures",
     "BTC diagnostics futures",
+    "CoinSwitch futures klines feed",
     "ETH diagnostics futures",
+    "Independent signal auditor workflow stale",
+    "Option premium SL/TP monitor workflow stale",
     "ZEC diagnostics futures"
   ]
 }
