@@ -1,17 +1,13 @@
 {
   "active_issues": [
-    "BNB CoinSwitch live stream",
     "BNB diagnostics futures",
     "BTC diagnostics futures",
-    "CoinSwitch futures klines feed",
     "ETH diagnostics futures",
     "ZEC diagnostics futures"
   ],
   "alerted_issues": [
-    "BNB CoinSwitch live stream",
     "BNB diagnostics futures",
     "BTC diagnostics futures",
-    "CoinSwitch futures klines feed",
     "ETH diagnostics futures",
     "ZEC diagnostics futures"
   ]
