@@ -236,13 +236,10 @@ def candles_1m(coin):
 def confirmed_signal(coin):
     # 1m detects a fresh impulse; a completed 5m candle must confirm it;
     # the completed 15m EMA21 trend remains the final safety filter.
-    trend_rows, trend_source = candles(coin)
-    try:
-        hour_rows, hour_source = candles_1h(coin)
-    except Exception as exc:
-        # 1h is context only; a failed 1h feed must not hide a valid 5m/15m reversal.
-        hour_rows, hour_source = [], "1h context unavailable"
-        print(coin + ": " + str(exc)[:140])
+    # Final market direction is determined by the latest completed 1h candle.
+    # The 5m candle is only the entry trigger; 1m is an optional early heads-up.
+    trend_rows, trend_source = candles_1h(coin)
+    hour_rows, hour_source = trend_rows, trend_source
     rows, source = candles_5m(coin)
     try:
         one_rows, one_source = candles_1m(coin)
@@ -255,11 +252,11 @@ def confirmed_signal(coin):
     if age < -60000 or age > 15 * 60 * 1000:
         raise RuntimeError("5m candle data पुराना है; सुरक्षित रूप से signal रोका गया")
     closed = rows[:-1]
-    trend_closed = trend_rows[:-1]
+    trend_closed = trend_rows
     now_ms = int(time.time() * 1000)
     one_closed = [x for x in one_rows if int(float(x[0])) + 60000 <= now_ms]
     if len(closed) < 31 or len(trend_closed) < 31:
-        raise RuntimeError("5m/15m EMA-RSI calculation के लिए candles कम हैं")
+        raise RuntimeError("5m/1h EMA-RSI calculation के लिए candles कम हैं")
 
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
@@ -283,8 +280,8 @@ def confirmed_signal(coin):
     trend_e21 = ema(trend_closes[-50:], 21)
     previous_trend_e21 = ema(trend_closes[:-1][-50:], 21)
     trend_close = trend_closes[-1]
-    trend_bull_15m = trend_close >= trend_e21 and trend_e21 >= previous_trend_e21
-    trend_bear_15m = trend_close <= trend_e21 and trend_e21 <= previous_trend_e21
+    trend_bull_1h = trend_close > trend_e21 and trend_e21 > previous_trend_e21
+    trend_bear_1h = trend_close < trend_e21 and trend_e21 < previous_trend_e21
     hour_closes = [float(x[4]) for x in hour_rows]
     if len(hour_closes) >= 22:
         hour_e21 = ema(hour_closes[-50:], 21)
@@ -294,10 +291,9 @@ def confirmed_signal(coin):
         trend_bear_1h = hour_close < hour_e21 and hour_e21 < previous_hour_e21
     else:
         trend_bull_1h = trend_bear_1h = False
-    # 1h is context, not a hard veto: requiring 1h alignment delayed sharp reversals.
-    # Keep 15m directional confirmation and the independent strict quality gate below.
-    trend_bull = trend_bull_15m
-    trend_bear = trend_bear_15m
+    # 1h is the mandatory directional filter; 5m only times the entry.
+    trend_bull = trend_bull_1h
+    trend_bear = trend_bear_1h
 
     # Keep the original 5m breakout path as first priority.
     bullish = close > e9 > e21 and 42 <= rv <= 78 and close_location >= 0.52 and trend_bull
@@ -306,9 +302,8 @@ def confirmed_signal(coin):
     signal_time = int(float(closed[-1][0]))
     signal_source = source + " 5m / " + trend_source + " 15m / " + hour_source + " (1h context)"
 
-    # Earlier-entry fallback: a fresh 1m impulse must be followed by a completed
-    # 5m candle with matching direction and EMA9 slope. 15m trend still must agree;
-    # 1h remains visible context and cannot by itself block a confirmed reversal.
+    # Earlier-entry fallback: a fresh 1m impulse is only a heads-up. A completed
+    # 5m candle and the same 1h directional filter are still mandatory.
     if not direction and len(one_closed) >= 30:
         fresh = [x for x in one_closed[-5:]
                  if now_ms - (int(float(x[0])) + 60000) <= 5 * 60 * 1000]
@@ -345,15 +340,15 @@ def confirmed_signal(coin):
                     direction = "STRONG BUY PUT"
             if direction:
                 signal_time = int(float(one[0]))
-                signal_source = "1m early impulse / 5m context / " + trend_source + " 15m"
-                print(f"{coin}: 1m early impulse confirmed by 5m + 15m filters | {direction} | 1m candle={signal_time}")
+                signal_source = "1m early heads-up / 5m entry / " + trend_source + " final 1h direction"
+                print(f"{coin}: 1m heads-up confirmed by 5m entry + 1h direction | {direction} | 1m candle={signal_time}")
                 break
 
     # Strict quality gate: a setup is not a trade signal unless participation,
     # trend strength, candle body and MACD all confirm the same direction.
     if direction:
         aligned_macd = (macd_hist > 0 if "CALL" in direction else macd_hist < 0)
-        if adx_value < 20 or volume_ratio < 1.20 or body_ratio < 0.55 or not aligned_macd:
+        if adx_value < 15 or volume_ratio < 1.00 or body_ratio < 0.45 or not aligned_macd:
             print(f"{coin}: candidate rejected by strict quality gate | ADX={adx_value:.1f} volume={volume_ratio:.2f} body={body_ratio:.2f} MACD={macd_hist:.6g}")
             direction = None
 
@@ -361,7 +356,7 @@ def confirmed_signal(coin):
             "volume_ratio": volume_ratio, "body_ratio": body_ratio,
             "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
             "adx": adx_value, "atr": atr_value, "atr_pct": atr_pct,
-            "candle_time": signal_time, "source": signal_source}
+            "candle_time": signal_time, "source": signal_source, "direction_timeframe": "1h", "entry_timeframe": "5m"}
 
 def expiry_ms(value):
     value = str(value or "").strip()
@@ -424,7 +419,7 @@ def best_option(coin, signal, underlying, payload):
         raise RuntimeError("Options gateway response में rows नहीं हैं")
     wanted_side = "C" if "CALL" in signal else "P"
     # Do not let an illiquid nearest expiry suppress a valid later-expiry contract.
-    # Keep every existing quote and OI/volume gate unchanged; current strong-scanner spread cap is 2%.
+    # Live two-sided quote is mandatory; require at least one liquidity measure. Spread cap is 10%.
     now = datetime.now(timezone.utc)
     today_ms = int(datetime(now.year, now.month, now.day, tzinfo=timezone.utc).timestamp() * 1000)
     expiry_rank = {}
@@ -454,11 +449,11 @@ def best_option(coin, signal, underlying, payload):
         oi, vol = float(row.get("open_interest") or 0), float(row.get("volume") or 0)
         strike = float(row.get("strike") or (parts[2] if len(parts) > 2 else 0) or 0)
         min_amount = float(row.get("min_trade_amount") or row.get("min_order_size") or row.get("order_size_increment") or 0)
-        if not (bid > 0 and ask >= bid and mark > 0 and strike > 0 and oi > 0 and vol > 0):
+        if not (bid > 0 and ask >= bid and strike > 0 and (oi > 0 or vol > 0)):
             continue
         mid = (bid + ask) / 2.0
         spread = (ask - bid) / mid if mid > 0 else 999
-        if spread > 0.02:
+        if spread > 0.10:
             continue
         # /api/options/{coin} normalizes every provider quote to underlying-coin
         # units (including Paradex ZEC and Bybit/Binance DOGE). Convert once to USD.
@@ -485,7 +480,7 @@ def best_option(coin, signal, underlying, payload):
                            "ask": ask_usd, "entry": limit_usd, "spread": spread,
                            **levels, "cost": estimated_inr})
     if not candidates:
-        raise RuntimeError("किसी current/future expiry में 2% तक spread, live quote और OI/volume वाला eligible " + wanted_side + " contract नहीं मिला")
+        raise RuntimeError("किसी current/future expiry में 10% तक spread, live Bid/Ask और OI या volume वाला eligible " + wanted_side + " contract नहीं मिला")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["strike"] - underlying), x["spread"]))
 
 
@@ -598,14 +593,14 @@ def main():
                 f"🎯 TP2 (2.5R): {option['tp2']:.4f} USD\n"
                 f"🏁 Final target (4R): {option['tp3']:.4f} USD\n"
                 f"Risk unit: {option['risk_unit']:.4f} USD | Delta: {option['delta']:.4f} ({option['delta_source']})\n"
-                f"Spread: {option['spread']*100:.2f}% (max 2%) | {cost_line}\n"
+                f"Spread: {option['spread']*100:.2f}% (max 10%) | {cost_line}\n"
                 f"Option quote source: {quote_source} (CoinSwitch price not live-verified)\n"
                 f"RSI 14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 f"Quality: volume {signal['volume_ratio']:.2f}x average | candle body {signal['body_ratio']*100:.0f}%\n"
                 f"MACD: {signal['macd']:.4f} | Signal: {signal['macd_signal']:.4f} | Histogram: {signal['macd_hist']:.4f}\\n"
                 f"ADX 14: {signal['adx']:.1f} (trend strength) | ATR 14: {signal['atr']:.4f} ({signal['atr_pct']:.2f}% volatility)\\n"
                 f"Confirmation: {confirmation}\\n"
-                f"15m closed-candle source: {signal['source']}\n"
+                f"5m entry + completed 1h direction source: {signal['source']}\n"
                 "LIMIT price is a suggestion at current ASK; quote may change. Signal only — कोई order अपने-आप place नहीं होगा।"
             )
             telegram(message)
