@@ -1085,7 +1085,9 @@ def option_positions():
         now = datetime.now(timezone.utc)
         active = []
         for item in records:
-            if not isinstance(item, dict) or str(item.get("status", "")).upper() not in ("ACTIVE", "PENDING_ENTRY", "STOPPED", "TRAIL_STOPPED", "TARGET_HIT", "EXPIRED", "EXPIRED_BEFORE_ENTRY", "RISK_LEVELS_UNAVAILABLE"):
+            # This endpoint backs the "Pending + Paper Active" panel only.
+            # Closed/expired records remain in the ledger for history, not in the live panel.
+            if not isinstance(item, dict) or str(item.get("status", "")).upper() not in ("ACTIVE", "PENDING_ENTRY", "RISK_LEVELS_UNAVAILABLE"):
                 continue
             checked = item.get("last_checked")
             age_seconds = None
@@ -1108,6 +1110,8 @@ def option_positions():
                            if float(item.get("paper_entry_price") or item.get("entry") or 0) > 0 and (item.get("paper_entry_price") is not None or item.get("status") == "ACTIVE") else None,
                 "last_checked": checked, "age_seconds": age_seconds,
                 "freshness": "STALE" if age_seconds is None or age_seconds > 180 else "RECENT",
+                "entry_is_current": bool(age_seconds is not None and age_seconds <= 180
+                                          and str(item.get("status", "")).upper() == "ACTIVE"),
                 "source": item.get("source"),
             }
             active.append(row)
