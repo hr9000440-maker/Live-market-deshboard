@@ -6,7 +6,6 @@ on:
       - 'options_strong_signals.py'
       - '.github/workflows/options-strong-signals.yml'
   schedule:
-    # Scan every five minutes so fresh 1m impulses are checked promptly (UTC).
     - cron: "*/5 * * * *"
   workflow_dispatch:
 permissions:
@@ -25,7 +24,6 @@ jobs:
           ref: main
       - name: Send BTC ETH BNB ZEC DOGE option alerts
         env:
-          # Reuse the exact same bot token as the Crypto Futures Telegram workflow.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
           TELEGRAM_BOT_TOKAN: ${{ secrets.TELEGRAM_BOT_TOKAN }}
@@ -47,6 +45,6 @@ jobs:
               fi
               sleep $((attempt * 2))
             done
-            echo "Could not publish state after 5 retries"
+            echo "Could not publish option signal state after 5 retries"
             exit 1
           fi
