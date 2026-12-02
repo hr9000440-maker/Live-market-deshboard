@@ -1,0 +1,32 @@
+{
+  "generated_at_utc": "2026-12-02T17:26:38.529863+00:00",
+  "strategy": "Freqtrade-inspired trend-following breakout (paper only)",
+  "timeframes": {
+    "direction": "1h completed",
+    "entry": "5m completed"
+  },
+  "coins": [
+    "BTC",
+    "ETH",
+    "BNB",
+    "ZEC",
+    "DOGE"
+  ],
+  "active_paper_positions": 0,
+  "closed_paper_positions": 0,
+  "profitable": 0,
+  "unprofitable": 0,
+  "win_rate_pct": null,
+  "cumulative_net_pnl_pct": 0,
+  "fee_assumption_pct_per_side": 0.1,
+  "slippage_assumption_pct_per_side": 0.05,
+  "open_positions": {},
+  "recent_results": [],
+  "data_errors": {},
+  "limitations": [
+    "Underlying spot paper test only; this is not CoinSwitch option premium P&L.",
+    "Fee and slippage are estimates, not the user's exact exchange charges.",
+    "No order is placed and no existing Telegram/live signal rule is modified.",
+    "A small sample is not proof of an edge; compare after at least 100 closed paper trades and 30 days."
+  ]
+}
