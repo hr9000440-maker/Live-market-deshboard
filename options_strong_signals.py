@@ -350,8 +350,8 @@ def confirmed_signal(coin):
     # trend strength, candle body and MACD all confirm the same direction.
     if direction:
         aligned_macd = (macd_hist > 0 if "CALL" in direction else macd_hist < 0)
-        if adx_value < 15 or volume_ratio < 1.00 or body_ratio < 0.45 or not aligned_macd:
-            print(f"{coin}: candidate rejected by strict quality gate | ADX={adx_value:.1f} volume={volume_ratio:.2f} body={body_ratio:.2f} MACD={macd_hist:.6g}")
+        if adx_value < 15 or volume_ratio < 0.90 or body_ratio < 0.45 or not aligned_macd:
+            print(f"{coin}: candidate rejected by quality gate | ADX15={adx_value >= 15}({adx_value:.1f}) volume0.9={volume_ratio >= 0.90}({volume_ratio:.2f}x) body0.45={body_ratio >= 0.45}({body_ratio:.2f}) MACD_aligned={aligned_macd}")
             direction = None
 
     return {"direction": direction, "price": close, "rsi": rv, "ema9": e9, "ema21": e21,
