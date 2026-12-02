@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from flask import Flask, jsonify, send_from_directory, make_response
 from big_player_advisor import build_big_player_report
 from hybrid_advisor import build_hybrid_report
+from institutional_1h_advisor import build_report as build_institutional_1h_report
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=None)
@@ -1071,6 +1072,35 @@ def diagnostics_browser_error():
         _browser_errors.append(item)
         del _browser_errors[:-30]
     return jsonify({"stored": True})
+
+@app.get("/api/advisor/institutional-1h")
+def institutional_1h_advisor():
+    """Read-only 1H trend + futures-flow + option quote-quality context."""
+    try:
+        coins = ("BTC", "ETH", "BNB", "ZEC")
+        option_payloads = {}
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = {coin: pool.submit(crypto_options, coin) for coin in coins}
+            for coin, future in futures.items():
+                try:
+                    response = future.result()
+                    if isinstance(response, tuple):
+                        response = response[0]
+                    option_payloads[coin] = response.get_json(silent=True) or {}
+                except Exception as exc:
+                    option_payloads[coin] = {"error": str(exc)[:140], "rows": []}
+        flow_report = build_big_player_report(_fetch_json)
+        report = build_institutional_1h_report(_fetch_json, option_payloads, flow_report)
+        response = make_response(jsonify(report))
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
+    except Exception as exc:
+        return jsonify({
+            "error": "Institutional 1H Advisor data unavailable",
+            "details": str(exc)[:180],
+            "mode": "READ_ONLY_NO_ORDERS",
+        }), 503
+
 
 @app.get("/api/option-positions")
 def option_positions():
