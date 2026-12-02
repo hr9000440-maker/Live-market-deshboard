@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only health checks for dashboard, option gateway, Telegram config and signal workflows."""
-import json, os, sys, time, datetime, urllib.request, urllib.parse, py_compile
+import json, os, sys, time, datetime, urllib.request, urllib.parse, py_compile, subprocess
 
 BASE = "https://live-market-deshboard.onrender.com"
 PAGES = "https://hr9000440-maker.github.io/Live-market-deshboard/"
@@ -87,25 +87,41 @@ def check_options():
             print("FAIL " + coin + " options gateway: " + str(e))
 
 def check_crypto_feeds():
-    for coin in ("BTC", "ETH", "BNB", "ZEC"):
+    """Check completed 1H spot candles; try Bybit first, then Binance public mirrors."""
+    interval_ms = 60 * 60 * 1000
+    now_ms = int(time.time() * 1000)
+    for coin in ("BTC", "ETH", "BNB", "ZEC", "SOL", "XRP", "DOGE"):
         symbol = coin + "USDT"
-        urls = [
-            "https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=15m&limit=3",
-            "https://data-api.binance.vision/api/v3/klines?symbol=" + symbol + "&interval=15m&limit=3",
+        sources = [
+            ("Bybit", "https://api.bybit.com/v5/market/kline?category=spot&symbol=" + symbol + "&interval=60&limit=5", "bybit"),
+            ("Binance", "https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=1h&limit=5", "binance"),
+            ("Binance mirror", "https://data-api.binance.vision/api/v3/klines?symbol=" + symbol + "&interval=1h&limit=5", "binance"),
         ]
-        ok, errs = False, []
-        for url in urls:
+        errors, passed = [], False
+        for label, url, kind in sources:
             try:
-                rows = request_json(url, timeout=15)
-                if not isinstance(rows, list) or len(rows) < 2 or not all(float(x[4]) > 0 for x in rows):
-                    raise RuntimeError("invalid candle response")
-                ok = True
+                payload = request_json(url, timeout=12)
+                if kind == "bybit":
+                    if int(payload.get("retCode", -1)) != 0:
+                        raise RuntimeError(str(payload.get("retMsg") or "Bybit API error"))
+                    raw_rows = (payload.get("result") or {}).get("list") or []
+                    rows = [{"start": int(x[0]), "close": float(x[4])} for x in raw_rows if len(x) >= 5]
+                else:
+                    rows = [{"start": int(x[0]), "close": float(x[4])} for x in payload if isinstance(x, list) and len(x) >= 5]
+                completed = [x for x in rows if x["start"] > 0 and x["close"] > 0 and x["start"] + interval_ms <= now_ms]
+                if not completed:
+                    raise RuntimeError("no completed 1H candle")
+                age = (now_ms - (max(x["start"] for x in completed) + interval_ms)) / 1000
+                if age < 0 or age > 7200:
+                    raise RuntimeError("latest completed 1H candle stale (" + str(round(age)) + "s)")
+                print("PASS " + coin + " completed 1H spot candles via " + label + " (closed age=" + str(round(age)) + "s)")
+                passed = True
                 break
-            except Exception as e: errs.append(str(e))
-        if ok: print("PASS " + coin + " public 15m candle feed")
-        else:
-            issues.append(coin + " market feed: " + " / ".join(errs))
-            print("FAIL " + coin + " market feed")
+            except Exception as exc:
+                errors.append(label + ": " + str(exc)[:120])
+        if not passed:
+            issues.append(coin + " 1H market feed: " + " / ".join(errors))
+            print("FAIL " + coin + " 1H market feed")
 
 def check_coinswitch_futures_feed():
     """Validate the Render CoinSwitch Futures V2 feed payload, candle freshness and duplicates."""
@@ -183,7 +199,49 @@ def check_coinswitch_futures_feed():
     print("FAIL CoinSwitch futures klines feed: " + last_error)
 
 
-def check_workflow(name, label, gh_token):
+def check_render_diagnostics():
+    """Inspect backend's live diagnostic report and surface browser/WebSocket failures."""
+    try:
+        data = request_json(BASE + "/api/diagnostics", timeout=45)
+        if not isinstance(data, dict) or not isinstance(data.get("coin_checks"), list):
+            raise RuntimeError("diagnostics payload missing coin_checks")
+        for coin in data["coin_checks"]:
+            if not isinstance(coin, dict):
+                continue
+            symbol = str(coin.get("coin") or "UNKNOWN")
+            for key in ("spot", "futures"):
+                state = str(coin.get(key) or "UNKNOWN").upper()
+                if state in ("ERROR", "BAD", "UNKNOWN"):
+                    issues.append(symbol + " diagnostics " + key + ": " + state + " " + " ".join(coin.get("errors") or [])[:180])
+                    print("FAIL " + symbol + " diagnostics " + key + ": " + state)
+            option_state = str(coin.get("options") or "UNKNOWN").upper()
+            if option_state in ("ERROR", "BAD"):
+                issues.append(symbol + " diagnostics options: " + option_state)
+            elif option_state == "UNAVAILABLE":
+                notes.append(symbol + " options: listed contracts/quotes currently unavailable")
+        stream = data.get("coinswitch_stream") or {}
+        if str(stream.get("connection") or "").lower() not in ("connected",):
+            issues.append("CoinSwitch diagnostics WebSocket: " + str(stream.get("connection") or "unknown"))
+        for symbol, item in (stream.get("coins") or {}).items():
+            if not item.get("fresh"):
+                issues.append(symbol + " CoinSwitch live stream: stale/no update (age=" + str(item.get("age_seconds")) + "s)")
+        cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=30)
+        for error in data.get("browser_errors") or []:
+            try:
+                stamp = datetime.datetime.fromisoformat(str(error.get("at") or "").replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+                if stamp >= cutoff:
+                    issues.append("Browser " + str(error.get("kind") or "error") + ": " + str(error.get("message") or "unknown")[:180])
+            except Exception:
+                notes.append("Browser diagnostics contains an error with an unreadable timestamp")
+        print("PASS Render diagnostics endpoint: checked " + str(len(data["coin_checks"])) + " coins and browser/stream status")
+    except Exception as exc:
+        issues.append("Render diagnostics endpoint: " + str(exc)[:220])
+        print("FAIL Render diagnostics endpoint: " + str(exc)[:220])
+
+
+def check_workflow(name, label, gh_token, max_age_minutes=45):
     if not gh_token:
         notes.append("GitHub Actions run status skipped: GITHUB_TOKEN unavailable")
         return
@@ -197,13 +255,19 @@ def check_workflow(name, label, gh_token):
             return
         run = runs[0]
         status, conclusion = run.get("status"), run.get("conclusion")
-        print("INFO " + label + ": status=" + str(status) + ", conclusion=" + str(conclusion) + ", updated=" + str(run.get("updated_at")))
+        updated = str(run.get("updated_at") or "")
+        print("INFO " + label + ": status=" + str(status) + ", conclusion=" + str(conclusion) + ", updated=" + updated)
         if status == "completed" and conclusion != "success":
             issues.append(label + " latest run: " + str(conclusion))
         elif status != "completed":
             notes.append(label + " latest run is still " + str(status))
+        if updated:
+            stamp = datetime.datetime.fromisoformat(updated.replace("Z", "+00:00"))
+            age = (datetime.datetime.now(datetime.timezone.utc) - stamp).total_seconds() / 60
+            if age > max_age_minutes:
+                issues.append(label + " workflow stale: latest run " + str(round(age)) + " minutes ago")
     except Exception as e:
-        notes.append(label + " run status unavailable: " + str(e))
+        notes.append(label + " run status unavailable: " + str(e)[:180])
 
 def check_option_level_math():
     """Validate market-derived Delta-ATR option levels without enforcing legacy percentages."""
@@ -313,12 +377,17 @@ def main():
 
     check_crypto_feeds()
     check_coinswitch_futures_feed()
+    check_render_diagnostics()
     check_option_level_math()
     check_options()
     for filename, label in (
         ("app.py", "Market data/API gateway"),
         ("options_strong_signals.py", "Option scanner"),
         ("track_option_positions.py", "Option premium monitor"),
+        ("jackpot_option_signals.py", "Jackpot option scanner"),
+        ("jackpot_early_option_signals.py", "Zero Hero early scanner"),
+        ("scripts/signal-auditor.py", "Independent signal auditor"),
+        ("signal_audit_checker.py", "Option signal audit checker"),
     ):
         try:
             py_compile.compile(filename, doraise=True)
@@ -326,17 +395,33 @@ def main():
         except Exception as e:
             issues.append(label + " Python syntax: " + str(e))
             print("FAIL " + label + " Python syntax: " + str(e))
+    try:
+        subprocess.run(["node", "--check", "scripts/crypto-telegram.js"], check=True, capture_output=True, text=True, timeout=20)
+        print("PASS Crypto Telegram JavaScript syntax")
+    except Exception as e:
+        issues.append("Crypto Telegram JavaScript syntax: " + str(e)[:180])
+        print("FAIL Crypto Telegram JavaScript syntax: " + str(e)[:180])
 
     check_telegram()
     gh = os.getenv("GITHUB_TOKEN", "")
-    check_workflow("options-strong-signals.yml", "BTC/ETH/ZEC option Telegram scanner", gh)
-    check_workflow("option-premium-monitor.yml", "Option premium SL/TP monitor", gh)
+    for workflow, label, age_limit in (
+        ("crypto-telegram.yml", "1H Crypto Telegram signal scanner", 30),
+        ("options-strong-signals.yml", "Option Telegram scanner", 30),
+        ("option-premium-monitor.yml", "Option premium SL/TP monitor", 30),
+        ("jackpot-early-option-signals.yml", "Zero Hero early option scanner", 30),
+        ("jackpot-option-signals.yml", "Jackpot option scanner", 50),
+        ("signal-auditor.yml", "Independent signal auditor", 30),
+        ("dashboard-health-monitor.yml", "Master health monitor", 50),
+        ("option-signal-audit.yml", "Option signal audit", 130),
+        ("coinswitch-api-check.yml", "CoinSwitch API credential check", 500),
+    ):
+        check_workflow(workflow, label, gh, age_limit)
     try:
         with open(".github/workflows/crypto-telegram.yml", "r", encoding="utf-8") as wf:
             workflow_text = wf.read()
-        if "schedule:" not in workflow_text:
-            notes.append("Crypto futures Telegram workflow is MANUAL-ONLY (no automatic schedule is configured)")
-            print("NOTE Crypto futures Telegram workflow is manual-only; it will not send scheduled alerts")
+        if "schedule:" not in workflow_text or "*/5 * * * *" not in workflow_text:
+            issues.append("1H Crypto Telegram schedule: expected five-minute scheduled scan is missing")
+            print("FAIL 1H Crypto Telegram schedule: expected */5 * * * *")
     except OSError as e:
         notes.append("Could not inspect crypto futures workflow schedule: " + str(e))
 
