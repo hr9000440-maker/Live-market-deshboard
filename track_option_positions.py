@@ -111,8 +111,7 @@ def main():
             mark=float(row.get("mark_price") or 0)
             underlying=float(payload.get("underlying") or 0)
             if mark<=0: raise RuntimeError("Premium unavailable")
-            # Upgrade older active paper records only when their stored signal ATR and
-            # this contract's live delta allow a market-derived risk unit to be rebuilt.
+            # Migrate older paper records to the configured same-contract premium risk model.
             if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "OPTION_PREMIUM_PERCENT_V1":
                 try:
                     legacy_atr = float(p.get("signal_atr") or 0)
@@ -127,6 +126,7 @@ def main():
                         p["delta_source"] = delta_info["source"]
                     legacy_risk = legacy_entry * 0.25
                     p["risk_unit"] = legacy_risk
+                    p["risk_model"] = "OPTION_PREMIUM_PERCENT_V1"
                     p.pop("monitor_note", None)
                     p["monitor_state"] = "OPTION_PREMIUM_PERCENT_LEVELS_REBUILT"
                     p["sl"] = legacy_entry * 0.75
@@ -142,7 +142,7 @@ def main():
                         "tp2": p.get("tp2"), "tp3": p.get("tp3")
                     }
                     p["sl"] = p["tp1"] = p["tp2"] = p["tp3"] = None
-                    p["monitor_note"] = "Market Greeks/IV unavailable; old fixed-percentage levels hidden and not used."
+                    p["monitor_note"] = "Valid same-contract entry premium unavailable; old risk levels hidden until a valid entry is available."
                     p["last_checked"] = datetime.now(timezone.utc).isoformat()
                     changed = True
                     print(coin + " " + str(p.get("contract")) + ": legacy record needs market risk inputs; fixed percentage levels not reused")
@@ -164,7 +164,7 @@ def main():
                     p["planned_tp1"] = p.get("tp1")
                     p["planned_tp2"] = p.get("tp2")
                     p["planned_tp3"] = p.get("tp3")
-                    # Rebase the market-derived levels to the simulated public ASK.
+                    # Rebase the premium-percentage levels to the simulated public ASK.
                     # If the stored market risk unit is missing/invalid, do not activate a
                     # paper position with fabricated stop/targets.
                     if p.get("signal_type") != "JACKPOT":
@@ -180,6 +180,7 @@ def main():
                             continue
                         risk_unit = ask_premium * 0.25
                         p["risk_unit"] = risk_unit
+                        p["risk_model"] = "OPTION_PREMIUM_PERCENT_V1"
                         p["sl"] = ask_premium * 0.75
                         p["tp1"] = ask_premium * 1.25
                         p["tp2"] = ask_premium * 1.50
