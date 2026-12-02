@@ -324,7 +324,7 @@ def five_minute_signal(coin, early=None):
         # a strong entry. 1m remains an early heads-up only.
         macd_aligned = macd_hist > 0 if bull else macd_hist < 0
         trend_aligned = st_direction == ("BULLISH" if bull else "BEARISH")
-        classic_quality = (adx >= 15 and volume_ratio >= 1.00 and body >= 0.45
+        classic_quality = (adx >= 15 and volume_ratio >= 0.90 and body >= 0.45
                            and macd_aligned and trend_aligned)
         # The added continuation route is deliberately narrower in direction:
         # it must agree with the fresh 1m impulse, 5m EMA9/21 trend, Supertrend,
