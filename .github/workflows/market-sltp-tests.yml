@@ -23,6 +23,6 @@ jobs:
       - name: Compile Python files
         run: python -m py_compile option_risk.py options_strong_signals.py track_option_positions.py scripts/dashboard-health-check.py scripts/check_inline_js.py
       - name: Run market SLTP tests
-        run: python -m unittest discover -s tests -p "test_market_sltp.py" -v
+        run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Check dashboard JavaScript syntax
         run: python scripts/check_inline_js.py
