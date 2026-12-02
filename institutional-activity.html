@@ -22,6 +22,14 @@
 <div class="panel"><h2>5. Greeks & risk reading</h2><div id="greeks" class="grid"></div><p id="riskNote" class="note"></p></div>
 </section>
 <section class="panel"><h2>6. Live dashboard context (BTC)</h2><p class="note">यह public option-chain का अलग context है, block alert का live verification नहीं। OI अकेले buyer/seller की पहचान साबित नहीं करता।</p><button id="refreshBtn">Refresh BTC option chain</button><div id="liveContext" class="note">अभी refresh नहीं किया गया।</div></section>
+<section class="panel" id="institutional-1h-watch">
+<h2>7. INSTITUTIONAL + 1H MARKET ALIGNMENT — BTC / ETH / BNB / ZEC</h2>
+<p class="note">Completed 1H candle direction + futures flow pressure + option-chain quote quality. OI is shown as context only; it cannot prove buyer/seller identity. This panel is read-only and never places orders.</p>
+<button id="refresh1hBtn">Refresh 1H + Flow + Options</button>
+<div id="institutional1hUpdated" class="note">अभी जाँच नहीं हुई।</div>
+<div class="scroll"><table><thead><tr><th>Coin</th><th>1H Trend</th><th>RSI</th><th>Futures Flow</th><th>Options Quotes</th><th>Put/Call OI</th><th>Result</th></tr></thead><tbody id="institutional1hRows"><tr><td colspan="7">Refresh दबाकर जाँच शुरू करें।</td></tr></tbody></table></div>
+<p id="institutional1hNote" class="note">BUY/SELL trade entry नहीं। 1H और flow में alignment न हो या quotes missing हों तो WAIT दिखेगा।</p>
+</section>
 <section class="panel"><h2>महत्वपूर्ण सुरक्षा</h2><p class="note">यह analyzer कोई BUY/SELL recommendation या order execute नहीं करता। Block alert का समय, exchange, expiry, contract multiplier, quote freshness और underlying एक ही समय के होने की पुष्टि अलग से जरूरी है। Parsed expiry P&L को source alert का अनुमान माना जाएगा, independent pricing model नहीं।</p><a class="btn" href="./index.html">← Dashboard पर वापस</a></section>
 </main>
 <script>
@@ -59,6 +67,7 @@ Greeks:
 Vega -$371.24/vol pt · Theta +$31.52/day
 
 ID: BLOCK-308905`;
+const API_BASE='https://live-market-deshboard.onrender.com';
 const el=id=>document.getElementById(id);
 const money=s=>{if(!s)return '—';let n=Number(s.replace(/[$,]/g,''));return Number.isFinite(n)?'$'+n.toLocaleString('en-US',{maximumFractionDigits:2}):s};
 function metric(label,value,cls=''){return '<div class="metric"><small>'+label+'</small><strong class="'+cls+'">'+value+'</strong></div>'}
@@ -79,5 +88,33 @@ function analyze(){
  el('results').classList.remove('hidden');el('results').scrollIntoView({behavior:'smooth'});
 }
 el('analyzeBtn').onclick=analyze;el('sampleBtn').onclick=()=>{el('blockInput').value=sample;analyze()};el('clearBtn').onclick=()=>{el('blockInput').value='';el('results').classList.add('hidden')};
-el('refreshBtn').onclick=async()=>{const out=el('liveContext');out.textContent='Loading…';try{const r=await fetch('/api/options/BTC',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||d.details||'HTTP '+r.status);const c=d.chain_analysis||{};out.innerHTML='<b>Source:</b> '+(d.source||'unknown')+' · <b>Updated:</b> '+(d.updated_at||'unknown')+'<br><b>Underlying:</b> '+(d.underlying??'—')+' · <b>Contracts:</b> '+(d.count??(d.rows||[]).length)+'<br><b>Call OI:</b> '+(c.call_open_interest??'—')+' · <b>Put OI:</b> '+(c.put_open_interest??'—')+' · <b>Put/Call OI:</b> '+(c.put_call_oi_ratio??'—')+'<br><span class="yellow">'+(c.interpretation_note||'OI does not identify buyer/seller side.')+'</span>'}catch(e){out.textContent='Live context unavailable: '+e.message+' — pasted block analysis still works.'}};
+el('refreshBtn').onclick=async()=>{const out=el('liveContext');out.textContent='Loading…';try{const r=await fetch(API_BASE+'/api/options/BTC',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||d.details||'HTTP '+r.status);const c=d.chain_analysis||{};out.innerHTML='<b>Source:</b> '+(d.source||'unknown')+' · <b>Updated:</b> '+(d.updated_at||'unknown')+'<br><b>Underlying:</b> '+(d.underlying??'—')+' · <b>Contracts:</b> '+(d.count??(d.rows||[]).length)+'<br><b>Call OI:</b> '+(c.call_open_interest??'—')+' · <b>Put OI:</b> '+(c.put_open_interest??'—')+' · <b>Put/Call OI:</b> '+(c.put_call_oi_ratio??'—')+'<br><span class="yellow">'+(c.interpretation_note||'OI does not identify buyer/seller side.')+'</span>'}catch(e){out.textContent='Live context unavailable: '+e.message+' — pasted block analysis still works.'}};
+
+function escHtml(v){return String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadInstitutional1H(){
+ const body=el('institutional1hRows'),stamp=el('institutional1hUpdated'),note=el('institutional1hNote');
+ body.innerHTML='<tr><td colspan="7">1H candle, futures flow और option chain जाँचे जा रहे हैं…</td></tr>';
+ stamp.textContent='डेटा लोड हो रहा है…';
+ try{
+  const response=await fetch(API_BASE+'/api/advisor/institutional-1h',{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.details||data.error||('HTTP '+response.status));
+  const coins=data.coins||{};
+  body.innerHTML=['BTC','ETH','BNB','ZEC'].map(coin=>{
+   const x=coins[coin]||{},h=x.one_hour||{},f=x.futures_flow||{},o=x.options||{};
+   const trend=h.direction||x.one_hour_error||'Unavailable';
+   const trendColor=h.direction==='UP'?'green':h.direction==='DOWN'?'red':'yellow';
+   const quotes=(o.quoted_contracts??0)+' / '+(o.contracts??0)+' ('+(o.quote_coverage_pct??0)+'%)';
+   const ratio=o.put_call_oi_ratio==null?'—':o.put_call_oi_ratio;
+   return '<tr><td><b>'+coin+'</b></td><td class="'+trendColor+'">'+escHtml(trend)+'</td><td>'+escHtml(h.rsi14==null?'—':Number(h.rsi14).toFixed(1))+'</td><td>'+escHtml(f.bias||'Unavailable')+' ('+escHtml(f.score??'—')+')</td><td>'+escHtml(quotes)+'</td><td>'+escHtml(ratio)+'</td><td><b>'+escHtml(x.status||'DATA UNAVAILABLE')+'</b></td></tr>';
+  }).join('');
+  stamp.textContent='Updated: '+(data.updated_at||'—')+' · Timeframe: completed 1H candle · Mode: read-only';
+  note.textContent=data.disclaimer||'यह alignment watchlist है, trade signal नहीं। OI से buyer/seller identity साबित नहीं होती।';
+ }catch(error){
+  body.innerHTML='<tr><td colspan="7">डेटा उपलब्ध नहीं: '+escHtml(error.message)+'</td></tr>';
+  stamp.textContent='Refresh असफल';
+  note.textContent='कोई signal अनुमान से नहीं बनाया गया। Backend/market data उपलब्ध होने पर फिर refresh करें।';
+ }
+}
+el('refresh1hBtn').onclick=loadInstitutional1H;
 </script></body></html>
