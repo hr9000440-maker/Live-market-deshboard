@@ -365,7 +365,8 @@ def confirm_1h(coin, direction):
     rows, source = candles_1h(coin)
     now_ms = int(time.time() * 1000)
     latest_open = int(float(rows[-1][0]))
-    if now_ms - latest_open > 2 * 60 * 60 * 1000 or latest_open > now_ms + 60000:
+    latest_close_ms = latest_open + 3600000
+    if now_ms - latest_close_ms > 75 * 60 * 1000 or latest_open > now_ms + 60000:
         raise RuntimeError("1h confirmation candle पुरानी है")
     closed = rows
     if len(closed) < 30:
