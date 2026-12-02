@@ -89,13 +89,13 @@ def send(msg):
 def main():
   for coin in COINS:
     try:
-      s15=analyze(coin,"15m"); s5=analyze(coin,"5m")
+      s1h=analyze(coin,"1h")
       # Strict confirmation: both CLOSED 5m and CLOSED 15m candles must agree.
       # Never send an early 5m-only signal when the 15m trend is WAIT or opposite.
-      if s5["side"] == "WAIT" or s15["side"] == "WAIT" or s5["side"] != s15["side"]:
-        print(f"{coin}: NO CONFIRMED SIGNAL | 5m={s5['side']} 15m={s15['side']}")
+      if s1h["side"] == "WAIT":
+        print(f"{coin}: NO CONFIRMED 1H SIGNAL | 1h={s1h['side']}")
         continue
-      chosen=s15
+      chosen=s1h
       # ₹500 cap is checked against exchange minimum futures order notional.
       # If exchange lot rules cannot be fetched, fail closed and send no trade alert.
       try:
@@ -105,13 +105,13 @@ def main():
       if min_cost > BUDGET_INR:
         print(f"{coin}: alert blocked; exchange minimum order ≈ ₹{min_cost:.0f} exceeds ₹{BUDGET_INR}")
         continue
-      typ="CONFIRMED 5m + 15m"
+      typ="CONFIRMED 1H"
       stamp=f"{typ}|{chosen['side']}|{chosen['candle']}"
       key=f"signal_{coin}"
       if STATE.get(key)==stamp:
         print(f"{coin}: duplicate suppressed ({stamp})"); continue
       direction=("BUY CALL" if chosen["side"]=="BUY / LONG" else "BUY PUT") if coin in ("BTC","ETH") else chosen["side"]
-      msg=(f"🚨 {coin} {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\n5m: {s5['side']} | 15m: {s15['side']}\nCandle UTC: {chosen['candle']}\nSignal only; no orders.")
+      msg=(f"🚨 {coin} {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 1H candle UTC: {chosen['candle']}\nSignal only; no orders.")
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
