@@ -8,7 +8,7 @@ if (!tokens.length || !chatId) {
   process.exit(1);
 }
 
-// Seven-coin confirmed 15m futures-direction alerts. These are underlying signals, not option-premium quotes.
+// Seven-coin confirmed 1h futures-direction alerts. These are underlying signals, not option-premium quotes.
 const coins = ['BTC', 'ETH', 'ZEC', 'BNB', 'SOL', 'DOGE', 'XRP'];
 const statePath = 'state/signals.json';
 let state = {};
@@ -91,9 +91,9 @@ async function telegram(text) {
 async function analyze(coin) {
   const symbol = coin + 'USDT';
   const endpoints = [
-    `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=15m&limit=100`,
-    `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=15m&limit=100`,
-    `https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=15&limit=100`
+    `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=100`,
+    `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=1h&limit=100`,
+    `https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=60&limit=100`
   ];
   let rows, errors = [];
   for (const url of endpoints) {
@@ -108,18 +108,18 @@ async function analyze(coin) {
         : { t:+x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4], v:+x[5] }).sort((a,b)=>a.t-b.t);
       if (normalized.length < 60 || normalized.some(x => ![x.t,x.o,x.h,x.l,x.c,x.v].every(Number.isFinite) || x.c<=0 || x.h<x.l || x.v<0)) throw new Error('Invalid/incomplete candles');
       const unique = [...new Map(normalized.map(x => [x.t, x])).values()];
-      const completed = unique.filter(x => x.t + 900000 <= Date.now());
-      if (completed.length < 60) throw new Error('Not enough completed 15m candles');
+      const completed = unique.filter(x => x.t + 3600000 <= Date.now());
+      if (completed.length < 60) throw new Error('Not enough completed 1h candles');
       const latestClosed = completed[completed.length - 1];
-      const ageMs = Date.now() - (latestClosed.t + 900000);
-      if (ageMs < 0 || ageMs > 30 * 60 * 1000) throw new Error('Latest completed 15m candle is stale (' + Math.round(ageMs / 60000) + 'm old)');
+      const ageMs = Date.now() - (latestClosed.t + 3600000);
+      if (ageMs < 0 || ageMs > 30 * 60 * 1000) throw new Error('Latest completed 1h candle is stale (' + Math.round(ageMs / 60000) + 'm old)');
       rows = completed;
       break;
     } catch (e) { errors.push(e.message); }
   }
   if (!rows) throw new Error(coin + ' feed failed: ' + errors.join(' / '));
 
-  // Only completed 15m candles are eligible; source fallback already checked freshness.
+  // Only completed 1h candles are eligible; source fallback already checked freshness.
   const closed = rows;
   const last = closed.at(-1), prev = closed.at(-2);
   const closes = closed.map(x=>x.c);
@@ -136,7 +136,7 @@ async function analyze(coin) {
   });
   const atr = ranges.reduce((a,b)=>a+b,0)/ranges.length;
   const atrPct = atr/last.c*100;
-  // Keep the confirmed 15m EMA9/EMA21 trend, candle, RSI and volume checks.
+  // Keep the confirmed 1h EMA9/EMA21 trend, candle, RSI and volume checks.
   // Do not require EMA50 alignment: it can lag a fresh strong move and suppress valid early signals.
   const buy = last.c > e9 && e9 > e21 && rv >= 50 && rv <= 70 && bullishCandle && volumeOK && atrPct <= 3.5;
   const sell = last.c < e9 && e9 < e21 && rv >= 30 && rv <= 50 && bearishCandle && volumeOK && atrPct <= 3.5;
@@ -161,9 +161,9 @@ async function analyze(coin) {
       const key = coin + ':' + s.candleTime + ':' + s.side;
       if (state[key]) { console.log(coin + ': duplicate skipped'); continue; }
       const direction = s.side;
-      const when = new Date(s.candleTime + 900000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      const when = new Date(s.candleTime + 3600000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
       const message = [
-        '🚨 HIGH-CONFIDENCE 15m UNDERLYING DIRECTION SIGNAL (SPOT DATA)',
+        '🚨 HIGH-CONFIDENCE 1H UNDERLYING DIRECTION SIGNAL (SPOT DATA)',
         'Coin: ' + coin,
         'Signal: ' + direction,
         'Entry: ' + fmt(s.entry),
@@ -210,6 +210,6 @@ async function analyze(coin) {
       try { await telegram('⚠️ DASHBOARD SIGNAL HEALTH\n' + errors.join('\n') + '\nHealthy coins continue; failed coins retry next scan.'); state[key]=new Date().toISOString(); } catch (e) { console.error('Health alert failed: '+e.message); }
     }
   }
-  console.log(`Scan complete: ${signals} new signal(s), ${errors.length} data error(s), 7 coins checked using 15m Spot candles (BTC/ETH/ZEC/BNB/SOL/DOGE/XRP). Option-premium alerts are a separate feed.`);
+  console.log(`Scan complete: ${signals} new signal(s), ${errors.length} data error(s), 7 coins checked using 1H Spot candles (BTC/ETH/ZEC/BNB/SOL/DOGE/XRP). Option-premium alerts are a separate feed.`);
   fs.writeFileSync(statePath, JSON.stringify(Object.fromEntries(Object.entries(state).sort((a,b)=>a[1].localeCompare(b[1])).slice(-500)), null, 2) + '\n');
 })().catch(e => { console.error(e); process.exit(1); });
