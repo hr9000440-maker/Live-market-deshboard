@@ -828,8 +828,10 @@
       "sl": 0.94875,
       "tp1": 0.93885,
       "tp2": 0.9339,
-      "status": "OPEN",
-      "createdAt": "2026-12-01T22:48:18.460Z"
+      "status": "SL HIT",
+      "createdAt": "2026-12-01T22:48:18.460Z",
+      "lastEvaluatedCandleTime": 1796166000000,
+      "closedAt": "2026-12-01T23:15:00.000Z"
     },
     {
       "key": "ZEC:1796169600000:SELL / SHORT",
@@ -840,8 +842,12 @@
       "sl": 835.534,
       "tp1": 811.3460000000001,
       "tp2": 799.2520000000002,
-      "status": "OPEN",
-      "createdAt": "2026-12-02T00:26:25.954Z"
+      "status": "TP1 HIT",
+      "createdAt": "2026-12-02T00:26:25.954Z",
+      "lastEvaluatedCandleTime": 1796170500000,
+      "tp1At": "2026-12-02T00:30:00.000Z",
+      "trackingSl": 823.44,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
     }
   ]
 }
