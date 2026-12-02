@@ -844,7 +844,7 @@
       "tp2": 799.2520000000002,
       "status": "TP1 HIT",
       "createdAt": "2026-12-02T00:26:25.954Z",
-      "lastEvaluatedCandleTime": 1796170500000,
+      "lastEvaluatedCandleTime": 1796179500000,
       "tp1At": "2026-12-02T00:30:00.000Z",
       "trackingSl": 823.44,
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
@@ -859,7 +859,8 @@
       "tp1": 571.318,
       "tp2": 574.396,
       "status": "OPEN",
-      "createdAt": "2026-12-02T02:48:59.531Z"
+      "createdAt": "2026-12-02T02:48:59.531Z",
+      "lastEvaluatedCandleTime": 1796179500000
     }
   ]
 }
