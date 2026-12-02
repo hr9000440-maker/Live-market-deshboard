@@ -234,11 +234,13 @@ def candles_1m(coin):
 
 
 def confirmed_signal(coin):
-    # 1m detects a fresh impulse; a completed 5m candle must confirm it;
-    # the completed 15m EMA21 trend remains the final safety filter.
+    # 1m detects a fresh impulse; completed 5m is the entry trigger; 1h is direction.
     # Final market direction is determined by the latest completed 1h candle.
     # The 5m candle is only the entry trigger; 1m is an optional early heads-up.
     trend_rows, trend_source = candles_1h(coin)
+    latest_1h_close_ms = int(float(trend_rows[-1][0])) + 3600000
+    if int(time.time() * 1000) - latest_1h_close_ms > 75 * 60 * 1000:
+        raise RuntimeError("1h direction candle stale; signal safely paused")
     hour_rows, hour_source = trend_rows, trend_source
     rows, source = candles_5m(coin)
     try:
@@ -300,7 +302,7 @@ def confirmed_signal(coin):
     bearish = close < e9 < e21 and 22 <= rv <= 58 and close_location <= 0.48 and trend_bear
     direction = "STRONG BUY CALL" if bullish else "STRONG BUY PUT" if bearish else None
     signal_time = int(float(closed[-1][0]))
-    signal_source = source + " 5m / " + trend_source + " 15m / " + hour_source + " (1h context)"
+    signal_source = source + " 5m entry / " + trend_source + " final 1h direction"
 
     # Earlier-entry fallback: a fresh 1m impulse is only a heads-up. A completed
     # 5m candle and the same 1h directional filter are still mandatory.
