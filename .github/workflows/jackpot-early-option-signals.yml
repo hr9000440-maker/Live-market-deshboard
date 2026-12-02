@@ -47,6 +47,6 @@ jobs:
               fi
               sleep $((attempt * 2))
             done
-            echo "Could not publish state after 5 retries"
+            echo "Could not publish Zero Hero state after 5 retries"
             exit 1
           fi
