@@ -128,7 +128,11 @@ async function candles(coin) {
       continue;
     }
     for (const trade of open) {
-      const later = rows.filter(c => c.t > Number(trade.candleTime));
+      const signalCreatedAt = Date.parse(trade.createdAt || '') || (Number(trade.candleTime) + 3600000);
+      // Only use 15m candles that opened after the alert was actually created.
+      // This prevents pre-entry price movement inside the signal's 1h candle from being counted.
+      const firstFullCandle = Math.ceil(signalCreatedAt / 900000) * 900000;
+      const later = rows.filter(c => c.t >= firstFullCandle);
       for (const candle of later) {
         const buy = trade.side === 'BUY / LONG';
         // After TP1, the paper tracker moves its protective stop to entry (break-even).
