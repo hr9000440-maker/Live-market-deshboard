@@ -90,8 +90,7 @@ def main():
   for coin in COINS:
     try:
       s1h=analyze(coin,"1h")
-      # Strict confirmation: both CLOSED 5m and CLOSED 15m candles must agree.
-      # Never send an early 5m-only signal when the 15m trend is WAIT or opposite.
+      # Direction is determined only from the latest CLOSED 1H candle.
       if s1h["side"] == "WAIT":
         print(f"{coin}: NO CONFIRMED 1H SIGNAL | 1h={s1h['side']}")
         continue
