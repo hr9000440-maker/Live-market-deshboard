@@ -880,7 +880,7 @@ async function analyzeCryptoCoin(coin){
   {name:'Binance Spot',group:'spot',url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval=1h&limit=60',parse:j=>j},
   {name:'Binance Spot Backup',group:'spot',url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval=1h&limit=60',parse:j=>j},
   {name:'Binance Futures',group:'futures',url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval=1h&limit=60',parse:j=>j},
-  {name:'Bybit Futures',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=60&limit=60',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),x[1],x[2],x[3],x[4],x[5],Number(x[0])+900000-1])},
+  {name:'Bybit Futures',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=60&limit=60',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),x[1],x[2],x[3],x[4],x[5],Number(x[0])+3600000-1])},
   // Independent public spot fallback for all four coins when Binance/Bybit are blocked or unavailable.
   {name:'Gate.io Spot Backup',group:'spot',url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval=1h&limit=60',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,String(x[5]),String(x[3]),String(x[4]),String(x[2]),String(x[1]),Number(x[0])*1000+3600000-1]).sort((a,b)=>a[0]-b[0])}
  ];
