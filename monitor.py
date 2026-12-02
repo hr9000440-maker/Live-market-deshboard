@@ -88,7 +88,7 @@ for symbol in COINS:
         highs=[float(r[2]) for r in klines]
         lows=[float(r[3]) for r in klines]
         times=[int(r[0]) for r in klines]
-        # Exclude the still-forming candle; signal on every new CLOSED 15m candle.
+        # Exclude the still-forming candle; signal on every new CLOSED 1H candle.
         closes,highs,lows,times=closes[:-1],highs[:-1],lows[:-1],times[:-1]
         e9,e21=ema(closes,9),ema(closes,21)
         rv=rsi(closes)
