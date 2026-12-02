@@ -9,7 +9,7 @@ on:
       - 'state/option_positions.json'
       - '.github/workflows/dashboard-health-monitor.yml'
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
