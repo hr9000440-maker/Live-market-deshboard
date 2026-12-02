@@ -861,6 +861,30 @@
       "status": "OPEN",
       "createdAt": "2026-12-02T02:48:59.531Z",
       "lastEvaluatedCandleTime": 1796179500000
+    },
+    {
+      "key": "BTC:1796185800000:BUY / LONG",
+      "coin": "BTC",
+      "side": "BUY / LONG",
+      "candleTime": 1796185800000,
+      "entry": 60244.11,
+      "sl": 59901.398,
+      "tp1": 60586.822,
+      "tp2": 60929.534,
+      "status": "OPEN",
+      "createdAt": "2026-12-02T04:52:48.987Z"
+    },
+    {
+      "key": "SOL:1796185800000:BUY / LONG",
+      "coin": "SOL",
+      "side": "BUY / LONG",
+      "candleTime": 1796185800000,
+      "entry": 72.94,
+      "sl": 72.505,
+      "tp1": 73.375,
+      "tp2": 73.81,
+      "status": "OPEN",
+      "createdAt": "2026-12-02T04:52:49.965Z"
     }
   ]
 }
