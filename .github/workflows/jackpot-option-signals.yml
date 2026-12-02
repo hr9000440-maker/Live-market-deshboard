@@ -12,15 +12,14 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: options-strong-signals
+  group: jackpot-option-signals
   cancel-in-progress: false
 jobs:
   jackpot:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: main
       - name: Send independent BTC ETH Jackpot alerts
@@ -39,5 +38,13 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add state/jackpot_option_signals.json state/option_positions.json
             git commit -m "Save BTC ETH Jackpot option signal state"
-            git push
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin main
+              if git push; then
+                exit 0
+              fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not publish Jackpot state after 5 retries"
+            exit 1
           fi
