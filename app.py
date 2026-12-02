@@ -1111,7 +1111,7 @@ def option_positions():
                 "last_checked": checked, "age_seconds": age_seconds,
                 "freshness": "STALE" if age_seconds is None or age_seconds > 180 else "RECENT",
                 "entry_is_current": bool(age_seconds is not None and age_seconds <= 180
-                                          and str(item.get("status", "")).upper() == "ACTIVE"),
+                                          and str(item.get("status", "")).upper() in ("ACTIVE", "PENDING_ENTRY")),
                 "source": item.get("source"),
             }
             active.append(row)
