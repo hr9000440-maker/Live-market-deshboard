@@ -1,23 +1,25 @@
 {
-  "generated_at_utc": "2026-12-02T16:31:19.820190+00:00",
-  "total_signals": 64,
+  "generated_at_utc": "2026-12-02T19:50:36.603678+00:00",
+  "total_signals": 65,
   "status_counts": {
     "TP2 HIT": 14,
     "SL AFTER TP1": 10,
     "SL HIT": 32,
     "BREAKEVEN AFTER TP1": 7,
-    "TP1 HIT": 1
+    "TP1 HIT": 1,
+    "OPEN": 1
   },
   "outcome_counts": {
     "WIN": 14,
     "MIXED_OR_UNRESOLVED": 18,
-    "LOSS": 32
+    "LOSS": 32,
+    "OPEN": 1
   },
   "decisive_tp2_vs_sl": 46,
   "tp2_wins": 14,
   "sl_losses": 32,
   "tp2_rate_pct_among_decisive": 30.4,
-  "open_signals": 0,
+  "open_signals": 1,
   "mixed_or_unresolved": 18,
   "by_coin": {
     "BNB": {
@@ -53,7 +55,8 @@
     "ZEC": {
       "LOSS": 6,
       "MIXED_OR_UNRESOLVED": 2,
-      "WIN": 3
+      "WIN": 3,
+      "OPEN": 1
     }
   },
   "by_side": {
@@ -65,7 +68,8 @@
     "SELL / SHORT": {
       "WIN": 5,
       "MIXED_OR_UNRESOLVED": 11,
-      "LOSS": 13
+      "LOSS": 13,
+      "OPEN": 1
     }
   },
   "cohort_comparisons": [
