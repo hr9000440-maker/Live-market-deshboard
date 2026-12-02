@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Institutional Activity Monitor</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#132238;--line:#29415f;--cyan:#28d7ef;--muted:#9db0c9;--green:#42e6a4;--red:#ff8d8d;--yellow:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f8ff;font:15px Arial,sans-serif}header{padding:18px 14px;text-align:center;background:#10233b;border-bottom:1px solid var(--line)}h1{margin:0;color:var(--cyan);font-size:22px}main{max-width:1100px;margin:auto;padding:14px}.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}.note{color:var(--muted);font-size:12px;line-height:1.55}textarea{width:100%;min-height:260px;padding:12px;background:#081727;color:white;border:1px solid var(--line);border-radius:8px;font:13px monospace}button,a.btn{display:inline-block;padding:11px 15px;margin:8px 8px 0 0;border:0;border-radius:8px;background:var(--cyan);color:#00131a;font-weight:bold;text-decoration:none;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.metric{background:#09192b;border:1px solid var(--line);border-radius:9px;padding:12px}.metric small{display:block;color:var(--muted);margin-bottom:7px}.metric strong{font-size:18px;overflow-wrap:anywhere}.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}table{width:100%;border-collapse:collapse;font-size:13px;overflow:auto}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--cyan)}.scroll{overflow-x:auto}.hidden{display:none}h2{font-size:17px;color:var(--cyan)}@media(max-width:600px){main{padding:9px}}
+</style>
+</head>
+<body>
+<header><h1>🏦 INSTITUTIONAL ACTIVITY MONITOR</h1><p class="note">Options Block • Futures Hedge • Greeks • Expiry Risk — Read-only</p></header>
+<main>
+<section class="panel"><h2>1. Block alert paste karein</h2><p class="note">Exchange/broker ka complete block alert yahan paste karein. Analyzer sirf diye gaye text ko parse karega; missing data ko guess nahi karega.</p>
+<textarea id="blockInput" placeholder="Paste full institutional options + futures block alert here..."></textarea>
+<button id="analyzeBtn">Analyze Block</button><button id="sampleBtn">Example load</button><button id="clearBtn">Clear</button>
+</section>
+<section id="results" class="hidden">
+<div class="panel"><h2>2. Block summary</h2><div id="summary" class="grid"></div></div>
+<div class="panel"><h2>3. Legs / position details</h2><div class="scroll"><table><thead><tr><th>Type</th><th>Action</th><th>Instrument</th><th>Quantity</th><th>Price</th><th>IV</th></tr></thead><tbody id="legs"></tbody></table></div></div>
+<div class="panel"><h2>4. Expiry P&L scenarios</h2><div class="scroll"><table><thead><tr><th>Move</th><th>BTC Spot</th><th>P&L</th></tr></thead><tbody id="scenarios"></tbody></table></div></div>
+<div class="panel"><h2>5. Greeks & risk reading</h2><div id="greeks" class="grid"></div><p id="riskNote" class="note"></p></div>
+</section>
+<section class="panel"><h2>6. Live dashboard context (BTC)</h2><p class="note">यह public option-chain का अलग context है, block alert का live verification नहीं। OI अकेले buyer/seller की पहचान साबित नहीं करता।</p><button id="refreshBtn">Refresh BTC option chain</button><div id="liveContext" class="note">अभी refresh नहीं किया गया।</div></section>
+<section class="panel"><h2>महत्वपूर्ण सुरक्षा</h2><p class="note">यह analyzer कोई BUY/SELL recommendation या order execute नहीं करता। Block alert का समय, exchange, expiry, contract multiplier, quote freshness और underlying एक ही समय के होने की पुष्टि अलग से जरूरी है। Parsed expiry P&L को source alert का अनुमान माना जाएगा, independent pricing model नहीं।</p><a class="btn" href="./index.html">← Dashboard पर वापस</a></section>
+</main>
+<script>
+const sample=`Option
+🔴 SELL 44.4 BTC · 58,000 Put · 26 Mar 27 @ $4,756.71 · IV 45.43%
+Bid $4,732.9 · Ask $4,792.43 · inside spread
+
+Option
+🟢 BUY 44.4 BTC · 55,000 Put · 26 Mar 27 @ $3,655.35 · IV 47.24%
+Bid $3,601.77 · Ask $3,661.3 · inside spread
+
+Hedge
+🔴 SELL 4.11997 BTC · BTC-PERPETUAL @ $59,600
+Bid $59,548 · Ask $59,548.5 · above ask
+
+Credit: $48,900.66 · Options notional: $5,286,557.92 · Hedge notional: $245,550.00
+Spot: $59,533.31
+
+Max profit: $161.25K · Max loss: unbounded
+Expiry breakeven: $39,138.83 (-34.3%), $56,622.33 (-4.9%), $71,469.19 (+20.1%)
+
+Expiry P&L:
+  Move        Spot       P&L
+  +30%  $77,384.96  -$24.37K
++20.1%  $71,469.19     $0.00
+  Flat  $59,526.89   +$49.2K
+ -2.6%     $58,000  +$55.49K
+ -4.9%  $56,622.33     $0.00
+ -7.6%     $55,000  -$65.35K
+-34.3%  $39,138.83     $0.00
+  -40%  $35,716.13   +$14.1K
+
+Greeks:
+Δ -0.73 BTC · Γ -0.000115 BTC/$
+Vega -$371.24/vol pt · Theta +$31.52/day
+
+ID: BLOCK-308905`;
+const el=id=>document.getElementById(id);
+const money=s=>{if(!s)return '—';let n=Number(s.replace(/[$,]/g,''));return Number.isFinite(n)?'$'+n.toLocaleString('en-US',{maximumFractionDigits:2}):s};
+function metric(label,value,cls=''){return '<div class="metric"><small>'+label+'</small><strong class="'+cls+'">'+value+'</strong></div>'}
+function analyze(){
+ const t=el('blockInput').value.trim();if(!t){alert('Pehle block alert paste karein.');return}
+ const spot=t.match(/Spot:\s*\$([\d,.]+)/i),credit=t.match(/Credit:\s*\$([\d,.]+)/i),maxp=t.match(/Max profit:\s*([^·\n]+)/i),maxl=t.match(/Max loss:\s*([^\n]+)/i),id=t.match(/ID:\s*([^\s]+)/i);
+ el('summary').innerHTML=metric('Block ID',id?id[1]:'Not supplied')+metric('Spot at alert',spot?money(spot[1]):'Not supplied')+metric('Net credit',credit?money(credit[1]):'Not supplied','green')+metric('Max profit',maxp?maxp[1].trim():'Not supplied','green')+metric('Max loss',maxl?maxl[1].trim():'Not supplied','red');
+ const lines=t.split(/\n/),rows=[];
+ for(let i=0;i<lines.length;i++){const m=lines[i].match(/(🔴|🟢)\s*(SELL|BUY)\s+([\d.]+)\s+BTC\s*·\s*([^·]+)·\s*([^·]+)@\s*\$([\d,.]+)(?:\s*·\s*IV\s*([\d.]+)%?)?/i);if(m)rows.push({action:m[2].toUpperCase(),qty:m[3],instrument:(m[4]+' '+m[5]).trim(),price:money(m[6]),iv:m[7]?m[7]+'%':'—',type:'Option'});const h=lines[i].match(/🔴\s*SELL\s+([\d.]+)\s+BTC\s*·\s*(BTC-PERPETUAL)\s*@\s*\$([\d,.]+)/i);if(h)rows.push({action:'SELL',qty:h[1],instrument:h[2],price:money(h[3]),iv:'—',type:'Hedge'})}
+ el('legs').innerHTML=rows.length?rows.map(r=>'<tr><td>'+r.type+'</td><td>'+r.action+'</td><td>'+r.instrument+'</td><td>'+r.qty+'</td><td>'+r.price+'</td><td>'+r.iv+'</td></tr>').join(''):'<tr><td colspan="6">No recognizable leg rows. Raw alert is not altered.</td></tr>';
+ const section=t.split(/Expiry P&L:/i)[1]?.split(/Greeks:/i)[0]||'';
+ const scenarios=section.split(/\n/).map(l=>{const m=l.trim().match(/^([+-]?[\d.]+%|Flat)\s+\$([\d,.]+)\s+([+-]?\$[\d,.]+K?|\$[\d,.]+|\$0\.00)/);return m?m:null}).filter(Boolean);
+ el('scenarios').innerHTML=scenarios.length?scenarios.map(m=>'<tr><td>'+m[1]+'</td><td>'+money(m[2])+'</td><td class="'+(m[3].trim().startsWith('-')?'red':'green')+'">'+m[3]+'</td></tr>').join(''):'<tr><td colspan="3">Expiry scenario rows not found in pasted text.</td></tr>';
+ const g=t.split(/Greeks:/i)[1]||'';const parts=[['Delta',/Δ\s*([^·\n]+)/],['Gamma',/Γ\s*([^·\n]+)/],['Vega',/Vega\s*([^·\n]+)/i],['Theta',/Theta\s*([^·\n]+)/i]];
+ el('greeks').innerHTML=parts.map(([k,re])=>{const m=g.match(re);return metric(k,m?m[1].trim():'Not supplied')}).join('');
+ const delta=g.match(/Δ\s*([+-]?[\d.]+)/);const d=delta?Number(delta[1]):null;
+ el('riskNote').textContent='Directional reading: '+(d===null?'Delta unavailable; direction not inferred.':d<0?'Negative Delta: snapshot is mildly bearish on a net-delta basis.':d>0?'Positive Delta: snapshot is net bullish on a delta basis.':'Near delta-neutral.')+' यह केवल इस alert के snapshot की reading है, confirmed trade signal नहीं।';
+ el('results').classList.remove('hidden');el('results').scrollIntoView({behavior:'smooth'});
+}
+el('analyzeBtn').onclick=analyze;el('sampleBtn').onclick=()=>{el('blockInput').value=sample;analyze()};el('clearBtn').onclick=()=>{el('blockInput').value='';el('results').classList.add('hidden')};
+el('refreshBtn').onclick=async()=>{const out=el('liveContext');out.textContent='Loading…';try{const r=await fetch('/api/options/BTC',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||d.details||'HTTP '+r.status);const c=d.chain_analysis||{};out.innerHTML='<b>Source:</b> '+(d.source||'unknown')+' · <b>Updated:</b> '+(d.updated_at||'unknown')+'<br><b>Underlying:</b> '+(d.underlying??'—')+' · <b>Contracts:</b> '+(d.count??(d.rows||[]).length)+'<br><b>Call OI:</b> '+(c.call_open_interest??'—')+' · <b>Put OI:</b> '+(c.put_open_interest??'—')+' · <b>Put/Call OI:</b> '+(c.put_call_oi_ratio??'—')+'<br><span class="yellow">'+(c.interpretation_note||'OI does not identify buyer/seller side.')+'</span>'}catch(e){out.textContent='Live context unavailable: '+e.message+' — pasted block analysis still works.'}};
+</script></body></html>
