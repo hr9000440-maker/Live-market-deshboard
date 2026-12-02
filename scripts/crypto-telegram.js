@@ -227,7 +227,7 @@ async function analyze(coin) {
       if (!perf || typeof perf !== 'object' || Array.isArray(perf) || !Array.isArray(perf.trades)) {
         throw new Error('Performance history must contain a trades array; refusing to reset it');
       }
-      if (!perf.trades.some(t => t.key === key)) perf.trades.push({ key, coin, side: s.side, candleTime: s.candleTime, entry: s.entry, sl: s.sl, tp1: s.tp1, tp2: s.tp2, status: 'OPEN', createdAt: new Date().toISOString() });
+      if (!perf.trades.some(t => t.key === key)) perf.trades.push({ key, coin, side: s.side, candleTime: s.candleTime, entry: s.entry, sl: s.sl, tp1: s.tp1, tp2: s.tp2, status: 'OPEN', createdAt: new Date().toISOString(), signalMetrics: { rsi14: Number(s.rv.toFixed(2)), ema9: s.e9, ema21: s.e21, atrPct: Number(s.atrPct.toFixed(3)), volumeRatio: Number((s.lastVol / s.avgVol).toFixed(3)), candleBodyRatio: Number((Math.abs(s.last.c - s.last.o) / Math.max(s.last.h - s.last.l, Number.EPSILON)).toFixed(3)), closeVsEma9Pct: Number(((s.last.c / s.e9 - 1) * 100).toFixed(3)), closeVsEma21Pct: Number(((s.last.c / s.e21 - 1) * 100).toFixed(3)) } });
       fs.mkdirSync('state', { recursive: true });
       fs.writeFileSync(perfPath, JSON.stringify(perf, null, 2) + '\n');
       signals++;
