@@ -1135,32 +1135,52 @@ def diagnostics_report():
         if cached and now - _diagnostics_cache.get("at", 0) < 60:
             return jsonify(cached)
 
+    def check_market_ticker(coin, market):
+        """Try independent public providers; a Bybit 403 is not a market outage if fallback is live."""
+        errors = []
+        if market == "spot":
+            providers = [
+                ("Bybit", "https://api.bybit.com/v5/market/tickers?category=spot&symbol=" + coin + "USDT", "bybit"),
+                ("Binance", "https://api.binance.com/api/v3/ticker/price?symbol=" + coin + "USDT", "price"),
+                ("Binance mirror", "https://data-api.binance.vision/api/v3/ticker/price?symbol=" + coin + "USDT", "price"),
+            ]
+        else:
+            providers = [
+                ("Bybit", "https://api.bybit.com/v5/market/tickers?category=linear&symbol=" + coin + "USDT", "bybit"),
+                ("Binance USD-M", "https://fapi.binance.com/fapi/v1/ticker/price?symbol=" + coin + "USDT", "price"),
+                ("Binance USD-M mirror", "https://fapi1.binance.com/fapi/v1/ticker/price?symbol=" + coin + "USDT", "price"),
+            ]
+        for label, url, kind in providers:
+            try:
+                payload = _fetch_json(url, timeout=6, retries=1)
+                if kind == "bybit":
+                    if int(payload.get("retCode", -1)) != 0:
+                        raise RuntimeError(str(payload.get("retMsg") or "Bybit API error"))
+                    rows = (payload.get("result") or {}).get("list") or []
+                    field = "lastPrice" if market == "spot" else "markPrice"
+                    price = float((rows[0] or {}).get(field) or 0) if rows else 0
+                else:
+                    price = float(payload.get("price") or 0)
+                if price <= 0:
+                    raise RuntimeError("provider returned no positive price")
+                return {"state": "OK", "price": price, "source": label, "errors": errors}
+            except Exception as exc:
+                errors.append(label + ": " + str(exc)[:100])
+        return {"state": "ERROR", "price": None, "source": None, "errors": errors}
+
     def check_coin(coin):
-        result = {"coin": coin, "spot": "UNKNOWN", "futures": "UNKNOWN", "options": "UNKNOWN",
-                  "option_count": 0, "errors": []}
-        try:
-            spot = _fetch_json("https://api.bybit.com/v5/market/tickers?category=spot&symbol=" + coin + "USDT", timeout=6)
-            spot_rows = (spot.get("result") or {}).get("list") or []
-            spot_price = float((spot_rows[0] or {}).get("lastPrice") or 0) if spot_rows else 0
-            if spot.get("retCode") != 0:
-                raise RuntimeError(str(spot.get("retMsg") or "Bybit spot API error"))
-            result["spot"] = "OK" if spot_price > 0 else "BAD"
-            result["spot_price"] = spot_price or None
-        except Exception as exc:
-            result["spot"] = "ERROR"
-            result["errors"].append("Bybit spot: " + str(exc)[:120])
-        try:
-            fut = _fetch_json("https://api.bybit.com/v5/market/tickers?category=linear&symbol=" + coin + "USDT", timeout=6)
-            fut_rows = (fut.get("result") or {}).get("list") or []
-            mark_price = float((fut_rows[0] or {}).get("markPrice") or 0) if fut_rows else 0
-            if fut.get("retCode") != 0:
-                raise RuntimeError(str(fut.get("retMsg") or "Bybit linear API error"))
-            result["futures"] = "OK" if mark_price > 0 else "BAD"
-            result["mark_price"] = mark_price or None
-        except Exception as exc:
-            result["futures"] = "ERROR"
-            result["errors"].append("Bybit futures: " + str(exc)[:120])
-        result["market_data_source"] = "Bybit V5 public API"
+        spot = check_market_ticker(coin, "spot")
+        fut = check_market_ticker(coin, "futures")
+        result = {
+            "coin": coin,
+            "spot": spot["state"], "spot_price": spot["price"], "spot_source": spot["source"],
+            "futures": fut["state"], "mark_price": fut["price"], "futures_source": fut["source"],
+            "market_data_source": "multi-provider public API fallback",
+            "option_count": 0, "options": "UNKNOWN",
+            "errors": ["spot: " + " | ".join(spot["errors"])] if spot["state"] != "OK" else [],
+        }
+        if fut["state"] != "OK":
+            result["errors"].append("futures: " + " | ".join(fut["errors"]))
         try:
             with app.test_client() as client:
                 response = client.get("/api/options/" + coin)
@@ -1190,7 +1210,22 @@ def diagnostics_report():
             last = rows[-1] if rows else None
             age = int((now_ms - last["exchange_update_time"]) / 1000) if last and last.get("exchange_update_time") else None
             stream["coins"][coin] = {"candles": len(rows), "age_seconds": age,
-                                     "fresh": bool(age is not None and age <= 120)}
+                                     "fresh": bool(age is not None and age <= 120),
+                                     "source": "CoinSwitch Futures V2 WebSocket"}
+        # BNB has a bounded Binance REST fallback. Report its actual fetch age instead
+        # of flagging the absent websocket timestamp as age=None when fallback is healthy.
+        fallback_rows, fallback_error = _get_bnb_futures_fallback(now_ms)
+        if fallback_rows:
+            with _bnb_fallback_lock:
+                fetched_at = _bnb_fallback_cache.get("fetched_at", 0)
+            fallback_age = max(0, int(time.monotonic() - fetched_at)) if fetched_at else None
+            if fallback_age is not None and fallback_age <= 120:
+                stream["coins"]["BNB"] = {
+                    "candles": len(fallback_rows), "age_seconds": fallback_age,
+                    "fresh": True, "source": "Binance USD-M Futures REST fallback"
+                }
+        elif fallback_error:
+            stream["coins"]["BNB"]["fallback_error"] = fallback_error[:160]
 
     with _browser_error_lock:
         browser_errors = list(_browser_errors[-10:])
