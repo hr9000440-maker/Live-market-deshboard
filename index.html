@@ -1589,7 +1589,7 @@ async function loadSavedOptionPositions(){
   document.getElementById('savedActiveCount').textContent=data.count;
   document.getElementById('savedActiveUpdated').textContent=new Date(data.updated_at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'});
   body.innerHTML=data.records.length?data.records.map(r=>{
-   const stale=r.freshness!=='RECENT'||r.entry_is_current!==true;
+   const stale=r.freshness!=='RECENT';
    const checked=r.last_checked?new Date(r.last_checked).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
    return '<tr><td>'+esc(r.coin)+'</td><td>'+esc(r.contract)+'</td><td>'+esc(r.signal)+'</td><td>'+fmtValue(r.entry)+'</td><td>'+fmtValue(r.paper_entry_price)+'</td><td>'+fmtValue(r.last_premium)+'</td><td>'+fmtValue(r.pnl_pct)+'</td><td>'+fmtValue(r.sl)+'</td><td>'+fmtValue(r.tp1)+'</td><td>'+fmtValue(r.tp2)+'</td><td>'+fmtValue(r.tp3)+'</td><td>'+esc(checked)+'</td><td class="'+(stale?'history-stop':'history-open')+'">'+(stale?'STALE • UNVERIFIED':({'PENDING_ENTRY':'ENTRY PENDING','ACTIVE':'PAPER ACTIVE','STOPPED':'STOP LOSS','TRAIL_STOPPED':'TRAILING SL','TARGET_HIT':'TARGET HIT','EXPIRED':'EXPIRED','EXPIRED_BEFORE_ENTRY':'EXPIRED • NO ENTRY','RISK_LEVELS_UNAVAILABLE':'RISK DATA MISSING'}[r.status]||r.status))+'</td></tr>';
   }).join(''):'<tr><td colspan="13">कोई pending या active paper record नहीं है।</td></tr>';
