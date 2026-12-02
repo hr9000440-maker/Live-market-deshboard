@@ -889,6 +889,18 @@
       "status": "OPEN",
       "createdAt": "2026-12-02T04:52:49.965Z",
       "lastEvaluatedCandleTime": 1796187600000
+    },
+    {
+      "key": "DOGE:1796191200000:BUY / LONG",
+      "coin": "DOGE",
+      "side": "BUY / LONG",
+      "candleTime": 1796191200000,
+      "entry": 0.0595,
+      "sl": 0.058778,
+      "tp1": 0.060222,
+      "tp2": 0.060944,
+      "status": "OPEN",
+      "createdAt": "2026-12-02T07:00:38.767Z"
     }
   ]
 }
