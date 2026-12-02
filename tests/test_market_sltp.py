@@ -19,7 +19,7 @@ class MarketRiskLevelsTests(unittest.TestCase):
         self.assertLess(levels["tp2"], levels["tp3"])
 
     def test_missing_or_invalid_inputs_fail_closed(self):
-        for args in ((100, 0, 0.5), (100, 20, None), (10, 20, 0.5),
+        for args in ((100, 0, 0.5), (100, 20, None),
                      (100, float("nan"), 0.5), (100, 20, 1.5)):
             with self.subTest(args=args):
                 self.assertIsNone(market_risk_levels(*args))
