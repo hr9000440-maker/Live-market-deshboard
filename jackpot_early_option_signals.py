@@ -324,7 +324,7 @@ def five_minute_signal(coin, early=None):
         # a strong entry. 1m remains an early heads-up only.
         macd_aligned = macd_hist > 0 if bull else macd_hist < 0
         trend_aligned = st_direction == ("BULLISH" if bull else "BEARISH")
-        classic_quality = (adx >= 20 and volume_ratio >= 1.20 and body >= 0.55
+        classic_quality = (adx >= 15 and volume_ratio >= 1.00 and body >= 0.45
                            and macd_aligned and trend_aligned)
         # The added continuation route is deliberately narrower in direction:
         # it must agree with the fresh 1m impulse, 5m EMA9/21 trend, Supertrend,
@@ -333,7 +333,7 @@ def five_minute_signal(coin, early=None):
         prev_hist = macd(sample_closes[:-1])[2] if len(sample_closes) > 30 else macd_hist
         hist_improving = macd_hist >= prev_hist if bull else macd_hist <= prev_hist
         ema_trend_aligned = (e9_pre > e21_pre and close > e9_pre) if bull else (e9_pre < e21_pre and close < e9_pre)
-        continuation_quality = (bull_continuation or bear_continuation) and adx >= 20 and volume_ratio >= 1.00 and body >= 0.40 and trend_aligned and ema_trend_aligned and hist_improving
+        continuation_quality = (bull_continuation or bear_continuation) and adx >= 15 and volume_ratio >= 0.90 and body >= 0.35 and trend_aligned and ema_trend_aligned and hist_improving
         if not (classic_quality or continuation_quality):
             print(f"{coin}: 5m candidate rejected | ADX={adx:.1f} volume={volume_ratio:.2f}x body={body:.2f} MACD_aligned={macd_aligned} Supertrend={st_direction} continuation={continuation_quality}")
             continue
@@ -360,15 +360,16 @@ def five_minute_signal(coin, early=None):
     print(f"{coin}: no fresh 5m entry trigger | source={source} | body={body:.2f} | close-location={location:.2f}")
     return None
 
-def confirm_15m(coin, direction):
-    rows, source = candles(coin)
+def confirm_1h(coin, direction):
+    """Require completed 1h direction; 5m is the entry trigger, 1m is heads-up only."""
+    rows, source = candles_1h(coin)
     now_ms = int(time.time() * 1000)
     latest_open = int(float(rows[-1][0]))
-    if now_ms - latest_open > 30 * 60 * 1000 or latest_open > now_ms + 60000:
-        raise RuntimeError("15m confirmation candle पुरानी है")
-    closed = rows[:-1]
+    if now_ms - latest_open > 2 * 60 * 60 * 1000 or latest_open > now_ms + 60000:
+        raise RuntimeError("1h confirmation candle पुरानी है")
+    closed = rows
     if len(closed) < 30:
-        raise RuntimeError("15m confirmation candles कम हैं")
+        raise RuntimeError("1h confirmation candles कम हैं")
     closes = [float(x[4]) for x in closed]
     close, previous_close = closes[-1], closes[-2]
     e9 = ema(closes[-30:], 9)
@@ -379,7 +380,7 @@ def confirm_15m(coin, direction):
     macd_line, macd_signal, macd_hist = macd(closes)
     adx = adx_value(highs, lows, closes)
     st_direction = supertrend_direction(highs, lows, closes)
-    # Preserve existing 15m confirmation and add Supertrend direction confirmation.
+    # Completed 1h candle is the final direction filter.
     if "CALL" in direction:
         ok = close > e9 and close >= previous_close and rv >= 40 and st_direction == "BULLISH"
     else:
@@ -393,14 +394,14 @@ def confirm_15m(coin, direction):
         }
         failed = [name for name, passed in checks.items() if not passed]
         print(
-            f"{coin}: 15m confirmation rejected {direction} | "
+            f"{coin}: 1h confirmation rejected {direction} | "
             f"close={close:.6f} | EMA9={e9:.6f} | EMA21={e21:.6f} "
             f"| previous_close={previous_close:.6f} | RSI14={rv:.1f} "
             f"| Supertrend={st_direction} | failed={','.join(failed) or 'unknown'} | source={source}"
         )
         return None
     print(
-        f"{coin}: 15m confirmation passed {direction} | "
+        f"{coin}: 1h confirmation passed {direction} | "
         f"close={close:.6f} | EMA9={e9:.6f} | EMA21={e21:.6f} "
         f"| RSI14={rv:.1f} | Supertrend={st_direction} | source={source}"
     )
@@ -615,7 +616,7 @@ def main():
                 print(coin + ": 1m early detector unavailable; continuing to 5m entry check: " + str(early_error)[:120])
             sig = five_minute_signal(coin, early)
             if early:
-                print(f"{coin}: 1m early movement {early['direction']} detected; waiting for 5m entry + 15m confirmation")
+                print(f"{coin}: 1m early movement {early['direction']} detected; waiting for 5m entry + 1h direction confirmation")
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
@@ -624,9 +625,9 @@ def main():
             if not sig:
                 print(coin + ": no 5m entry trigger; 1m is early warning only; active positions monitored")
                 continue
-            confirm = confirm_15m(coin, sig["direction"])
+            confirm = confirm_1h(coin, sig["direction"])
             if not confirm:
-                print(coin + ": 5m trigger found but 15m confirmation failed; no entry")
+                print(coin + ": 5m trigger found but 1h direction confirmation failed; no entry")
                 continue
             option = best_zero_hero_option(coin, sig["direction"], underlying, payload)
             key = coin + "|" + option["name"] + "|" + sig["direction"]
@@ -662,13 +663,13 @@ def main():
                 target_method = "Option premium target not estimated without Greeks"
             side = "BUY CALL" if is_call else "BUY PUT"
             msg = (
-                "⚡ ZERO HERO — " + coin + " (1m शुरुआती हलचल → 5m एंट्री जाँच → 15m पुष्टि)\\n"
+                "⚡ ZERO HERO — " + coin + " (1m शुरुआती चेतावनी → 5m एंट्री → 1h दिशा पुष्टि)\\n"
                 + side + "\\nContract: " + option["name"] + "\\n"
                 + f"कॉइन का भाव: {underlying:,.2f} USD | सुझाया गया LIMIT BUY भाव: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\\n"
                 + f"Bid: {option['bid']:.6f} | Ask: {option['ask']:.6f} | Spread: {option['spread']*100:.2f}%\\n"
                 + sl_line + target_text
                 + f"5m RSI14: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.2f} | EMA21: {sig['ema21']:.2f}\\n"
-                + f"15m पुष्टि: RSI {confirm['rsi']:.1f} | बंद भाव {confirm['close']:.4f} | EMA9 {confirm['ema9']:.4f} | Supertrend {confirm['supertrend']}\\n"
+                + f"1h दिशा पुष्टि: RSI {confirm['rsi']:.1f} | बंद भाव {confirm['close']:.4f} | EMA9 {confirm['ema9']:.4f} | Supertrend {confirm['supertrend']}\\n"
                 + f"5m चाल: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
                 + f"MACD: {sig['macd']:.5f} | Signal: {sig['macd_signal']:.5f} | Histogram: {sig['macd_hist']:.5f} | Volume: {sig['volume_ratio']:.2f}x\\n"
                 + f"डेटा स्रोत: {sig['source']} | ऑप्शन डेटा स्रोत: {payload.get('source', 'unknown')}\\n"
@@ -702,7 +703,7 @@ def main():
             print(coin + ": Zero Hero alert sent " + option["name"])
         except Exception as exc:
             reason = str(exc)
-            # Missing eligible contracts are safe skips; never weaken option filters.
+            # Missing eligible contracts are safe skips; quote validity and liquidity checks remain mandatory.
             if sig and underlying > 0 and ("contract" in reason.lower() or "eligible" in reason.lower()):
                 movement_key = "MOVEMENT|" + coin + "|" + sig["direction"]
                 movement_stamp = str(sig["candle_time"])
