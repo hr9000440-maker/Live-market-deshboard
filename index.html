@@ -329,6 +329,22 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <div class="option-table-wrap"><table class="option-table" style="min-width:1000px"><thead><tr><th>Coin</th><th>Contract</th><th>Signal</th><th>Limit Entry</th><th>Simulated Entry</th><th>Current</th><th>P/L %</th><th>Market SL</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Last Checked</th><th>Status</th></tr></thead><tbody id="savedActiveRows"><tr><td colspan="13">रिकॉर्ड लोड हो रहे हैं…</td></tr></tbody></table></div>
 <p class="note" id="savedActiveNote">रिकॉर्ड की ताज़गी की जाँच हो रही है।</p>
 </section>
+<section class="panel" id="signal-accuracy-audit">
+<h2>🎯 AUTOMATIC SIGNAL ACCURACY AUDIT — 1H PAPER RESULTS</h2>
+<p class="note">यह रिपोर्ट पिछले दर्ज Paper 1H signals के TP2 बनाम SL परिणाम दिखाती है। Open और mixed परिणाम Accuracy में शामिल नहीं हैं। यह वास्तविक CoinSwitch option P&amp;L या भविष्य की गारंटी नहीं है।</p>
+<div class="grid">
+<div class="result"><small>TP2 सफलता दर</small><strong id="accuracyRate">जाँच जारी…</strong></div>
+<div class="result"><small>निर्णायक परिणाम</small><strong id="accuracySample">—</strong></div>
+<div class="result"><small>TP2 सफल / SL</small><strong id="accuracyWinsLosses">—</strong></div>
+<div class="result"><small>Open / Mixed</small><strong id="accuracyOpenMixed">—</strong></div>
+</div>
+<p class="note" id="accuracyUpdated">रिपोर्ट लोड हो रही है…</p>
+<h3>Coin के अनुसार परिणाम</h3>
+<div class="option-table-wrap"><table class="option-table" style="min-width:520px"><thead><tr><th>Coin</th><th>TP2</th><th>SL</th><th>Mixed</th><th>Open</th></tr></thead><tbody id="accuracyCoinRows"><tr><td colspan="5">रिपोर्ट की प्रतीक्षा…</td></tr></tbody></table></div>
+<h3>सुधार सुझाव</h3><p class="note" id="accuracySuggestions">रिपोर्ट आने पर सुझाव दिखेंगे।</p>
+<button type="button" onclick="loadSignalAccuracyAudit()">🔄 Accuracy अभी Refresh करें</button>
+<p class="note">नियम: कम-से-कम 10 निर्णायक परिणाम से पहले रणनीति की सफलता पर निष्कर्ष नहीं निकलेगा। यह audit केवल रिपोर्ट करता है; BUY/SELL नियम, SL/TP या कोई order अपने-आप नहीं बदलता।</p>
+</section>
 <section class="panel" id="dashboard-signal-history">
 <h2>📋 DASHBOARD SIGNAL HISTORY</h2>
 <p class="note">Dashboard पर बने मजबूत BUY/SELL signals यहाँ रिकॉर्ड होंगे। Records इसी browser के Local Storage में सुरक्षित होंगे।</p>
@@ -1089,6 +1105,32 @@ function logDashboardTradeSignal(s){
  rows.unshift({stamp,time:new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),coin:s.coin,direction,type:s.signalType||'CONFIRMED',entry:s.entry,sl:s.sl,t1:s.t1,t2:s.t2,t3:s.t3,rv:s.rv});
  localStorage.setItem(DASHBOARD_SIGNAL_HISTORY_KEY,JSON.stringify(rows.slice(0,1000)));renderDashboardSignalHistory();
 }
+async function loadSignalAccuracyAudit(){
+ const rate=document.getElementById('accuracyRate'),sample=document.getElementById('accuracySample'),wl=document.getElementById('accuracyWinsLosses'),om=document.getElementById('accuracyOpenMixed'),updated=document.getElementById('accuracyUpdated'),coinRows=document.getElementById('accuracyCoinRows'),suggestions=document.getElementById('accuracySuggestions');
+ if(!rate)return;
+ try{
+  const url='https://raw.githubusercontent.com/hr9000440-maker/Live-market-deshboard/main/reports/crypto-signal-review-latest.json?ts='+Date.now();
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error('रिपोर्ट अभी उपलब्ध नहीं (HTTP '+response.status+')');
+  const r=await response.json();
+  const n=Number(r.decisive_tp2_vs_sl||0),wins=Number(r.tp2_wins||0),losses=Number(r.sl_losses||0);
+  rate.textContent=n>=10&&r.tp2_rate_pct_among_decisive!=null?Number(r.tp2_rate_pct_among_decisive).toFixed(1)+'%':'अभी पर्याप्त डेटा नहीं';
+  sample.textContent=n+' (कम-से-कम 10 चाहिए)';
+  wl.textContent=wins+' / '+losses;
+  om.textContent=Number(r.open_signals||0)+' / '+Number(r.mixed_or_unresolved||0);
+  updated.textContent='रिपोर्ट समय (UTC): '+(r.generated_at_utc||'—')+' • कुल रिकॉर्ड: '+Number(r.total_signals||0);
+  const groups=r.by_coin||{};
+  const names=Object.keys(groups);
+  coinRows.innerHTML=names.map(c=>{const x=groups[c]||{};return '<tr><td>'+c+'</td><td>'+Number(x.WIN||0)+'</td><td>'+Number(x.LOSS||0)+'</td><td>'+Number(x.MIXED_OR_UNRESOLVED||0)+'</td><td>'+Number(x.OPEN||0)+'</td></tr>';}).join('')||'<tr><td colspan="5">अभी परिणाम रिकॉर्ड नहीं हुए।</td></tr>';
+  const tips=Array.isArray(r.suggestions)?r.suggestions:[];
+  suggestions.textContent=tips.join(' • ')||'अभी पर्याप्त डेटा नहीं; मौजूदा नियम सुरक्षित रखें।';
+ }catch(e){
+  rate.textContent='अभी उपलब्ध नहीं';sample.textContent='—';wl.textContent='—';om.textContent='—';
+  updated.textContent=e.message;
+  coinRows.innerHTML='<tr><td colspan="5">रिपोर्ट अगली scheduled जाँच के बाद दिखेगी।</td></tr>';
+  suggestions.textContent='पुरानी/अनुपलब्ध रिपोर्ट को accuracy न मानें।';
+ }
+}
 function renderDashboardSignalHistory(){
  const rows=getDashboardSignalHistory(),count=document.getElementById('dashboardSignalCount'),latest=document.getElementById('dashboardSignalLatest'),tbody=document.getElementById('dashboardSignalRows');
  if(count)count.textContent=rows.length.toLocaleString('en-IN');
@@ -1620,7 +1662,7 @@ async function loadMarketDiagnostics(){
   stream.textContent='Stream स्थिति उपलब्ध नहीं।';
  }
 }
-document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAllCryptoSignals();});window.addEventListener('online',()=>loadAllCryptoSignals());});
+document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadSignalAccuracyAudit();setInterval(loadSignalAccuracyAudit,300000);loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAllCryptoSignals();});window.addEventListener('online',()=>loadAllCryptoSignals());});
 </script>
 <script src="/diagnostics.js" defer></script>
 </body>
