@@ -1,4 +1,4 @@
-name: BTC ETH BNB ZEC Zero Hero Early 5m Alerts
+name: BTC ETH BNB ZEC Zero Hero 1h Direction 5m Entry
 on:
   push:
     branches:
