@@ -1,8 +1,36 @@
 {
   "active_issues": [
-    "CoinSwitch futures klines feed"
+    "BNB CoinSwitch live stream",
+    "BNB diagnostics futures",
+    "BNB diagnostics spot",
+    "BTC diagnostics futures",
+    "BTC diagnostics spot",
+    "CoinSwitch futures klines feed",
+    "ETH diagnostics futures",
+    "ETH diagnostics spot",
+    "Independent signal auditor workflow stale",
+    "Jackpot option scanner workflow stale",
+    "Option premium SL/TP monitor workflow stale",
+    "Option signal audit workflow stale",
+    "ZEC diagnostics futures",
+    "ZEC diagnostics spot",
+    "Zero Hero early option scanner workflow stale"
   ],
   "alerted_issues": [
-    "CoinSwitch futures klines feed"
+    "BNB CoinSwitch live stream",
+    "BNB diagnostics futures",
+    "BNB diagnostics spot",
+    "BTC diagnostics futures",
+    "BTC diagnostics spot",
+    "CoinSwitch futures klines feed",
+    "ETH diagnostics futures",
+    "ETH diagnostics spot",
+    "Independent signal auditor workflow stale",
+    "Jackpot option scanner workflow stale",
+    "Option premium SL/TP monitor workflow stale",
+    "Option signal audit workflow stale",
+    "ZEC diagnostics futures",
+    "ZEC diagnostics spot",
+    "Zero Hero early option scanner workflow stale"
   ]
 }
