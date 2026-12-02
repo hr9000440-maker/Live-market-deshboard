@@ -93,7 +93,8 @@ async function analyze(coin) {
   const endpoints = [
     `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=100`,
     `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=1h&limit=100`,
-    `https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=60&limit=100`
+    `https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=60&limit=100`,
+    `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${coin}_USDT&interval=1h&limit=100`
   ];
   let rows, errors = [];
   for (const url of endpoints) {
@@ -102,9 +103,10 @@ async function analyze(coin) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const j = await res.json();
       if (!Array.isArray(j) && j.retCode !== 0) throw new Error(j.retMsg || 'API error');
+      const isGate = url.includes('gateio.ws');
       const data = Array.isArray(j) ? j : (j.result?.list || []);
-      const normalized = data.map(x => Array.isArray(x)
-        ? { t:+x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4], v:+x[5] }
+      const normalized = data.map(x => isGate
+        ? { t:+x[0]*1000, o:+x[5], h:+x[3], l:+x[4], c:+x[2], v:+x[1] }
         : { t:+x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4], v:+x[5] }).sort((a,b)=>a.t-b.t);
       if (normalized.length < 60 || normalized.some(x => ![x.t,x.o,x.h,x.l,x.c,x.v].every(Number.isFinite) || x.c<=0 || x.h<x.l || x.v<0)) throw new Error('Invalid/incomplete candles');
       const unique = [...new Map(normalized.map(x => [x.t, x])).values()];
@@ -112,7 +114,9 @@ async function analyze(coin) {
       if (completed.length < 60) throw new Error('Not enough completed 1h candles');
       const latestClosed = completed[completed.length - 1];
       const ageMs = Date.now() - (latestClosed.t + 3600000);
-      if (ageMs < 0 || ageMs > 30 * 60 * 1000) throw new Error('Latest completed 1h candle is stale (' + Math.round(ageMs / 60000) + 'm old)');
+      // A completed 1H candle can naturally be 0–59 minutes old between hourly closes.
+      // Allow one full 1H interval plus a 5-minute clock/network tolerance; never use an unfinished candle.
+      if (ageMs < 0 || ageMs > 65 * 60 * 1000) throw new Error('Latest completed 1h candle is stale (' + Math.round(ageMs / 60000) + 'm old)');
       rows = completed;
       break;
     } catch (e) { errors.push(e.message); }
