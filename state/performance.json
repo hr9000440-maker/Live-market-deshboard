@@ -842,12 +842,13 @@
       "sl": 835.534,
       "tp1": 811.3460000000001,
       "tp2": 799.2520000000002,
-      "status": "TP1 HIT",
+      "status": "TP2 HIT",
       "createdAt": "2026-12-02T00:26:25.954Z",
-      "lastEvaluatedCandleTime": 1796179500000,
+      "lastEvaluatedCandleTime": 1796181300000,
       "tp1At": "2026-12-02T00:30:00.000Z",
       "trackingSl": 823.44,
-      "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-12-02T03:30:00.000Z"
     },
     {
       "key": "BNB:1796178600000:BUY / LONG",
@@ -858,9 +859,10 @@
       "sl": 565.162,
       "tp1": 571.318,
       "tp2": 574.396,
-      "status": "OPEN",
+      "status": "SL HIT",
       "createdAt": "2026-12-02T02:48:59.531Z",
-      "lastEvaluatedCandleTime": 1796179500000
+      "lastEvaluatedCandleTime": 1796181300000,
+      "closedAt": "2026-12-02T03:30:00.000Z"
     },
     {
       "key": "BTC:1796185800000:BUY / LONG",
@@ -872,7 +874,8 @@
       "tp1": 60586.822,
       "tp2": 60929.534,
       "status": "OPEN",
-      "createdAt": "2026-12-02T04:52:48.987Z"
+      "createdAt": "2026-12-02T04:52:48.987Z",
+      "lastEvaluatedCandleTime": 1796187600000
     },
     {
       "key": "SOL:1796185800000:BUY / LONG",
@@ -884,7 +887,8 @@
       "tp1": 73.375,
       "tp2": 73.81,
       "status": "OPEN",
-      "createdAt": "2026-12-02T04:52:49.965Z"
+      "createdAt": "2026-12-02T04:52:49.965Z",
+      "lastEvaluatedCandleTime": 1796187600000
     }
   ]
 }
