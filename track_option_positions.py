@@ -113,7 +113,7 @@ def main():
             if mark<=0: raise RuntimeError("Premium unavailable")
             # Upgrade older active paper records only when their stored signal ATR and
             # this contract's live delta allow a market-derived risk unit to be rebuilt.
-            if p.get("signal_type") != "JACKPOT" and not float(p.get("risk_unit") or 0):
+            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "OPTION_PREMIUM_PERCENT_V1":
                 try:
                     legacy_atr = float(p.get("signal_atr") or 0)
                 except (TypeError, ValueError):
