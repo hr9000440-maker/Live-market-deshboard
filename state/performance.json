@@ -925,6 +925,28 @@
       "tp1At": "2026-12-02T16:00:00.000Z",
       "trackingSl": 800.34,
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
+    },
+    {
+      "key": "ZEC:1796227200000:SELL / SHORT",
+      "coin": "ZEC",
+      "side": "SELL / SHORT",
+      "candleTime": 1796227200000,
+      "entry": 785.75,
+      "sl": 804.703,
+      "tp1": 766.797,
+      "tp2": 747.844,
+      "status": "OPEN",
+      "createdAt": "2026-12-02T17:23:38.844Z",
+      "signalMetrics": {
+        "rsi14": 36.76,
+        "ema9": 800.0182988126742,
+        "ema21": 808.6272153653402,
+        "atrPct": 1.599,
+        "volumeRatio": 0.931,
+        "candleBodyRatio": 0.102,
+        "closeVsEma9Pct": -1.244,
+        "closeVsEma21Pct": -2.295
+      }
     }
   ]
 }
