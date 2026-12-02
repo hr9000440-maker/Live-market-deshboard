@@ -3,6 +3,7 @@
   "BTC|BTC-2DEC26-59000-C|STRONG BUY CALL": "1796072700000",
   "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT": "1796040000000",
   "ETH|ETH-2DEC26-1700-C|STRONG BUY CALL": "1796076300000",
+  "ETH|ETH-4DEC26-1680-C|STRONG BUY CALL": "1796197500000",
   "MOVEMENT|BNB|STRONG BUY CALL": "1796010000000",
   "MOVEMENT|BNB|STRONG BUY PUT": "1796063400000",
   "MOVEMENT|BTC|STRONG BUY CALL": "1795829400000",
@@ -87,6 +88,25 @@
         1665.3064285714286,
         1673.5707142857143
       ]
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-4DEC26-1680-C",
+      "direction": "BUY CALL",
+      "id": "ETH|ETH-4DEC26-1680-C|STRONG BUY CALL|1796197500000",
+      "option_entry": 23.375100000000003,
+      "option_sl": null,
+      "option_targets": [],
+      "sent_at": 1796198367530,
+      "signal_time": 1796197500000,
+      "source": "ZERO_HERO",
+      "underlying_entry": 1674.55,
+      "underlying_sl": 1664.49,
+      "underlying_targets": [
+        1678.7425,
+        1682.935,
+        1688.525
+      ]
     }
   ],
   "__positions__": [
@@ -166,6 +186,24 @@
         1673.5707142857143
       ],
       "trail_underlying": 1659.2714285714287
+    },
+    {
+      "atr": 2.795000000000008,
+      "best_underlying": 1674.55,
+      "coin": "ETH",
+      "contract": "ETH-4DEC26-1680-C",
+      "direction": "CALL",
+      "entry_premium": 23.375100000000003,
+      "entry_underlying": 1674.55,
+      "key": "ETH|ETH-4DEC26-1680-C|STRONG BUY CALL|1796197500000",
+      "status": "ACTIVE",
+      "target_stage": 0,
+      "targets": [
+        1678.7425,
+        1682.935,
+        1688.525
+      ],
+      "trail_underlying": 1664.49
     }
   ]
 }
