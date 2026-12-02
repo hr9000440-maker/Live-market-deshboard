@@ -830,6 +830,18 @@
       "tp2": 0.9339,
       "status": "OPEN",
       "createdAt": "2026-12-01T22:48:18.460Z"
+    },
+    {
+      "key": "ZEC:1796169600000:SELL / SHORT",
+      "coin": "ZEC",
+      "side": "SELL / SHORT",
+      "candleTime": 1796169600000,
+      "entry": 823.44,
+      "sl": 835.534,
+      "tp1": 811.3460000000001,
+      "tp2": 799.2520000000002,
+      "status": "OPEN",
+      "createdAt": "2026-12-02T00:26:25.954Z"
     }
   ]
 }
