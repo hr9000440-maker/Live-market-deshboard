@@ -142,7 +142,7 @@ def build_candidate(coin, hour_rows, five_rows, source_1h, source_5m):
         return None, "5m Donchian breakout not confirmed"
     if adx < 20 or volume_ratio < 1.20 or body < 0.50 or atr <= 0:
         return None, f"quality gate: ADX={adx:.1f}, volume={volume_ratio:.2f}x, body={body:.2f}"
-    entry = close * (1 + (SLIPPAGE_PER_SIDE_PCT / 100.0) * side)
+    entry = close
     risk = 1.5 * atr
     stop = entry - side * risk
     candidate = {
