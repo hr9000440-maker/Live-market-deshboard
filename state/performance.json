@@ -909,6 +909,18 @@
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
       "breakEvenAt": "2026-12-02T09:15:00.000Z",
       "closedAt": "2026-12-02T09:15:00.000Z"
+    },
+    {
+      "key": "ZEC:1796220000000:SELL / SHORT",
+      "coin": "ZEC",
+      "side": "SELL / SHORT",
+      "candleTime": 1796220000000,
+      "entry": 800.34,
+      "sl": 819.193,
+      "tp1": 781.4870000000001,
+      "tp2": 762.6340000000001,
+      "status": "OPEN",
+      "createdAt": "2026-12-02T15:14:16.267Z"
     }
   ]
 }
