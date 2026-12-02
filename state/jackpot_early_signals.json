@@ -196,14 +196,15 @@
       "entry_premium": 23.375100000000003,
       "entry_underlying": 1674.55,
       "key": "ETH|ETH-4DEC26-1680-C|STRONG BUY CALL|1796197500000",
-      "status": "ACTIVE",
+      "last_bid": 0.011,
+      "status": "CLOSED",
       "target_stage": 0,
       "targets": [
         1678.7425,
         1682.935,
         1688.525
       ],
-      "trail_underlying": 1664.49
+      "trail_underlying": 1671.196
     }
   ]
 }
