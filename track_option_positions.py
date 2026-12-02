@@ -111,27 +111,28 @@ def main():
             mark=float(row.get("mark_price") or 0)
             underlying=float(payload.get("underlying") or 0)
             if mark<=0: raise RuntimeError("Premium unavailable")
-            # Upgrade older active paper records only when their stored signal ATR and
-            # this contract's live delta allow a market-derived risk unit to be rebuilt.
-            if p.get("signal_type") != "JACKPOT" and not float(p.get("risk_unit") or 0):
+            # Migrate older paper records to the configured same-contract premium risk model.
+            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "OPTION_PREMIUM_PERCENT_V1":
                 try:
                     legacy_atr = float(p.get("signal_atr") or 0)
                 except (TypeError, ValueError):
                     legacy_atr = 0.0
                 delta_info = resolve_option_delta(row, underlying)
                 live_delta = float(delta_info["delta"]) if delta_info else 0.0
-                legacy_risk = legacy_atr * live_delta
                 legacy_entry = float(p.get("paper_entry_price") or p.get("entry") or 0)
-                if (legacy_atr > 0 and 0 < live_delta <= 1 and 0 < legacy_risk < legacy_entry):
-                    p["delta"] = live_delta
-                    p["delta_source"] = delta_info["source"]
+                if legacy_entry > 0:
+                    p["delta"] = live_delta or None
+                    if delta_info:
+                        p["delta_source"] = delta_info["source"]
+                    legacy_risk = legacy_entry * 0.25
                     p["risk_unit"] = legacy_risk
+                    p["risk_model"] = "OPTION_PREMIUM_PERCENT_V1"
                     p.pop("monitor_note", None)
-                    p["monitor_state"] = "MARKET_LEVELS_REBUILT_FROM_" + delta_info["source"]
-                    p["sl"] = legacy_entry - legacy_risk
-                    p["tp1"] = legacy_entry + 1.5 * legacy_risk
-                    p["tp2"] = legacy_entry + 2.5 * legacy_risk
-                    p["tp3"] = legacy_entry + 4.0 * legacy_risk
+                    p["monitor_state"] = "OPTION_PREMIUM_PERCENT_LEVELS_REBUILT"
+                    p["sl"] = legacy_entry * 0.75
+                    p["tp1"] = legacy_entry * 1.25
+                    p["tp2"] = legacy_entry * 1.50
+                    p["tp3"] = legacy_entry * 1.75
                     p["market_levels_rebuilt_at"] = datetime.now(timezone.utc).isoformat()
                     changed = True
                 else:
@@ -141,7 +142,7 @@ def main():
                         "tp2": p.get("tp2"), "tp3": p.get("tp3")
                     }
                     p["sl"] = p["tp1"] = p["tp2"] = p["tp3"] = None
-                    p["monitor_note"] = "Market Greeks/IV unavailable; old fixed-percentage levels hidden and not used."
+                    p["monitor_note"] = "Valid same-contract entry premium unavailable; old risk levels hidden until a valid entry is available."
                     p["last_checked"] = datetime.now(timezone.utc).isoformat()
                     changed = True
                     print(coin + " " + str(p.get("contract")) + ": legacy record needs market risk inputs; fixed percentage levels not reused")
@@ -163,7 +164,7 @@ def main():
                     p["planned_tp1"] = p.get("tp1")
                     p["planned_tp2"] = p.get("tp2")
                     p["planned_tp3"] = p.get("tp3")
-                    # Rebase the market-derived levels to the simulated public ASK.
+                    # Rebase the premium-percentage levels to the simulated public ASK.
                     # If the stored market risk unit is missing/invalid, do not activate a
                     # paper position with fabricated stop/targets.
                     if p.get("signal_type") != "JACKPOT":
@@ -177,10 +178,13 @@ def main():
                             changed = True
                             print(coin + " " + str(p.get("contract")) + ": market risk input unavailable; paper entry not activated")
                             continue
-                        p["sl"] = ask_premium - risk_unit
-                        p["tp1"] = ask_premium + 1.5 * risk_unit
-                        p["tp2"] = ask_premium + 2.5 * risk_unit
-                        p["tp3"] = ask_premium + 4.0 * risk_unit
+                        risk_unit = ask_premium * 0.25
+                        p["risk_unit"] = risk_unit
+                        p["risk_model"] = "OPTION_PREMIUM_PERCENT_V1"
+                        p["sl"] = ask_premium * 0.75
+                        p["tp1"] = ask_premium * 1.25
+                        p["tp2"] = ask_premium * 1.50
+                        p["tp3"] = ask_premium * 1.75
                     p["entry_confirmed_at"] = datetime.now(timezone.utc).isoformat()
                     p["entry_fill_method"] = "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
                     p["entry_level_alerted"] = True
@@ -243,9 +247,9 @@ def main():
             move_pct=(premium/paper_entry-1.0)*100.0 if paper_entry>0 else 0.0
             jackpot = p.get("signal_type") == "JACKPOT"
             risk_unit = float(p.get("risk_unit") or 0.0)
-            tp1_label = "2x premium" if jackpot else "1.5R"
-            tp2_label = "5x premium" if jackpot else "2.5R"
-            tp3_label = "10x premium" if jackpot else "4R"
+            tp1_label = "2x premium" if jackpot else "+25% premium"
+            tp2_label = "5x premium" if jackpot else "+50% premium"
+            tp3_label = "10x premium" if jackpot else "+75% premium"
             if premium<=sl:
                 msg=f"📣 OPTION RESULT — 🛑 INITIAL SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nSL: {sl:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
                 p["status"]="STOPPED"
