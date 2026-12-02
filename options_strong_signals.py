@@ -397,7 +397,7 @@ def choose_expiry(rows):
 
 
 def market_risk_levels(entry, atr, delta):
-    """Return option-premium SL/TP levels from underlying ATR and live option delta."""
+    """Return the configured option-premium risk levels; ATR/Greeks remain eligibility inputs."""
     try:
         entry, atr, delta = float(entry), float(atr), abs(float(delta))
     except (TypeError, ValueError):
@@ -406,15 +406,15 @@ def market_risk_levels(entry, atr, delta):
         return None
     if entry <= 0 or atr <= 0 or not 0 < delta <= 1:
         return None
-    risk_unit = atr * delta
-    if not math.isfinite(risk_unit) or risk_unit <= 0 or risk_unit >= entry:
-        return None
+    # Risk is measured on the option premium (same contract and USD unit),
+    # not by multiplying underlying ATR by delta.
+    risk_unit = entry * 0.25
     return {
         "delta": delta, "risk_unit": risk_unit,
-        "sl": entry - risk_unit,
-        "tp1": entry + 1.5 * risk_unit,
-        "tp2": entry + 2.5 * risk_unit,
-        "tp3": entry + 4.0 * risk_unit,
+        "sl": entry * 0.75,
+        "tp1": entry * 1.25,
+        "tp2": entry * 1.50,
+        "tp3": entry * 1.75,
     }
 
 
@@ -465,8 +465,8 @@ def best_option(coin, signal, underlying, payload):
         bid_usd = bid * underlying
         ask_usd = ask * underlying
         limit_usd = ask_usd
-        # Market-derived premium risk: first-order option repricing from live delta
-        # and the confirmed 5m underlying ATR. Never substitute fixed percentages.
+        # Keep the existing ATR/Greeks eligibility checks; calculate risk on this
+        # same contract's USD premium using the configured percentage levels.
         delta_info = resolve_option_delta(row, underlying)
         if delta_info is None:
             continue
