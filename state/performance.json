@@ -873,9 +873,10 @@
       "sl": 59901.398,
       "tp1": 60586.822,
       "tp2": 60929.534,
-      "status": "OPEN",
+      "status": "SL HIT",
       "createdAt": "2026-12-02T04:52:48.987Z",
-      "lastEvaluatedCandleTime": 1796187600000
+      "lastEvaluatedCandleTime": 1796190300000,
+      "closedAt": "2026-12-02T06:00:00.000Z"
     },
     {
       "key": "SOL:1796185800000:BUY / LONG",
@@ -886,9 +887,10 @@
       "sl": 72.505,
       "tp1": 73.375,
       "tp2": 73.81,
-      "status": "OPEN",
+      "status": "SL HIT",
       "createdAt": "2026-12-02T04:52:49.965Z",
-      "lastEvaluatedCandleTime": 1796187600000
+      "lastEvaluatedCandleTime": 1796189400000,
+      "closedAt": "2026-12-02T05:45:00.000Z"
     },
     {
       "key": "DOGE:1796191200000:BUY / LONG",
@@ -900,7 +902,8 @@
       "tp1": 0.060222,
       "tp2": 0.060944,
       "status": "OPEN",
-      "createdAt": "2026-12-02T07:00:38.767Z"
+      "createdAt": "2026-12-02T07:00:38.767Z",
+      "lastEvaluatedCandleTime": 1796195700000
     }
   ]
 }
