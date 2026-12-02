@@ -88,6 +88,25 @@ async function telegram(text) {
   }
   throw new Error('Telegram send failed: ' + errors.join(' | '));
 }
+async function getLiveSpotPrice(coin) {
+  const symbol = coin + 'USDT';
+  const endpoints = [
+    { url: `https://api.binance.com/api/v3/ticker/price?symbol=${symbol}`, parse: j => Number(j.price) },
+    { url: `https://api.bybit.com/v5/market/tickers?category=spot&symbol=${symbol}`, parse: j => Number(j.result?.list?.[0]?.lastPrice) },
+    { url: `https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${coin}_USDT`, parse: j => Number(Array.isArray(j) ? j[0]?.last : NaN) }
+  ];
+  const errors = [];
+  for (const endpoint of endpoints) {
+    try {
+      const res = await fetch(endpoint.url, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const price = endpoint.parse(await res.json());
+      if (!Number.isFinite(price) || price <= 0) throw new Error('Invalid live ticker price');
+      return price;
+    } catch (e) { errors.push(e.message); }
+  }
+  throw new Error('Live spot price unavailable; refusing a potentially late signal: ' + errors.join(' / '));
+}
 async function analyze(coin) {
   const symbol = coin + 'USDT';
   const endpoints = [
@@ -147,12 +166,22 @@ async function analyze(coin) {
   const side = buy ? 'BUY / LONG' : sell ? 'SELL / SHORT' : 'WAIT';
   if (side === 'WAIT') return { coin, side, candleTime: last.t, diagnostics: { rsi: Number(rv.toFixed(1)), belowEma9: last.c < e9, ema9BelowEma21: e9 < e21, bearishCandle, aboveVolumeThreshold: volumeOK, atrPct: Number(atrPct.toFixed(3)) } };
 
-  const entry = last.c;
-  const sl = side === 'BUY / LONG' ? entry - 1.5*atr : entry + 1.5*atr;
+  // Refresh entry against a live spot ticker immediately before alerting.
+  // If the original 1H setup has already reached TP1, suppress it instead of sending a stale entry.
+  const livePrice = await getLiveSpotPrice(coin);
+  const originalRisk = 1.5 * atr;
+  const originalTp1 = side === 'BUY / LONG' ? last.c + originalRisk : last.c - originalRisk;
+  const targetAlreadyReached = side === 'BUY / LONG' ? livePrice >= originalTp1 : livePrice <= originalTp1;
+  if (targetAlreadyReached) {
+    return { coin, side: 'LATE — NO ENTRY', candleTime: last.t, livePrice, originalEntry: last.c, originalTp1,
+      diagnostics: 'TP1 was already reached before the alert scan; stale entry suppressed.' };
+  }
+  const entry = livePrice;
+  const sl = side === 'BUY / LONG' ? entry - originalRisk : entry + originalRisk;
   const risk = Math.abs(entry-sl);
   const tp1 = side === 'BUY / LONG' ? entry+risk : entry-risk;
   const tp2 = side === 'BUY / LONG' ? entry+2*risk : entry-2*risk;
-  return { coin, side, candleTime: last.t, entry, sl, tp1, tp2, rv, e9, e21, atrPct, lastVol:last.v, avgVol };
+  return { coin, side, candleTime: last.t, entry, sl, tp1, tp2, rv, e9, e21, atrPct, lastVol:last.v, avgVol, livePrice };
 }
 
 (async () => {
@@ -162,6 +191,10 @@ async function analyze(coin) {
     try {
       const s = await analyze(coin);
       if (s.side === 'WAIT') { console.log(coin + ': no qualified signal', JSON.stringify(s.diagnostics)); continue; }
+      if (s.side === 'LATE — NO ENTRY') {
+        console.log(coin + ': stale signal suppressed', JSON.stringify({ livePrice: s.livePrice, originalEntry: s.originalEntry, originalTp1: s.originalTp1, reason: s.diagnostics }));
+        continue;
+      }
       const key = coin + ':' + s.candleTime + ':' + s.side;
       if (state[key]) { console.log(coin + ': duplicate skipped'); continue; }
       const direction = s.side;
@@ -170,7 +203,7 @@ async function analyze(coin) {
         '🚨 HIGH-CONFIDENCE 1H UNDERLYING DIRECTION SIGNAL (SPOT DATA)',
         'Coin: ' + coin,
         'Signal: ' + direction,
-        'Entry: ' + fmt(s.entry),
+        'Live Entry (spot at alert time): ' + fmt(s.entry),
         '🛑 SL: ' + fmt(s.sl),
         '🎯 TP1: ' + fmt(s.tp1),
         '🎯 TP2: ' + fmt(s.tp2),
