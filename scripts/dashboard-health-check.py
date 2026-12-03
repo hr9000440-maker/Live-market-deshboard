@@ -151,7 +151,8 @@ def check_coinswitch_futures_feed():
                     fallback_active = bool(item.get("fallback_active"))
                     source = str(item.get("source") or "")
                     if not isinstance(rows, list) or not rows:
-                        raise RuntimeError("candles missing")
+                        fallback_error = str(item.get("fallback_error") or "no fallback error supplied")
+                        raise RuntimeError("candles missing; REST fallback: " + fallback_error[:180])
                     verified_fallback = fallback_active and any(
                         provider in source for provider in (
                             "Binance USD-M Futures REST fallback",
