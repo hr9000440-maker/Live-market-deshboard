@@ -61,28 +61,52 @@ def _get_futures_fallback(coin, now_ms):
         except Exception as exc:
             errors.append(host.split("//", 1)[-1] + ": " + str(exc)[:100])
             payload = None
+    source_name = "Binance USD-M Futures REST fallback"
     if payload is None:
-        message = " | ".join(errors[-3:])[:200]
-        with _futures_fallback_lock:
-            cached = _futures_fallback_cache[coin]
-            cached.update({"fetched_at": time.monotonic(), "error": message})
-            return cached["candles"], message
+        # Binance may be geo-blocked (HTTP 451); use an independent public perpetual-swap feed.
+        try:
+            okx = _fetch_json(
+                "https://www.okx.com/api/v5/market/candles?instId=" + coin + "-USDT-SWAP&bar=15m&limit=200",
+                timeout=8, retries=1
+            )
+            if not isinstance(okx, dict) or okx.get("code") != "0":
+                raise RuntimeError("OKX response: " + str((okx or {}).get("msg", "invalid response")))
+            payload = list(reversed(okx.get("data") or []))
+            if not payload:
+                raise RuntimeError("OKX returned no swap candles")
+            source_name = "OKX USDT swap REST fallback"
+        except Exception as exc:
+            errors.append("OKX USDT swap: " + str(exc)[:100])
+            message = " | ".join(errors[-4:])[:240]
+            with _futures_fallback_lock:
+                cached = _futures_fallback_cache[coin]
+                cached.update({"fetched_at": time.monotonic(), "error": message})
+                return cached["candles"], message
     rows = []
     for item in payload:
         try:
-            if not isinstance(item, list) or len(item) < 8:
+            if not isinstance(item, list) or len(item) < 6:
                 continue
             start_time = int(item[0])
             op, high, low, close = map(float, (item[1], item[2], item[3], item[4]))
-            volume, quote_volume, close_time = float(item[5]), float(item[7]), int(item[6])
+            volume = float(item[5])
+            if source_name == "OKX USDT swap REST fallback":
+                quote_volume = float(item[7]) if len(item) > 7 else 0.0
+                close_time = start_time + 15 * 60 * 1000 - 1
+                is_closed = (len(item) > 8 and str(item[8]) == "1") or close_time <= now_ms
+            else:
+                if len(item) < 8:
+                    continue
+                quote_volume, close_time = float(item[7]), int(item[6])
+                is_closed = close_time <= now_ms
             if start_time <= 0 or min(op, high, low, close) <= 0 or high < max(op, close, low) or low > min(op, close, high) or volume < 0:
                 continue
             rows.append({
                 "symbol": coin + "USDT", "interval": 15, "open": op, "high": high,
                 "low": low, "close": close, "volume": volume, "quote_volume": quote_volume,
                 "start_time": start_time, "close_time": close_time,
-                "closed": close_time <= now_ms, "exchange_update_time": now_ms,
-                "source": "Binance USD-M Futures REST fallback",
+                "closed": is_closed, "exchange_update_time": now_ms,
+                "source": source_name,
             })
         except (TypeError, ValueError, OverflowError):
             continue
@@ -1202,6 +1226,7 @@ def diagnostics_report():
                 ("Bybit", "https://api.bybit.com/v5/market/tickers?category=linear&symbol=" + coin + "USDT", "bybit"),
                 ("Binance USD-M", "https://fapi.binance.com/fapi/v1/ticker/price?symbol=" + coin + "USDT", "price"),
                 ("Binance USD-M mirror", "https://fapi1.binance.com/fapi/v1/ticker/price?symbol=" + coin + "USDT", "price"),
+                ("OKX USDT swap", "https://www.okx.com/api/v5/market/ticker?instId=" + coin + "-USDT-SWAP", "okx"),
             ]
         for label, url, kind in providers:
             try:
@@ -1212,6 +1237,11 @@ def diagnostics_report():
                     rows = (payload.get("result") or {}).get("list") or []
                     field = "lastPrice" if market == "spot" else "markPrice"
                     price = float((rows[0] or {}).get(field) or 0) if rows else 0
+                elif kind == "okx":
+                    if not isinstance(payload, dict) or payload.get("code") != "0":
+                        raise RuntimeError("OKX ticker response: " + str((payload or {}).get("msg", "invalid response")))
+                    ticker_rows = payload.get("data") or []
+                    price = float((ticker_rows[0] or {}).get("last") or 0) if ticker_rows else 0
                 else:
                     price = float(payload.get("price") or 0)
                 if price <= 0:
