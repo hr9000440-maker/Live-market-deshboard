@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "ZEC:BUY:1796305500000",
       "coin": "ZEC",
@@ -19,14 +20,17 @@
       "ema9": 729.0949803280735,
       "ema21": 723.3802420745028,
       "opened_at": "2026-12-03T14:11:21.449239+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
+      "status": "CLOSED",
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796305500000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1796305500000,
+      "tp1_hit_at": "2026-12-03T16:35:34.787600+00:00",
+      "exit": 811.8842857142857,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-03T16:35:34.787600+00:00",
+      "pnl_inr": 31.0
+    },
     {
       "id": "BNB:SELL:1795795200000",
       "coin": "BNB",
@@ -280,7 +284,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-03T14:11:32.589724+00:00",
+  "last_update": "2026-12-03T16:35:46.767263+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1796305500000",
