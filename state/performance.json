@@ -1017,7 +1017,7 @@
       "sl": 69.877,
       "tp1": 64.76299999999999,
       "tp2": 62.20599999999999,
-      "status": "OPEN",
+      "status": "SL HIT",
       "createdAt": "2026-12-03T20:33:26.872Z",
       "signalMetrics": {
         "rsi14": 40.59,
@@ -1028,7 +1028,9 @@
         "candleBodyRatio": 0.447,
         "closeVsEma9Pct": -0.676,
         "closeVsEma21Pct": -1.939
-      }
+      },
+      "lastEvaluatedCandleTime": 1796332500000,
+      "closedAt": "2026-12-03T21:30:00.000Z"
     }
   ]
 }
