@@ -1,4 +1,5 @@
 name: Independent Zero Hero and Gamma Blast Signal Auditor
+# Scheduled scanner reactivation: keep the main-branch workflow exercised on pushes and cron.
 on:
   push:
     branches: [main]
