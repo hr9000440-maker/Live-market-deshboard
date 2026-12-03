@@ -2,15 +2,13 @@
   "active_issues": [
     "BNB CoinSwitch live stream",
     "BNB diagnostics futures",
-    "BTC CoinSwitch live stream",
     "BTC diagnostics futures",
     "CoinSwitch futures klines feed",
-    "ETH CoinSwitch live stream",
+    "DOGE options gateway",
     "ETH diagnostics futures",
     "Independent signal auditor workflow stale",
     "Jackpot option scanner workflow stale",
     "Option Telegram scanner workflow stale",
-    "Telegram bot/chat check",
     "ZEC CoinSwitch live stream",
     "ZEC diagnostics futures",
     "Zero Hero early option scanner workflow stale"
@@ -18,15 +16,13 @@
   "alerted_issues": [
     "BNB CoinSwitch live stream",
     "BNB diagnostics futures",
-    "BTC CoinSwitch live stream",
     "BTC diagnostics futures",
     "CoinSwitch futures klines feed",
-    "ETH CoinSwitch live stream",
+    "DOGE options gateway",
     "ETH diagnostics futures",
     "Independent signal auditor workflow stale",
     "Jackpot option scanner workflow stale",
     "Option Telegram scanner workflow stale",
-    "Telegram bot/chat check",
     "ZEC CoinSwitch live stream",
     "ZEC diagnostics futures",
     "Zero Hero early option scanner workflow stale"
