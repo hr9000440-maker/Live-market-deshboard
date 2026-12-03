@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Read-only health checks for dashboard, option gateway, Telegram config and signal workflows."""
+"""Read-only health checks for dashboard, option gateway, Telegram config and signal workflows.
+Accepts verified per-coin futures REST fallback while still reporting unavailable feeds.
+"""
 import json, os, sys, time, datetime, urllib.request, urllib.parse, py_compile, subprocess
 
 BASE = "https://live-market-deshboard.onrender.com"
