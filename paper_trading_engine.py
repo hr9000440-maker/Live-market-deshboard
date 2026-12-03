@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""No-money paper trading engine. Bybit public linear candles with Binance fallback."""
+"""No-money paper trading engine. Bybit linear, Binance USD-M and OKX swap fallback."""
 import json, os, time, math, urllib.request, datetime
 STATE_PATH="paper_trades.json"
 COINS=["BTC","ETH","BNB","ZEC"]
@@ -24,6 +24,7 @@ def candles(symbol, interval, limit=80):
     sources = (
         ("Bybit linear", "bybit"),
         ("Binance USD-M", "binance"),
+        ("OKX USDT swap", "okx"),
     )
     for source_name, source in sources:
         try:
@@ -37,12 +38,33 @@ def candles(symbol, interval, limit=80):
                 if not isinstance(raw, list):
                     raise RuntimeError("Bybit linear candles missing")
                 raw = list(reversed(raw))
+            elif source == "binance":
+                errors_for_host = []
+                raw = None
+                for host in ("https://fapi.binance.com", "https://fapi1.binance.com", "https://fapi2.binance.com"):
+                    try:
+                        candidate = get_json(
+                            f"{host}/fapi/v1/klines?symbol={symbol}USDT&interval={interval}&limit={limit}"
+                        )
+                        if not isinstance(candidate, list):
+                            raise RuntimeError("invalid candle list")
+                        raw = candidate
+                        break
+                    except Exception as host_error:
+                        errors_for_host.append(host.split("//", 1)[-1] + ": " + str(host_error)[:90])
+                if raw is None:
+                    raise RuntimeError("Binance USD-M mirrors unavailable: " + " | ".join(errors_for_host))
             else:
-                raw = get_json(
-                    f"https://fapi.binance.com/fapi/v1/klines?symbol={symbol}USDT&interval={interval}&limit={limit}"
+                # OKX public USDT-margined perpetual swap is an independent futures source.
+                payload = get_json(
+                    f"https://www.okx.com/api/v5/market/candles?instId={symbol}-USDT-SWAP&bar={interval}&limit={limit}"
                 )
+                if not isinstance(payload, dict) or payload.get("code") != "0":
+                    raise RuntimeError("OKX swap response: " + str((payload or {}).get("msg", "invalid response")))
+                raw = (payload.get("data") or [])
                 if not isinstance(raw, list):
-                    raise RuntimeError("Binance USD-M candles missing")
+                    raise RuntimeError("OKX swap candles missing")
+                raw = list(reversed(raw))
 
             rows = []
             seen = set()
