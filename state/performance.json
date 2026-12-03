@@ -1007,6 +1007,28 @@
       "trackingSl": 0.929,
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
       "closedAt": "2026-12-03T05:30:00.000Z"
+    },
+    {
+      "key": "SOL:1796324400000:SELL / SHORT",
+      "coin": "SOL",
+      "side": "SELL / SHORT",
+      "candleTime": 1796324400000,
+      "entry": 67.32,
+      "sl": 69.877,
+      "tp1": 64.76299999999999,
+      "tp2": 62.20599999999999,
+      "status": "OPEN",
+      "createdAt": "2026-12-03T20:33:26.872Z",
+      "signalMetrics": {
+        "rsi14": 40.59,
+        "ema9": 66.94244913066443,
+        "ema21": 67.80460085973225,
+        "atrPct": 2.564,
+        "volumeRatio": 1.574,
+        "candleBodyRatio": 0.447,
+        "closeVsEma9Pct": -0.676,
+        "closeVsEma21Pct": -1.939
+      }
     }
   ]
 }
