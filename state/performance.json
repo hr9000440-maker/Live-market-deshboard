@@ -974,6 +974,28 @@
         "closeVsEma21Pct": -0.751
       },
       "lastEvaluatedCandleTime": 1796259600000
+    },
+    {
+      "key": "XRP:1796263200000:SELL / SHORT",
+      "coin": "XRP",
+      "side": "SELL / SHORT",
+      "candleTime": 1796263200000,
+      "entry": 0.929,
+      "sl": 0.93957,
+      "tp1": 0.9184300000000001,
+      "tp2": 0.9078600000000001,
+      "status": "OPEN",
+      "createdAt": "2026-12-03T03:40:59.511Z",
+      "signalMetrics": {
+        "rsi14": 37.96,
+        "ema9": 0.9332164017568734,
+        "ema21": 0.9373760855483919,
+        "atrPct": 0.759,
+        "volumeRatio": 1.534,
+        "candleBodyRatio": 0.767,
+        "closeVsEma9Pct": -0.463,
+        "closeVsEma21Pct": -0.904
+      }
     }
   ]
 }
