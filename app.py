@@ -1355,11 +1355,30 @@ def coinswitch_futures_klines():
         rows = coin_data.get("candles") or []
         last = rows[-1] if rows else None
         age_ms = (now_ms - int(last.get("exchange_update_time") or 0)) if last else None
-        if not last or not last.get("exchange_update_time") or age_ms is None or age_ms > 120000:
+        completed = [
+            row for row in rows
+            if row.get("closed") and int(row.get("close_time") or 0) <= now_ms
+        ]
+        latest_completed_age = (
+            now_ms - int(completed[-1].get("close_time") or 0)
+        ) if completed else None
+        # A newly connected WebSocket may send one fresh but still-open candle.
+        # Freshness alone is not enough: use REST fallback until a completed,
+        # usable 15m candle is available for this coin.
+        needs_fallback = (
+            not last
+            or not last.get("exchange_update_time")
+            or age_ms is None
+            or age_ms > 120000
+            or not completed
+            or latest_completed_age is None
+            or latest_completed_age > 1800000
+        )
+        if needs_fallback:
             fallback_rows, fallback_error = _get_futures_fallback(coin, now_ms)
             if fallback_rows:
                 coin_data["candles"] = fallback_rows
-                coin_data["source"] = "Binance USD-M Futures REST fallback"
+                coin_data["source"] = fallback_rows[-1].get("source") or "Futures REST fallback"
                 coin_data["fallback_active"] = True
                 coin_data["fallback_error"] = None
             else:
