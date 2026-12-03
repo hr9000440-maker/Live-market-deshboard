@@ -1,26 +1,23 @@
 {
-  "generated_at_utc": "2026-12-03T02:06:41.829918+00:00",
-  "total_signals": 66,
+  "generated_at_utc": "2026-12-03T08:19:44.109862+00:00",
+  "total_signals": 67,
   "status_counts": {
-    "TP2 HIT": 14,
+    "TP2 HIT": 18,
     "SL AFTER TP1": 10,
     "SL HIT": 32,
-    "BREAKEVEN AFTER TP1": 7,
-    "TP1 HIT": 2,
-    "OPEN": 1
+    "BREAKEVEN AFTER TP1": 7
   },
   "outcome_counts": {
-    "WIN": 14,
-    "MIXED_OR_UNRESOLVED": 19,
-    "LOSS": 32,
-    "OPEN": 1
+    "WIN": 18,
+    "MIXED_OR_UNRESOLVED": 17,
+    "LOSS": 32
   },
-  "decisive_tp2_vs_sl": 46,
-  "tp2_wins": 14,
+  "decisive_tp2_vs_sl": 50,
+  "tp2_wins": 18,
   "sl_losses": 32,
-  "tp2_rate_pct_among_decisive": 30.4,
-  "open_signals": 1,
-  "mixed_or_unresolved": 19,
+  "tp2_rate_pct_among_decisive": 36.0,
+  "open_signals": 0,
+  "mixed_or_unresolved": 17,
   "by_coin": {
     "BNB": {
       "LOSS": 4,
@@ -48,15 +45,14 @@
       "LOSS": 3
     },
     "XRP": {
-      "WIN": 2,
+      "WIN": 4,
       "MIXED_OR_UNRESOLVED": 2,
-      "LOSS": 9,
-      "OPEN": 1
+      "LOSS": 9
     },
     "ZEC": {
       "LOSS": 6,
-      "MIXED_OR_UNRESOLVED": 3,
-      "WIN": 3
+      "MIXED_OR_UNRESOLVED": 1,
+      "WIN": 5
     }
   },
   "by_side": {
@@ -66,10 +62,9 @@
       "WIN": 9
     },
     "SELL / SHORT": {
-      "WIN": 5,
-      "MIXED_OR_UNRESOLVED": 12,
-      "LOSS": 13,
-      "OPEN": 1
+      "WIN": 9,
+      "MIXED_OR_UNRESOLVED": 10,
+      "LOSS": 13
     }
   },
   "cohort_comparisons": [
@@ -100,18 +95,18 @@
     {
       "type": "coin",
       "name": "XRP",
-      "decisive": 11,
-      "wins": 2,
+      "decisive": 13,
+      "wins": 4,
       "losses": 9,
-      "win_rate_pct": 18.2
+      "win_rate_pct": 30.8
     },
     {
       "type": "coin",
       "name": "ZEC",
-      "decisive": 9,
-      "wins": 3,
+      "decisive": 11,
+      "wins": 5,
       "losses": 6,
-      "win_rate_pct": 33.3
+      "win_rate_pct": 45.5
     },
     {
       "type": "side",
@@ -124,10 +119,10 @@
     {
       "type": "side",
       "name": "SELL / SHORT",
-      "decisive": 18,
-      "wins": 5,
+      "decisive": 22,
+      "wins": 9,
       "losses": 13,
-      "win_rate_pct": 27.8
+      "win_rate_pct": 40.9
     }
   ],
   "indicator_comparisons": [],
@@ -135,10 +130,8 @@
     "समग्र TP2 बनाम SL सफलता दर 40% से कम है। नए फ़िल्टर लागू न करें; पहले 1H trend, candle confirmation और live-entry slippage की अलग-अलग Paper Testing करें।",
     "BNB (coin) समूह में 6 निर्णायक परिणामों पर TP2 दर 33.3% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
     "BTC (coin) समूह में 7 निर्णायक परिणामों पर TP2 दर 28.6% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
-    "XRP (coin) समूह में 11 निर्णायक परिणामों पर TP2 दर 18.2% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
-    "ZEC (coin) समूह में 9 निर्णायक परिणामों पर TP2 दर 33.3% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
-    "BUY / LONG (side) समूह में 28 निर्णायक परिणामों पर TP2 दर 32.1% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
-    "SELL / SHORT (side) समूह में 18 निर्णायक परिणामों पर TP2 दर 27.8% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।"
+    "XRP (coin) समूह में 13 निर्णायक परिणामों पर TP2 दर 30.8% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
+    "BUY / LONG (side) समूह में 28 निर्णायक परिणामों पर TP2 दर 32.1% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।"
   ],
   "limitations": [
     "TP2 vs SL दर केवल निर्णायक TP2 HIT और SL HIT रिकॉर्ड पर आधारित है; mixed/ambiguous/open परिणाम अलग रखे गए हैं।",
