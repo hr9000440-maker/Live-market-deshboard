@@ -919,12 +919,13 @@
       "sl": 819.193,
       "tp1": 781.4870000000001,
       "tp2": 762.6340000000001,
-      "status": "TP1 HIT",
+      "status": "TP2 HIT",
       "createdAt": "2026-12-02T15:14:16.267Z",
-      "lastEvaluatedCandleTime": 1796269500000,
+      "lastEvaluatedCandleTime": 1796273100000,
       "tp1At": "2026-12-02T16:00:00.000Z",
       "trackingSl": 800.34,
-      "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-12-03T05:00:00.000Z"
     },
     {
       "key": "ZEC:1796227200000:SELL / SHORT",
@@ -935,7 +936,7 @@
       "sl": 804.703,
       "tp1": 766.797,
       "tp2": 747.844,
-      "status": "TP1 HIT",
+      "status": "TP2 HIT",
       "createdAt": "2026-12-02T17:23:38.844Z",
       "signalMetrics": {
         "rsi14": 36.76,
@@ -947,10 +948,11 @@
         "closeVsEma9Pct": -1.244,
         "closeVsEma21Pct": -2.295
       },
-      "lastEvaluatedCandleTime": 1796269500000,
+      "lastEvaluatedCandleTime": 1796274900000,
       "tp1At": "2026-12-02T23:45:00.000Z",
       "trackingSl": 785.75,
-      "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-12-03T05:30:00.000Z"
     },
     {
       "key": "XRP:1796248800000:SELL / SHORT",
@@ -961,7 +963,7 @@
       "sl": 0.94301,
       "tp1": 0.92139,
       "tp2": 0.9105800000000001,
-      "status": "OPEN",
+      "status": "TP2 HIT",
       "createdAt": "2026-12-02T23:11:11.401Z",
       "signalMetrics": {
         "rsi14": 38.83,
@@ -973,7 +975,11 @@
         "closeVsEma9Pct": -0.406,
         "closeVsEma21Pct": -0.751
       },
-      "lastEvaluatedCandleTime": 1796269500000
+      "lastEvaluatedCandleTime": 1796274900000,
+      "tp1At": "2026-12-03T05:15:00.000Z",
+      "trackingSl": 0.9322,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-12-03T05:30:00.000Z"
     },
     {
       "key": "XRP:1796263200000:SELL / SHORT",
@@ -984,7 +990,7 @@
       "sl": 0.93957,
       "tp1": 0.9184300000000001,
       "tp2": 0.9078600000000001,
-      "status": "OPEN",
+      "status": "TP2 HIT",
       "createdAt": "2026-12-03T03:40:59.511Z",
       "signalMetrics": {
         "rsi14": 37.96,
@@ -996,7 +1002,11 @@
         "closeVsEma9Pct": -0.463,
         "closeVsEma21Pct": -0.904
       },
-      "lastEvaluatedCandleTime": 1796269500000
+      "lastEvaluatedCandleTime": 1796274900000,
+      "tp1At": "2026-12-03T05:15:00.000Z",
+      "trackingSl": 0.929,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1",
+      "closedAt": "2026-12-03T05:30:00.000Z"
     }
   ]
 }
