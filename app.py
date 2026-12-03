@@ -33,53 +33,76 @@ feed = {
 }
 _socket_thread_started = False
 
-# REST fallback for BNB USD-M futures only when the CoinSwitch stream is absent/stale.
-# Cached to avoid repeatedly hitting the public endpoint during dashboard polling.
-_bnb_fallback_lock = threading.RLock()
-_bnb_fallback_cache = {"fetched_at": 0.0, "candles": [], "error": None}
+# Cached Binance USD-M Futures REST fallback for every supported underlying.
+# CoinSwitch remains preferred; REST is used only when that coin's WebSocket candle is stale.
+_futures_fallback_lock = threading.RLock()
+_futures_fallback_cache = {coin: {"fetched_at": 0.0, "candles": [], "error": None} for coin in COINS}
+
+
+def _get_futures_fallback(coin, now_ms):
+    coin = str(coin).upper()
+    if coin not in COINS:
+        return [], "unsupported fallback symbol"
+    with _futures_fallback_lock:
+        cached = _futures_fallback_cache[coin]
+        if time.monotonic() - cached["fetched_at"] < 45:
+            return cached["candles"], cached["error"]
+    errors = []
+    payload = None
+    for host in ("https://fapi.binance.com", "https://fapi1.binance.com", "https://fapi2.binance.com"):
+        try:
+            payload = _fetch_json(
+                host + "/fapi/v1/klines?symbol=" + coin + "USDT&interval=15m&limit=200",
+                timeout=6, retries=1
+            )
+            if not isinstance(payload, list):
+                raise RuntimeError("invalid candle list")
+            break
+        except Exception as exc:
+            errors.append(host.split("//", 1)[-1] + ": " + str(exc)[:100])
+            payload = None
+    if payload is None:
+        message = " | ".join(errors[-3:])[:200]
+        with _futures_fallback_lock:
+            cached = _futures_fallback_cache[coin]
+            cached.update({"fetched_at": time.monotonic(), "error": message})
+            return cached["candles"], message
+    rows = []
+    for item in payload:
+        try:
+            if not isinstance(item, list) or len(item) < 8:
+                continue
+            start_time = int(item[0])
+            op, high, low, close = map(float, (item[1], item[2], item[3], item[4]))
+            volume, quote_volume, close_time = float(item[5]), float(item[7]), int(item[6])
+            if start_time <= 0 or min(op, high, low, close) <= 0 or high < max(op, close, low) or low > min(op, close, high) or volume < 0:
+                continue
+            rows.append({
+                "symbol": coin + "USDT", "interval": 15, "open": op, "high": high,
+                "low": low, "close": close, "volume": volume, "quote_volume": quote_volume,
+                "start_time": start_time, "close_time": close_time,
+                "closed": close_time <= now_ms, "exchange_update_time": now_ms,
+                "source": "Binance USD-M Futures REST fallback",
+            })
+        except (TypeError, ValueError, OverflowError):
+            continue
+    if not rows:
+        message = "Binance Futures returned no valid " + coin + " candles"
+        with _futures_fallback_lock:
+            cached = _futures_fallback_cache[coin]
+            cached.update({"fetched_at": time.monotonic(), "error": message})
+            return cached["candles"], message
+    rows = rows[-200:]
+    with _futures_fallback_lock:
+        _futures_fallback_cache[coin].update({
+            "fetched_at": time.monotonic(), "candles": rows, "error": None
+        })
+    return rows, None
 
 
 def _get_bnb_futures_fallback(now_ms):
-    with _bnb_fallback_lock:
-        if time.monotonic() - _bnb_fallback_cache["fetched_at"] < 45:
-            return _bnb_fallback_cache["candles"], _bnb_fallback_cache["error"]
-    try:
-        payload = _fetch_json(
-            "https://fapi.binance.com/fapi/v1/klines?symbol=BNBUSDT&interval=15m&limit=200",
-            timeout=6, retries=1
-        )
-        if not isinstance(payload, list):
-            raise RuntimeError("Binance Futures returned an invalid candle list")
-        rows = []
-        for item in payload:
-            if not isinstance(item, list) or len(item) < 7:
-                continue
-            start, high, low, close = int(item[0]), float(item[2]), float(item[3]), float(item[4])
-            close_time = int(item[6])
-            if start <= 0 or min(high, low, close) <= 0 or high < low:
-                continue
-            rows.append({
-                "symbol": "BNBUSDT", "interval": 15,
-                "open": float(item[1]), "high": high, "low": low, "close": close,
-                "volume": float(item[5]), "quote_volume": float(item[7]) if len(item) > 7 else 0.0,
-                "start_time": start, "close_time": close_time,
-                "closed": close_time <= now_ms,
-                "exchange_update_time": now_ms,
-                "source": "Binance USD-M Futures REST fallback",
-            })
-        if not rows:
-            raise RuntimeError("Binance Futures returned no valid BNB candles")
-        with _bnb_fallback_lock:
-            _bnb_fallback_cache.update({
-                "fetched_at": time.monotonic(), "candles": rows[-200:], "error": None
-            })
-        return rows[-200:], None
-    except Exception as exc:
-        message = str(exc)[:200]
-        with _bnb_fallback_lock:
-            _bnb_fallback_cache.update({"fetched_at": time.monotonic(), "error": message})
-            cached = _bnb_fallback_cache["candles"]
-        return cached, message
+    # Backwards-compatible wrapper for existing BNB call sites.
+    return _get_futures_fallback("BNB", now_ms)
 
 
 def _utc_now():
@@ -1242,20 +1265,26 @@ def diagnostics_report():
             stream["coins"][coin] = {"candles": len(rows), "age_seconds": age,
                                      "fresh": bool(age is not None and age <= 120),
                                      "source": "CoinSwitch Futures V2 WebSocket"}
-        # BNB has a bounded Binance REST fallback. Report its actual fetch age instead
-        # of flagging the absent websocket timestamp as age=None when fallback is healthy.
-        fallback_rows, fallback_error = _get_bnb_futures_fallback(now_ms)
-        if fallback_rows:
-            with _bnb_fallback_lock:
-                fetched_at = _bnb_fallback_cache.get("fetched_at", 0)
-            fallback_age = max(0, int(time.monotonic() - fetched_at)) if fetched_at else None
-            if fallback_age is not None and fallback_age <= 120:
-                stream["coins"]["BNB"] = {
-                    "candles": len(fallback_rows), "age_seconds": fallback_age,
-                    "fresh": True, "source": "Binance USD-M Futures REST fallback"
-                }
-        elif fallback_error:
-            stream["coins"]["BNB"]["fallback_error"] = fallback_error[:160]
+        # If an individual CoinSwitch stream is stale, try a bounded Binance REST
+        # fallback for that same underlying. Preserve the original WebSocket state in
+        # the response and explicitly label the selected source.
+        for fallback_coin in COINS:
+            current = stream["coins"].get(fallback_coin, {})
+            if current.get("fresh"):
+                continue
+            fallback_rows, fallback_error = _get_futures_fallback(fallback_coin, now_ms)
+            if fallback_rows:
+                with _futures_fallback_lock:
+                    fetched_at = _futures_fallback_cache[fallback_coin].get("fetched_at", 0)
+                fallback_age = max(0, int(time.monotonic() - fetched_at)) if fetched_at else None
+                if fallback_age is not None and fallback_age <= 120:
+                    stream["coins"][fallback_coin] = {
+                        "candles": len(fallback_rows), "age_seconds": fallback_age,
+                        "fresh": True, "source": "Binance USD-M Futures REST fallback",
+                        "websocket_stale": True,
+                    }
+            elif fallback_error:
+                current["fallback_error"] = fallback_error[:160]
 
     with _browser_error_lock:
         browser_errors = list(_browser_errors[-10:])
@@ -1292,24 +1321,24 @@ def coinswitch_futures_klines():
             "coins": feed["coins"],
         }
     now_ms = int(time.time() * 1000)
-    bnb = snapshot["coins"].get("BNB", {})
-    bnb_rows = bnb.get("candles") or []
-    bnb_last = bnb_rows[-1] if bnb_rows else None
-    bnb_age = (now_ms - int(bnb_last.get("exchange_update_time") or 0)) if bnb_last else None
-    if not bnb_last or not bnb_last.get("exchange_update_time") or bnb_age > 120000:
-        fallback_rows, fallback_error = _get_bnb_futures_fallback(now_ms)
-        if fallback_rows:
-            bnb["candles"] = fallback_rows
-            bnb["source"] = "Binance USD-M Futures REST fallback"
-            bnb["fallback_active"] = True
-            bnb["fallback_error"] = None
+    for coin, coin_data in snapshot["coins"].items():
+        rows = coin_data.get("candles") or []
+        last = rows[-1] if rows else None
+        age_ms = (now_ms - int(last.get("exchange_update_time") or 0)) if last else None
+        if not last or not last.get("exchange_update_time") or age_ms is None or age_ms > 120000:
+            fallback_rows, fallback_error = _get_futures_fallback(coin, now_ms)
+            if fallback_rows:
+                coin_data["candles"] = fallback_rows
+                coin_data["source"] = "Binance USD-M Futures REST fallback"
+                coin_data["fallback_active"] = True
+                coin_data["fallback_error"] = None
+            else:
+                coin_data["fallback_active"] = False
+                coin_data["fallback_error"] = fallback_error
         else:
-            bnb["fallback_active"] = False
-            bnb["fallback_error"] = fallback_error
-    else:
-        bnb["source"] = "CoinSwitch Futures V2 WebSocket"
-        bnb["fallback_active"] = False
-        bnb["fallback_error"] = None
+            coin_data["source"] = "CoinSwitch Futures V2 WebSocket"
+            coin_data["fallback_active"] = False
+            coin_data["fallback_error"] = None
     for coin_data in snapshot["coins"].values():
         rows = coin_data["candles"]
         last = rows[-1] if rows else None
@@ -1318,8 +1347,8 @@ def coinswitch_futures_klines():
         coin_data["last_candle_closed"] = last["closed"] if last else None
         coin_data["age_seconds"] = max(0, int((now_ms - last["exchange_update_time"]) / 1000)) if last and last["exchange_update_time"] else None
         coin_data["fresh"] = bool(last and last["exchange_update_time"] and now_ms - last["exchange_update_time"] <= 120000)
-    if bnb.get("fallback_active"):
-        snapshot["source"] = "CoinSwitch Futures V2 WebSocket + Binance USD-M Futures BNB fallback"
+    if any(item.get("fallback_active") for item in snapshot["coins"].values()):
+        snapshot["source"] = "CoinSwitch Futures V2 WebSocket + Binance USD-M Futures REST fallback (per coin)"
     response = make_response(jsonify(snapshot))
     response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
