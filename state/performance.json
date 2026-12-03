@@ -921,7 +921,7 @@
       "tp2": 762.6340000000001,
       "status": "TP1 HIT",
       "createdAt": "2026-12-02T15:14:16.267Z",
-      "lastEvaluatedCandleTime": 1796252400000,
+      "lastEvaluatedCandleTime": 1796259600000,
       "tp1At": "2026-12-02T16:00:00.000Z",
       "trackingSl": 800.34,
       "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
@@ -935,7 +935,7 @@
       "sl": 804.703,
       "tp1": 766.797,
       "tp2": 747.844,
-      "status": "OPEN",
+      "status": "TP1 HIT",
       "createdAt": "2026-12-02T17:23:38.844Z",
       "signalMetrics": {
         "rsi14": 36.76,
@@ -947,7 +947,10 @@
         "closeVsEma9Pct": -1.244,
         "closeVsEma21Pct": -2.295
       },
-      "lastEvaluatedCandleTime": 1796252400000
+      "lastEvaluatedCandleTime": 1796259600000,
+      "tp1At": "2026-12-02T23:45:00.000Z",
+      "trackingSl": 785.75,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
     },
     {
       "key": "XRP:1796248800000:SELL / SHORT",
@@ -969,7 +972,8 @@
         "candleBodyRatio": 0.184,
         "closeVsEma9Pct": -0.406,
         "closeVsEma21Pct": -0.751
-      }
+      },
+      "lastEvaluatedCandleTime": 1796259600000
     }
   ]
 }
