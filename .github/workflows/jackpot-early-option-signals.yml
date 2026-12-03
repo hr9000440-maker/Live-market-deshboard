@@ -1,4 +1,5 @@
 name: BTC ETH BNB ZEC Zero Hero 1h Direction 5m Entry
+# Scheduled scanner reactivation: keep the main-branch workflow exercised on pushes and cron.
 on:
   push:
     branches:
