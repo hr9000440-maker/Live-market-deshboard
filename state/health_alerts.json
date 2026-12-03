@@ -8,10 +8,13 @@
     "CoinSwitch futures klines feed",
     "ETH CoinSwitch live stream",
     "ETH diagnostics futures",
+    "Independent signal auditor workflow stale",
     "Jackpot option scanner workflow stale",
+    "Option Telegram scanner latest run",
     "Option Telegram scanner workflow stale",
-    "Option premium SL/TP monitor workflow stale",
-    "ZEC diagnostics futures"
+    "ZEC CoinSwitch live stream",
+    "ZEC diagnostics futures",
+    "Zero Hero early option scanner workflow stale"
   ],
   "alerted_issues": [
     "1H Crypto Telegram signal scanner workflow stale",
@@ -22,9 +25,12 @@
     "CoinSwitch futures klines feed",
     "ETH CoinSwitch live stream",
     "ETH diagnostics futures",
+    "Independent signal auditor workflow stale",
     "Jackpot option scanner workflow stale",
+    "Option Telegram scanner latest run",
     "Option Telegram scanner workflow stale",
-    "Option premium SL/TP monitor workflow stale",
-    "ZEC diagnostics futures"
+    "ZEC CoinSwitch live stream",
+    "ZEC diagnostics futures",
+    "Zero Hero early option scanner workflow stale"
   ]
 }
