@@ -1091,7 +1091,7 @@ function renderCryptoMovementLog(){
  const rows=getCryptoMovementLog(),count=document.getElementById('movementCount'),last=document.getElementById('movementLast'),tbody=document.getElementById('movementRows');
  if(count)count.textContent=rows.length.toLocaleString('en-IN');
  if(last)last.textContent=rows.length?rows[0].time+' • '+rows[0].coin:'—';
- if(tbody)tbody.innerHTML=rows.slice(0,100).map(x=>'<tr><td>'+x.time+'</td><td>'+x.coin+'</td><td>'+fmt(x.price)+'</td><td>'+fmt(x.open)+'</td><td>'+fmt(x.high)+'</td><td>'+fmt(x.low)+'</td><td>'+fmt(x.rsi)+'</td><td>'+fmt(x.ema9)+'</td><td>'+fmt(x.ema21)+'</td><td>'+x.side+'</td></tr>').join('')||'<tr><td colspan="10">Capture शुरू होने का इंतज़ार…</td></tr>';
+ if(tbody)tbody.innerHTML=rows.slice(0,100).map(x=>'<tr><td>'+x.time+'</td><td>'+x.coin+'</td><td>'+fmt(x.price)+'</td><td>'+fmt(x.open)+'</td><td>'+fmt(x.high)+'</td><td>'+fmt(x.low)+'</td><td>'+fmt(x.rsi)+'</td><td>'+fmt(x.ema9)+'</td><td>'+fmt(x.ema21)+'</td><td>'+marketDirectionLabel(x.side)+'</td></tr>').join('')||'<tr><td colspan="10">Capture शुरू होने का इंतज़ार…</td></tr>';
 }
 function exportCryptoMovementLog(){const rows=getCryptoMovementLog();if(!rows.length){alert('Export करने के लिए movement records नहीं हैं।');return;}const headers=['date','time','coin','price','open','high','low','rsi','ema9','ema21','side','candleTime'];const csv=[headers.join(','),...rows.map(x=>headers.map(k=>JSON.stringify(x[k]??'')).join(','))].join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='crypto-movement-log.csv';a.click();URL.revokeObjectURL(url);}
 function clearCryptoMovementLog(){if(!confirm('सभी Crypto movement records इस browser से हटाएँ?'))return;localStorage.removeItem(CRYPTO_MOVEMENT_KEY);renderCryptoMovementLog();}
@@ -1153,9 +1153,12 @@ function renderCryptoOrderRow(s){
  if(!active.length){tbody.innerHTML='<tr><td colspan="10">अभी कोई confirmed मजबूत BUY/SELL signal उपलब्ध नहीं है।</td></tr>';return;}
  tbody.innerHTML=active.map(x=>{const coin=x.coin;const direction=(coin==='BTC'||coin==='ETH')?(x.side==='BUY / LONG'?'BUY CALL':'BUY PUT'):(x.side==='BUY / LONG'?'BUY / LONG':'SELL / SHORT');const cls=direction.includes('BUY')?'call-text':'put-text';return '<tr><td>'+coin+'</td><td>'+(x.strong?'CONFIRMED':'EARLY')+'</td><td class="'+cls+'"><strong>'+direction+'</strong></td><td>'+fmt(x.entry)+'</td><td>'+fmt(x.sl)+'</td><td>'+fmt(x.t1)+'</td><td>'+fmt(x.t2)+'</td><td>'+fmt(x.t3)+'</td><td>'+fmt(x.rv)+'</td><td>'+x.time+'</td></tr>'}).join('');
 }
+function marketDirectionLabel(side){
+ return side==='BUY / LONG'?'BUY LONG ↑':side==='SELL / SHORT'?'BUY SHORT ↓':'WAIT';
+}
 function showCoinSignal(s){
  const el=document.getElementById('sig-'+s.coin),info=document.getElementById('siginfo-'+s.coin);
- if(el){el.textContent=s.side;el.className=s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral';}
+ if(el){el.textContent=marketDirectionLabel(s.side);el.className=s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral';}
  if(info)info.textContent=(s.side==='WAIT'?'❌ Signal नहीं: '+(s.diagnostic||s.reason)+' • ':'✅ '+s.reason+' • ')+'Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' | TP3 '+fmt(s.t3)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 1H अंतिम पुष्टि: '+(s.confirmedSide==='WAIT'?'अभी पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+s.quality+' • '+s.time;
 }
 function enableSignalNotifications(){
@@ -1349,7 +1352,7 @@ async function loadCryptoSignal(){
   cryptoTrendSignal[coin]=s.side==='BUY / LONG'?'BUY CALL':s.side==='SELL / SHORT'?'BUY PUT':'WAIT';
   cryptoSignalStrength[coin]=!!s.strong;
   showCoinSignal(s);renderCryptoOptions();
-  box.innerHTML='<div class="grid"><div class="result"><small>5m Entry / 1H Final Direction — '+coin+'</small><strong class="'+(s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral')+'">'+(coin==='ZEC'?(s.side==='BUY / LONG'?'BUY CALL DIRECTION':s.side==='SELL / SHORT'?'BUY PUT DIRECTION':'WAIT'):s.side)+'</strong></div><div class="result"><small>RSI 14 / EMA 9 / EMA 21</small><strong>'+fmt(s.rv)+' / '+fmt(s.e9)+' / '+fmt(s.e21)+'</strong></div></div><p class="note">'+s.reason+' • '+s.changeReason+' • 1H candle: '+s.time+'. केवल योग्य trade signal; कोई automatic order नहीं।'
+  box.innerHTML='<div class="grid"><div class="result"><small>1H Final Market Direction — '+coin+'</small><strong class="'+(s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral')+'">'+marketDirectionLabel(s.side)+'</strong></div><div class="result"><small>RSI 14 / EMA 9 / EMA 21</small><strong>'+fmt(s.rv)+' / '+fmt(s.e9)+' / '+fmt(s.e21)+'</strong></div></div><p class="note">'+s.reason+' • '+s.changeReason+' • 1H candle: '+s.time+'. केवल योग्य trade signal; कोई automatic order नहीं।'
  }catch(e){box.innerHTML='<p class="note">1H/5m/1m signal data उपलब्ध नहीं: '+e.message+'. अभी WAIT रखें।</p>'}
 }
 const OPTION_TRACK_KEY='manualOptionMovementTracker_v1';
