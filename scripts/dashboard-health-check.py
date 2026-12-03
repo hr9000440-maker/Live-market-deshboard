@@ -50,7 +50,7 @@ def check_telegram():
             chat_info = request_json("https://api.telegram.org/bot" + token + "/getChat?chat_id=" + urllib.parse.quote(chat), timeout=15)
             if not chat_info.get("ok"): raise RuntimeError(chat_info.get("description", "getChat failed"))
             print("PASS Telegram bot authentication and target chat lookup (configured alias " + str(index) + ")")
-            return fallback_coins
+            return
         except Exception as e:
             errors.append("alias " + str(index) + ": " + str(e)[:160])
     message = "all configured token aliases failed: " + " / ".join(errors)
@@ -152,7 +152,12 @@ def check_coinswitch_futures_feed():
                     source = str(item.get("source") or "")
                     if not isinstance(rows, list) or not rows:
                         raise RuntimeError("candles missing")
-                    verified_fallback = fallback_active and "Binance USD-M Futures REST fallback" in source
+                    verified_fallback = fallback_active and any(
+                        provider in source for provider in (
+                            "Binance USD-M Futures REST fallback",
+                            "OKX USDT swap REST fallback",
+                        )
+                    )
                     if not verified_fallback and not connection_ok:
                         raise RuntimeError("CoinSwitch WebSocket disconnected and no verified futures fallback: " + (connection or "unknown"))
                     stamps = []
