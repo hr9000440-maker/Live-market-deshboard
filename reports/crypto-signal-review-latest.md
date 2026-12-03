@@ -1,15 +1,15 @@
 # Crypto 1H Signal Success / Failure Review
 
-Generated UTC: 2026-12-02T19:50:36.603678+00:00
+Generated UTC: 2026-12-03T02:06:41.829918+00:00
 
 ## मुख्य परिणाम
-- कुल सिग्नल: **65**
+- कुल सिग्नल: **66**
 - निर्णायक परिणाम (TP2 या SL): **46**
 - TP2 सफल: **14**
 - SL असफल: **32**
 - TP2 दर (केवल निर्णायक परिणाम): **30.4%**
 - अभी खुले: **1**
-- Mixed / ambiguous / unresolved: **18**
+- Mixed / ambiguous / unresolved: **19**
 
 ## Coin के अनुसार परिणाम
 
@@ -20,15 +20,15 @@ Generated UTC: 2026-12-02T19:50:36.603678+00:00
 | DOGE | 2 | 3 | 2 | 0 |
 | ETH | 2 | 2 | 4 | 0 |
 | SOL | 1 | 3 | 2 | 0 |
-| XRP | 2 | 9 | 2 | 0 |
-| ZEC | 3 | 6 | 2 | 1 |
+| XRP | 2 | 9 | 2 | 1 |
+| ZEC | 3 | 6 | 3 | 0 |
 
 ## BUY / SELL परिणाम
 
 | Side | TP2 | SL | Mixed/Unresolved | Open |
 |---|---:|---:|---:|---:|
 | BUY / LONG | 9 | 19 | 7 | 0 |
-| SELL / SHORT | 5 | 13 | 11 | 1 |
+| SELL / SHORT | 5 | 13 | 12 | 1 |
 
 ## संभावित सुधार सुझाव
 

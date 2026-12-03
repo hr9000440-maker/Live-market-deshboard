@@ -1,17 +1,17 @@
 {
-  "generated_at_utc": "2026-12-02T19:50:36.603678+00:00",
-  "total_signals": 65,
+  "generated_at_utc": "2026-12-03T02:06:41.829918+00:00",
+  "total_signals": 66,
   "status_counts": {
     "TP2 HIT": 14,
     "SL AFTER TP1": 10,
     "SL HIT": 32,
     "BREAKEVEN AFTER TP1": 7,
-    "TP1 HIT": 1,
+    "TP1 HIT": 2,
     "OPEN": 1
   },
   "outcome_counts": {
     "WIN": 14,
-    "MIXED_OR_UNRESOLVED": 18,
+    "MIXED_OR_UNRESOLVED": 19,
     "LOSS": 32,
     "OPEN": 1
   },
@@ -20,7 +20,7 @@
   "sl_losses": 32,
   "tp2_rate_pct_among_decisive": 30.4,
   "open_signals": 1,
-  "mixed_or_unresolved": 18,
+  "mixed_or_unresolved": 19,
   "by_coin": {
     "BNB": {
       "LOSS": 4,
@@ -50,13 +50,13 @@
     "XRP": {
       "WIN": 2,
       "MIXED_OR_UNRESOLVED": 2,
-      "LOSS": 9
+      "LOSS": 9,
+      "OPEN": 1
     },
     "ZEC": {
       "LOSS": 6,
-      "MIXED_OR_UNRESOLVED": 2,
-      "WIN": 3,
-      "OPEN": 1
+      "MIXED_OR_UNRESOLVED": 3,
+      "WIN": 3
     }
   },
   "by_side": {
@@ -67,7 +67,7 @@
     },
     "SELL / SHORT": {
       "WIN": 5,
-      "MIXED_OR_UNRESOLVED": 11,
+      "MIXED_OR_UNRESOLVED": 12,
       "LOSS": 13,
       "OPEN": 1
     }
