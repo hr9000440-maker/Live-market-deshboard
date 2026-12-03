@@ -50,7 +50,7 @@ def check_telegram():
             chat_info = request_json("https://api.telegram.org/bot" + token + "/getChat?chat_id=" + urllib.parse.quote(chat), timeout=15)
             if not chat_info.get("ok"): raise RuntimeError(chat_info.get("description", "getChat failed"))
             print("PASS Telegram bot authentication and target chat lookup (configured alias " + str(index) + ")")
-            return
+            return fallback_coins
         except Exception as e:
             errors.append("alias " + str(index) + ": " + str(e)[:160])
     message = "all configured token aliases failed: " + " / ".join(errors)
@@ -124,8 +124,9 @@ def check_crypto_feeds():
             print("FAIL " + coin + " 1H market feed")
 
 def check_coinswitch_futures_feed():
-    """Validate the Render CoinSwitch Futures V2 feed payload, candle freshness and duplicates."""
+    """Validate live CoinSwitch candles or the backend's verified per-coin Binance futures fallback."""
     last_error = "futures feed did not become ready"
+    fallback_coins = set()
     for attempt in range(4):
         try:
             data = request_json(BASE + "/api/coinswitch/futures/klines", timeout=20)
@@ -133,8 +134,7 @@ def check_coinswitch_futures_feed():
             if not isinstance(coins, dict):
                 raise RuntimeError("futures feed coins map missing")
             connection = str(data.get("connection") or "").lower()
-            if connection != "connected":
-                raise RuntimeError("CoinSwitch futures WebSocket is not connected: " + (connection or "unknown"))
+            connection_ok = connection == "connected"
             connected_at = data.get("connected_at")
             connected_age = None
             if connected_at:
@@ -148,8 +148,14 @@ def check_coinswitch_futures_feed():
                     if not isinstance(item, dict):
                         raise RuntimeError("payload missing")
                     rows = item.get("candles")
+                    fallback_active = bool(item.get("fallback_active"))
+                    source = str(item.get("source") or "")
                     if not isinstance(rows, list) or not rows:
                         raise RuntimeError("candles missing")
+                    if fallback_active and "Binance USD-M Futures REST fallback" in source:
+                        fallback_coins.add(coin)
+                    elif not connection_ok:
+                        raise RuntimeError("CoinSwitch WebSocket disconnected and no verified futures fallback: " + (connection or "unknown"))
                     stamps = []
                     for row in rows:
                         if not isinstance(row, dict):
@@ -171,7 +177,7 @@ def check_coinswitch_futures_feed():
                         raise RuntimeError("last price missing")
                     age = item.get("age_seconds")
                     if not item.get("fresh") or age is None or float(age) > 120:
-                        raise RuntimeError("stale live update age=" + str(age))
+                        raise RuntimeError("stale live/fallback update age=" + str(age))
                     completed = [row for row in rows if row.get("closed") and int(row.get("close_time") or 0) <= now_ms]
                     if not completed:
                         if connected_age is not None and connected_age <= 1200:
@@ -183,8 +189,9 @@ def check_coinswitch_futures_feed():
                     completed_age = (now_ms - int(completed[-1].get("close_time") or 0)) / 1000.0
                     if completed_age < 0 or completed_age > 1800:
                         raise RuntimeError("latest completed 15m candle stale (" + str(round(completed_age)) + "s)")
-                    print("PASS " + coin + " CoinSwitch futures candles: rows=" + str(len(rows)) +
-                          ", latest closed age=" + str(round(completed_age)) + "s, live age=" + str(round(float(age))) + "s")
+                    feed_label = "Binance USD-M fallback" if fallback_active else "CoinSwitch WebSocket"
+                    print("PASS " + coin + " " + feed_label + " futures candles: rows=" + str(len(rows)) +
+                          ", latest closed age=" + str(round(completed_age)) + "s, update age=" + str(round(float(age))) + "s")
                 except Exception as coin_exc:
                     coin_errors.append(coin + ": " + str(coin_exc))
                     print("FAIL " + coin + " CoinSwitch futures candles: " + str(coin_exc))
@@ -197,9 +204,10 @@ def check_coinswitch_futures_feed():
                 time.sleep(3)
     issues.append("CoinSwitch futures klines feed: " + last_error)
     print("FAIL CoinSwitch futures klines feed: " + last_error)
+    return fallback_coins
 
 
-def check_render_diagnostics():
+def check_render_diagnostics(futures_fallback_coins=None):
     """Inspect backend's live diagnostic report and surface browser/WebSocket failures."""
     try:
         data = request_json(BASE + "/api/diagnostics", timeout=45)
@@ -211,6 +219,9 @@ def check_render_diagnostics():
             symbol = str(coin.get("coin") or "UNKNOWN")
             for key in ("spot", "futures"):
                 state = str(coin.get(key) or "UNKNOWN").upper()
+                if key == "futures" and symbol in (futures_fallback_coins or set()):
+                    print("PASS " + symbol + " diagnostics futures: verified REST futures fallback active")
+                    continue
                 if state in ("ERROR", "BAD", "UNKNOWN"):
                     issues.append(symbol + " diagnostics " + key + ": " + state + " " + " ".join(coin.get("errors") or [])[:180])
                     print("FAIL " + symbol + " diagnostics " + key + ": " + state)
@@ -376,8 +387,8 @@ def main():
         print("FAIL Render health endpoint: " + str(e))
 
     check_crypto_feeds()
-    check_coinswitch_futures_feed()
-    check_render_diagnostics()
+    futures_fallback_coins = check_coinswitch_futures_feed()
+    check_render_diagnostics(futures_fallback_coins)
     check_option_level_math()
     check_options()
     for filename, label in (
