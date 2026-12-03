@@ -1,20 +1,22 @@
 {
   "active_issues": [
+    "BNB CoinSwitch live stream",
     "BNB diagnostics futures",
     "BTC diagnostics futures",
+    "CoinSwitch futures klines feed",
     "ETH diagnostics futures",
     "Independent signal auditor workflow stale",
-    "Jackpot option scanner latest run",
     "Jackpot option scanner workflow stale",
     "ZEC diagnostics futures",
     "Zero Hero early option scanner workflow stale"
   ],
   "alerted_issues": [
+    "BNB CoinSwitch live stream",
     "BNB diagnostics futures",
     "BTC diagnostics futures",
+    "CoinSwitch futures klines feed",
     "ETH diagnostics futures",
     "Independent signal auditor workflow stale",
-    "Jackpot option scanner latest run",
     "Jackpot option scanner workflow stale",
     "ZEC diagnostics futures",
     "Zero Hero early option scanner workflow stale"
