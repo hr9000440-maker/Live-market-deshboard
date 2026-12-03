@@ -152,9 +152,8 @@ def check_coinswitch_futures_feed():
                     source = str(item.get("source") or "")
                     if not isinstance(rows, list) or not rows:
                         raise RuntimeError("candles missing")
-                    if fallback_active and "Binance USD-M Futures REST fallback" in source:
-                        fallback_coins.add(coin)
-                    elif not connection_ok:
+                    verified_fallback = fallback_active and "Binance USD-M Futures REST fallback" in source
+                    if not verified_fallback and not connection_ok:
                         raise RuntimeError("CoinSwitch WebSocket disconnected and no verified futures fallback: " + (connection or "unknown"))
                     stamps = []
                     for row in rows:
@@ -189,7 +188,9 @@ def check_coinswitch_futures_feed():
                     completed_age = (now_ms - int(completed[-1].get("close_time") or 0)) / 1000.0
                     if completed_age < 0 or completed_age > 1800:
                         raise RuntimeError("latest completed 15m candle stale (" + str(round(completed_age)) + "s)")
-                    feed_label = "Binance USD-M fallback" if fallback_active else "CoinSwitch WebSocket"
+                    if verified_fallback:
+                        fallback_coins.add(coin)
+                    feed_label = "Binance USD-M fallback" if verified_fallback else "CoinSwitch WebSocket"
                     print("PASS " + coin + " " + feed_label + " futures candles: rows=" + str(len(rows)) +
                           ", latest closed age=" + str(round(completed_age)) + "s, update age=" + str(round(float(age))) + "s")
                 except Exception as coin_exc:
@@ -197,7 +198,7 @@ def check_coinswitch_futures_feed():
                     print("FAIL " + coin + " CoinSwitch futures candles: " + str(coin_exc))
             if coin_errors:
                 raise RuntimeError("; ".join(coin_errors))
-            return
+            return fallback_coins
         except Exception as e:
             last_error = str(e)
             if attempt < 3:
@@ -231,9 +232,13 @@ def check_render_diagnostics(futures_fallback_coins=None):
             elif option_state == "UNAVAILABLE":
                 notes.append(symbol + " options: listed contracts/quotes currently unavailable")
         stream = data.get("coinswitch_stream") or {}
-        if str(stream.get("connection") or "").lower() not in ("connected",):
-            issues.append("CoinSwitch diagnostics WebSocket: " + str(stream.get("connection") or "unknown"))
+        stream_connected = str(stream.get("connection") or "").lower() == "connected"
+        if not stream_connected and len(futures_fallback_coins or set()) < 4:
+            issues.append("CoinSwitch diagnostics WebSocket: " + str(stream.get("connection") or "unknown") +
+                          " (not all BTC/ETH/BNB/ZEC futures have a verified REST fallback)")
         for symbol, item in (stream.get("coins") or {}).items():
+            if symbol in (futures_fallback_coins or set()):
+                continue
             if not item.get("fresh"):
                 issues.append(symbol + " CoinSwitch live stream: stale/no update (age=" + str(item.get("age_seconds")) + "s)")
         cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=30)
