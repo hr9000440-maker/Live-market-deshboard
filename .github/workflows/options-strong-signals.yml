@@ -1,4 +1,5 @@
 name: Seven Coin 1h Direction 5m Entry CALL PUT Signals
+# Scheduled scanner reactivation: keep the main-branch workflow exercised on pushes and cron.
 on:
   push:
     branches: [main]
