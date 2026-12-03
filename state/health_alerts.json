@@ -1,14 +1,4 @@
 {
-  "active_issues": [
-    "Independent signal auditor workflow stale",
-    "Jackpot option scanner workflow stale",
-    "Option Telegram scanner workflow stale",
-    "Zero Hero early option scanner workflow stale"
-  ],
-  "alerted_issues": [
-    "Independent signal auditor workflow stale",
-    "Jackpot option scanner workflow stale",
-    "Option Telegram scanner workflow stale",
-    "Zero Hero early option scanner workflow stale"
-  ]
+  "active_issues": [],
+  "alerted_issues": []
 }
