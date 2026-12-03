@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "BNB:SELL:1795795200000",
       "coin": "BNB",
@@ -19,11 +20,16 @@
       "ema9": 554.9563209318103,
       "ema21": 558.1761832767288,
       "opened_at": "2026-11-27T16:26:00.568308+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
+      "status": "CLOSED",
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1795795200000
+      "signal_candle": 1795795200000,
+      "tp1_hit_at": "2026-12-03T13:16:06.322002+00:00",
+      "exit": 542.6809285714286,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-03T13:16:06.322002+00:00",
+      "pnl_inr": 9.81
     },
     {
       "id": "ETH:SELL:1795795200000",
@@ -42,12 +48,16 @@
       "ema9": 1681.3278245270974,
       "ema21": 1698.4386003420382,
       "opened_at": "2026-11-27T16:26:00.568308+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1795795200000,
-      "tp1_hit_at": "2026-11-27T22:48:13.808592+00:00"
+      "tp1_hit_at": "2026-11-27T22:48:13.808592+00:00",
+      "exit": 1627.9985714285715,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-03T13:16:06.322002+00:00",
+      "pnl_inr": 13.15
     },
     {
       "id": "BTC:SELL:1795795200000",
@@ -66,14 +76,17 @@
       "ema9": 60275.31639150653,
       "ema21": 60762.583140365656,
       "opened_at": "2026-11-27T16:26:00.568308+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
+      "status": "CLOSED",
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1795795200000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1795795200000,
+      "tp1_hit_at": "2026-12-03T13:16:06.322002+00:00",
+      "exit": 58659.31428571429,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-03T13:16:06.322002+00:00",
+      "pnl_inr": 11.38
+    },
     {
       "id": "ZEC:SELL:1795812300000",
       "coin": "ZEC",
@@ -243,13 +256,8 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-11-28T04:26:19.849133+00:00",
-  "errors": {
-    "BTC": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: HTTP Error 451: ",
-    "ETH": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: HTTP Error 451: ",
-    "BNB": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: HTTP Error 451: ",
-    "ZEC": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: HTTP Error 451: "
-  },
+  "last_update": "2026-12-03T13:16:13.877732+00:00",
+  "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1795812300000",
     "BTC": "BTC:SELL:1795795200000",
