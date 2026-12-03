@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import threading
 import time
 from datetime import datetime, timezone
-from flask import Flask, jsonify, send_from_directory, make_response
+from flask import Flask, jsonify, send_from_directory, make_response, request
 from big_player_advisor import build_big_player_report
 from hybrid_advisor import build_hybrid_report
 from institutional_1h_advisor import build_report as build_institutional_1h_report
@@ -1335,6 +1335,56 @@ def diagnostics_report():
 @app.get("/health")
 def health():
     return jsonify({"status": "ok", "service": "live-market-dashboard"})
+
+
+
+@app.get("/api/backtest/klines/<symbol>")
+def backtest_klines(symbol):
+    """Read-only, paginated 1h spot candles for historical strategy testing."""
+    symbol = str(symbol).upper()
+    if symbol not in ("BTCUSDT", "ETHUSDT"):
+        return jsonify({"error": "Only BTCUSDT and ETHUSDT are supported"}), 400
+    try:
+        start_time = int(request.args.get("startTime", "0"))
+        end_time = int(request.args.get("endTime", str(int(time.time() * 1000))))
+        limit = min(1000, max(1, int(request.args.get("limit", "1000"))))
+        if start_time < 0 or end_time <= start_time or end_time - start_time > 366 * 24 * 60 * 60 * 1000:
+            return jsonify({"error": "Invalid time range; maximum 366 days per request"}), 400
+    except (TypeError, ValueError):
+        return jsonify({"error": "startTime, endTime and limit must be valid integers"}), 400
+    query = urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "startTime": start_time,
+                                    "endTime": end_time, "limit": limit})
+    errors = []
+    payload = None
+    for host in ("https://data-api.binance.vision", "https://api.binance.com"):
+        try:
+            candidate = _fetch_json(host + "/api/v3/klines?" + query, timeout=12, retries=1)
+            if not isinstance(candidate, list):
+                raise RuntimeError("invalid candle response")
+            payload = candidate
+            break
+        except Exception as exc:
+            errors.append(host.split("//", 1)[-1] + ": " + str(exc)[:120])
+    if payload is None:
+        return jsonify({"error": "Historical candle provider unavailable", "details": errors}), 502
+    now_ms = int(time.time() * 1000)
+    candles = []
+    for row in payload:
+        try:
+            if not isinstance(row, list) or len(row) < 7:
+                continue
+            opened = int(row[0])
+            closed = int(row[6])
+            if closed > now_ms:
+                continue
+            o, h, low, c, vol = map(float, (row[1], row[2], row[3], row[4], row[5]))
+            if min(o, h, low, c) <= 0 or h < max(o, c, low) or low > min(o, c, h) or vol < 0:
+                continue
+            candles.append([opened, o, h, low, c, vol, closed])
+        except (TypeError, ValueError, OverflowError):
+            continue
+    return jsonify({"symbol": symbol, "interval": "1h", "source": "Binance Spot public klines",
+                    "count": len(candles), "candles": candles, "server_time": now_ms})
 
 
 @app.get("/api/coinswitch/futures/klines")
