@@ -443,9 +443,9 @@ def main():
     try:
         with open(".github/workflows/crypto-telegram.yml", "r", encoding="utf-8") as wf:
             workflow_text = wf.read()
-        if "schedule:" not in workflow_text or "*/5 * * * *" not in workflow_text:
+        if "schedule:" not in workflow_text or "2-59/5 * * * *" not in workflow_text:
             issues.append("1H Crypto Telegram schedule: expected five-minute scheduled scan is missing")
-            print("FAIL 1H Crypto Telegram schedule: expected */5 * * * *")
+            print("FAIL 1H Crypto Telegram schedule: expected staggered five-minute schedule 2-59/5 * * * *")
     except OSError as e:
         notes.append("Could not inspect crypto futures workflow schedule: " + str(e))
 
