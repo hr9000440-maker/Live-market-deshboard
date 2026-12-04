@@ -49,7 +49,7 @@ jobs:
           from pathlib import Path
           path = Path("state/health_alerts.json")
           def load_state(file_path):
-              raw = Path(file_path).read_text(encoding="utf-8").lstrip("\\ufeff").strip()
+              raw = Path(file_path).read_text(encoding="utf-8").lstrip(chr(65279)).strip()
               if not raw:
                   return {}
               state, _ = json.JSONDecoder().raw_decode(raw)
