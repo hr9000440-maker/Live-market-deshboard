@@ -38,11 +38,34 @@ jobs:
           if [[ -n "$(git status --porcelain state/health_alerts.json)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add state/health_alerts.json
-            git commit -m "Update dashboard health alert state"
+            cp state/health_alerts.json /tmp/health_alerts.local.json
             for attempt in 1 2 3 4 5; do
-              git pull --rebase origin main
-              if git push; then
+              # Rebuild the tiny state commit on the latest main instead of
+              # rebasing a stale JSON blob, which can conflict with another run.
+              git fetch origin main
+              git reset --hard origin/main
+              python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("state/health_alerts.json")
+          local = json.loads(Path("/tmp/health_alerts.local.json").read_text())
+          remote = json.loads(path.read_text()) if path.exists() else {}
+          active = set(local.get("active_issues", []))
+          alerted = set(local.get("alerted_issues", [])) | set(remote.get("alerted_issues", []))
+          state = {
+              "active_issues": sorted(active),
+              "alerted_issues": sorted(active & alerted),
+          }
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\\n")
+          PY
+              git add state/health_alerts.json
+              if git diff --cached --quiet; then
+                echo "Health alert state already current"
+                exit 0
+              fi
+              git commit -m "Update dashboard health alert state"
+              if git push origin HEAD:main; then
                 exit 0
               fi
               sleep $((attempt * 2))
