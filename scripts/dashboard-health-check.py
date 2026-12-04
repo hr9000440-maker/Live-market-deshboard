@@ -472,8 +472,6 @@ def main():
         ("options-strong-signals.yml", "Option Telegram scanner", 15),
         ("option-premium-monitor.yml", "Option premium SL/TP monitor", 20),
         ("jackpot-early-option-signals.yml", "Zero Hero early option scanner", 15),
-        ("jackpot-option-signals.yml", "Jackpot option scanner", 25),
-        ("early-option-premium-watcher.yml", "Early option premium movement watcher", 15),
         ("gamma-blast-early-scanner.yml", "Gamma Blast early option scanner", 15),
         ("signal-auditor.yml", "Independent signal auditor", 30),
         ("dashboard-health-monitor.yml", "Master health monitor", 50),
