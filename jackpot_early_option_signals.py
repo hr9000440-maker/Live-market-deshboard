@@ -747,33 +747,10 @@ def main():
             reason = str(exc)
             if "contract" in reason.lower() or "eligible" in reason.lower():
                 print(coin + ": Zero Hero option contract rejected: " + reason[:320], file=sys.stderr)
-            # Missing eligible contracts are safe skips; quote validity and liquidity checks remain mandatory.
-            if sig and underlying > 0 and ("contract" in reason.lower() or "eligible" in reason.lower()):
-                movement_key = "MOVEMENT|" + coin + "|" + sig["direction"]
-                movement_stamp = str(sig["candle_time"])
-                try:
-                    if state.get(movement_key) != movement_stamp:
-                        is_call = "CALL" in sig["direction"]
-                        sign = 1 if is_call else -1
-                        stop = min(sig["swing_low"], sig["price"] - 1.2 * sig["atr"]) if is_call else max(sig["swing_high"], sig["price"] + 1.2 * sig["atr"])
-                        tps = [sig["price"] + sign * sig["atr"] * m for m in (1.5, 3.0, 5.0)]
-                        movement_msg = (
-                            "⚡ ZERO HERO — बाजार की शुरुआती हलचल: " + coin + "\\n"
-                            + ( "मजबूत CALL की शुरुआती हलचल" if is_call else "मजबूत PUT की शुरुआती हलचल") + " (1m)\\n"
-                            + f"कॉइन का अभी का भाव: {underlying:.4f} USD\\n"
-                            + f"गलत साबित होने का स्तर (SL): {stop:.4f} USD\\n"
-                            + "कॉइन के संभावित लक्ष्य: " + " / ".join(f"{x:.4f}" for x in tps) + " USD\\n"
-                            + f"1m में भाव की चाल: {sig['move_pct']:.3f}% | RSI14: {sig['rsi']:.1f} | ATR: {sig['atr']:.4f}\\n"
-                            + f"⚠️ अभी ऑप्शन खरीदने का संकेत नहीं: कोई ऐसा कॉन्ट्रैक्ट नहीं मिला जिसका Spread 10% या कम हो और Liquidity की शर्त पूरी हो। Hero Zero ASK premium filter ₹1–₹100 है; valid live Bid/Ask, OI/Volume और Spread जरूरी हैं। यह केवल कॉइन की शुरुआती हलचल है, ऑप्शन खरीदने का संकेत नहीं।"
-                        )
-                        telegram(movement_msg)
-                        state[movement_key] = movement_stamp
-                        print(coin + ": movement alert sent; strict option filters blocked entry")
-                    else:
-                        print(coin + ": repeated movement alert suppressed; eligible option unavailable")
-                except Exception as send_exc:
-                    errors += 1
-                    print(coin + ": movement Telegram delivery failed: " + str(send_exc), file=sys.stderr)
+            # Only verified option-contract entries go to Telegram. Underlying-only
+            # movement alerts are intentionally suppressed to keep the trade channel clean.
+            if "contract" in reason.lower() or "eligible" in reason.lower():
+                print(coin + ": no valid ₹1–₹100 option contract; no trade alert sent")
                 continue
             errors += 1
             print(coin + ": ZERO HERO ERROR: " + reason, file=sys.stderr)
