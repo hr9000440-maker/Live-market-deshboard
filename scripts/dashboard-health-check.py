@@ -460,7 +460,11 @@ def main():
     # These scanners are scheduled every five minutes (or 15 minutes for Jackpot).
     # Alert promptly when GitHub scheduled runs are delayed instead of waiting 30-50 minutes.
     for workflow, label, age_limit in (
-        ("crypto-telegram.yml", "1H Crypto Telegram signal scanner", 30),
+        # The Python background scanner is the active futures signal pipeline.
+        # Keep the older JS spot scanner visible, but don't let its inactivity
+        # mask or falsely represent the live futures scanner.
+        ("crypto-telegram.yml", "Legacy spot 1H Crypto Telegram scanner", 60),
+        ("crypto-background-signals.yml", "1H Futures Telegram background scanner", 15),
         ("options-strong-signals.yml", "Option Telegram scanner", 15),
         ("option-premium-monitor.yml", "Option premium SL/TP monitor", 20),
         ("jackpot-early-option-signals.yml", "Zero Hero early option scanner", 15),
@@ -474,13 +478,13 @@ def main():
     ):
         check_workflow(workflow, label, gh, age_limit)
     try:
-        with open(".github/workflows/crypto-telegram.yml", "r", encoding="utf-8") as wf:
+        with open(".github/workflows/crypto-background-signals.yml", "r", encoding="utf-8") as wf:
             workflow_text = wf.read()
-        if "schedule:" not in workflow_text or "2-59/5 * * * *" not in workflow_text:
-            issues.append("1H Crypto Telegram schedule: expected five-minute scheduled scan is missing")
-            print("FAIL 1H Crypto Telegram schedule: expected staggered five-minute schedule 2-59/5 * * * *")
+        if "schedule:" not in workflow_text or 'cron: "*/5 * * * *"' not in workflow_text:
+            issues.append("1H Futures Telegram schedule: expected five-minute background scan is missing")
+            print('FAIL 1H Futures Telegram schedule: expected cron */5 * * * *')
     except OSError as e:
-        notes.append("Could not inspect crypto futures workflow schedule: " + str(e))
+        notes.append("Could not inspect active futures background workflow schedule: " + str(e))
 
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     print("\nHEALTH SUMMARY " + stamp)
