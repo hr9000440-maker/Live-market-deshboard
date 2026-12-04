@@ -248,14 +248,14 @@
     },
     {
       "atr": 338.8935714285705,
-      "best_underlying": 51893.21,
+      "best_underlying": 51886.05,
       "coin": "BTC",
       "contract": "BTC-4DEC26-52000-P",
       "direction": "PUT",
       "entry_premium": 396.44534999999996,
       "entry_underlying": 52853.16,
       "key": "BTC|BTC-4DEC26-52000-P|STRONG BUY PUT|1796342100000",
-      "last_bid": 0.009,
+      "last_bid": 0.0095,
       "status": "ACTIVE",
       "target_stage": 2,
       "targets": [
@@ -263,11 +263,11 @@
         51958.725000000006,
         51362.435
       ],
-      "trail_underlying": 52299.88228571428
+      "trail_underlying": 52292.722285714284
     },
     {
       "atr": 338.8935714285705,
-      "best_underlying": 51893.21,
+      "best_underlying": 51886.05,
       "coin": "BTC",
       "contract": "BTC-5DEC26-51500-P",
       "direction": "PUT",
@@ -282,7 +282,7 @@
         51342.01928571428,
         50664.232142857145
       ],
-      "trail_underlying": 52299.88228571428
+      "trail_underlying": 52292.722285714284
     }
   ]
 }
