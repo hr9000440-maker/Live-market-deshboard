@@ -327,8 +327,9 @@ def main():
                     "Paper simulation only — no real order placed."
                 )
             consolidated=[]
+            # Do not send routine status snapshots. Only entry/TP/SL/rocket events
+            # are user-facing; quote-health and repeated mark-to-market stay in logs.
             if extra_msgs: consolidated.extend(extra_msgs)
-            if msg: consolidated.append(msg)
             if consolidated:
                 report_text="\n\n".join(consolidated)
                 try:
