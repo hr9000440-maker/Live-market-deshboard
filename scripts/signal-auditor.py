@@ -122,19 +122,31 @@ def detect_missed_moves(state, market):
     for coin in COINS:
         if coin not in market or "1h" not in market[coin]:
             continue
-        diag = pro_1h_diagnostics(market[coin]["1h"])
+        hourly_rows = market[coin]["1h"]
         for candle in market[coin].get("15m", []):
             if candle["c"] <= 0 or candle["o"] <= 0:
                 continue
             body_pct = (candle["c"]/candle["o"]-1.0)*100.0
             range_pct = (candle["h"]/candle["l"]-1.0)*100.0 if candle["l"] > 0 else 0.0
-            if abs(body_pct) < MOVE_BODY_THRESHOLD_PCT and range_pct < MOVE_RANGE_THRESHOLD_PCT:
+            # A large wick/range alone is not a directional move. Require a
+            # meaningful candle body to avoid alerts for near-zero closes.
+            if abs(body_pct) < MOVE_BODY_THRESHOLD_PCT:
                 continue
             move_id = f"{coin}:{candle['t']}"
             if move_id in moves:
                 continue
             side = "BUY / LONG" if body_pct > 0 else "SELL / SHORT"
             close_ms = candle["t"] + 15*60*1000
+            # Compare against the last fully closed 1H candle available at
+            # this 15m candle's close. Never reuse today's/latest 1H state for
+            # historical 15m moves that happened hours earlier.
+            h1_asof = [row for row in hourly_rows if row["t"] + 60*60*1000 <= close_ms]
+            diag = pro_1h_diagnostics(h1_asof)
+            diag["as_of_utc"] = datetime.fromtimestamp(close_ms/1000, timezone.utc).isoformat()
+            diag["hourly_candle_close_utc"] = (
+                datetime.fromtimestamp(h1_asof[-1]["t"]/1000 + 3600, timezone.utc).isoformat()
+                if h1_asof else None
+            )
             matching = []
             for trade in trades:
                 try:
