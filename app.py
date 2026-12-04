@@ -19,8 +19,9 @@ _OPTIONS_CACHE_TTL = 15
 
 # CoinSwitch public Futures V2 market-data stream. This connection is read-only:
 # no account actions, order endpoints, API secrets, or trading permissions are used.
-COINS = ("BTC", "ETH", "BNB", "ZEC")
-SYMBOLS = {coin + "USDT": coin for coin in COINS}
+COINS = ("BTC", "ETH", "BNB", "ZEC")  # option-health/advisor supported set
+FUTURES_COINS = COINS + ("HYPE",)
+SYMBOLS = {coin + "USDT": coin for coin in FUTURES_COINS}
 NAMESPACE = "/exchange_2"
 KLINE_EVENT = "FETCH_CANDLESTICK_CS_PRO"
 feed_lock = threading.RLock()
@@ -29,19 +30,19 @@ feed = {
     "connected_at": None,
     "last_message_at": None,
     "last_error": None,
-    "coins": {coin: {"symbol": coin + "USDT", "candles": []} for coin in COINS},
+    "coins": {coin: {"symbol": coin + "USDT", "candles": []} for coin in FUTURES_COINS},
 }
 _socket_thread_started = False
 
 # Cached Binance USD-M Futures REST fallback for every supported underlying.
 # CoinSwitch remains preferred; REST is used only when that coin's WebSocket candle is stale.
 _futures_fallback_lock = threading.RLock()
-_futures_fallback_cache = {coin: {"fetched_at": 0.0, "candles": [], "error": None} for coin in COINS}
+_futures_fallback_cache = {coin: {"fetched_at": 0.0, "candles": [], "error": None} for coin in FUTURES_COINS}
 
 
 def _get_futures_fallback(coin, now_ms):
     coin = str(coin).upper()
-    if coin not in COINS:
+    if coin not in FUTURES_COINS:
         return [], "unsupported fallback symbol"
     with _futures_fallback_lock:
         cached = _futures_fallback_cache[coin]
@@ -164,7 +165,7 @@ def _start_coinswitch_socket():
                 feed["connection"] = "connected"
                 feed["connected_at"] = _utc_now()
                 feed["last_error"] = None
-            for coin in COINS:
+            for coin in FUTURES_COINS:
                 sio.emit(
                     KLINE_EVENT,
                     {"event": "subscribe", "pair": coin + "USDT_15"},
@@ -1298,7 +1299,7 @@ def diagnostics_report():
         # If an individual CoinSwitch stream is stale, try a bounded Binance REST
         # fallback for that same underlying. Preserve the original WebSocket state in
         # the response and explicitly label the selected source.
-        for fallback_coin in COINS:
+        for fallback_coin in FUTURES_COINS:
             current = stream["coins"].get(fallback_coin, {})
             if current.get("fresh"):
                 continue
