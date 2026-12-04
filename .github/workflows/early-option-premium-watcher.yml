@@ -1,13 +1,5 @@
 name: Early Option Premium Move Capture (5m)
 on:
-  push:
-    branches: [main]
-    paths:
-      - early_premium_move_watcher.py
-      - .github/workflows/early-option-premium-watcher.yml
-      - options_strong_signals.py
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
