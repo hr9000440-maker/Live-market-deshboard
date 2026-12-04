@@ -1,5 +1,10 @@
 name: Safe Auto-Repair Supervisor
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/safe_auto_repair.py'
+      - '.github/workflows/safe-auto-repair-supervisor.yml'
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
