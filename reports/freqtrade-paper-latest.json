@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-04T02:24:47.318220+00:00",
+  "generated_at_utc": "2026-12-04T03:55:08.936585+00:00",
   "strategy": "Freqtrade-inspired trend-following breakout (paper only)",
   "timeframes": {
     "direction": "1h completed",
@@ -36,7 +36,7 @@
       "candle_body_ratio": 0.592,
       "macd_hist": -55.39440991,
       "entry_time": 1796350500000,
-      "last_processed_candle": 1796350500000,
+      "last_processed_candle": 1796356200000,
       "stage": 0,
       "remaining_weight": 1.0,
       "net_pnl_pct": 0.0,
@@ -60,11 +60,11 @@
       "candle_body_ratio": 0.644,
       "macd_hist": -0.44422029,
       "entry_time": 1796350500000,
-      "last_processed_candle": 1796350500000,
+      "last_processed_candle": 1796356200000,
       "stage": 0,
       "remaining_weight": 1.0,
       "net_pnl_pct": 0.0,
-      "best_price": 515.85,
+      "best_price": 512.91,
       "status": "ACTIVE",
       "strategy": "Freqtrade-inspired 1h EMA21/50 + 5m Donchian20/ADX/Volume/ATR",
       "market_data": "Binance Spot 1h + Binance Spot"
