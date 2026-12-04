@@ -1,0 +1,42 @@
+name: Perpetual Futures Telegram Signals
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'background_crypto_signals.py'
+      - '.github/workflows/futures-telegram.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: perpetual-futures-telegram
+  cancel-in-progress: false
+jobs:
+  futures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout dashboard
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Run closed 1H perpetual futures scanner
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
+          TELEGRAM_BOT_TOKAN: ${{ secrets.TELEGRAM_BOT_TOKAN }}
+          TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 background_crypto_signals.py
+      - name: Save duplicate-prevention state
+        if: always()
+        run: |
+          if [[ -f signal_state.json && -n "$(git status --porcelain signal_state.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add signal_state.json
+            git commit -m "Save perpetual futures Telegram signal state"
+            git push
+          fi
