@@ -32,6 +32,22 @@ def check_page(label, url, expected):
         issues.append(label + ": " + str(e))
         print("FAIL " + label + ": " + str(e))
 
+def load_health_state(path):
+    """Read dedupe state safely, including legacy files with trailing junk."""
+    with open(path, "r", encoding="utf-8") as handle:
+        raw = handle.read().lstrip("\\ufeff").strip()
+    if not raw:
+        return {}
+    # Decode the first complete JSON value and ignore any legacy trailing bytes.
+    state, end = json.JSONDecoder().raw_decode(raw)
+    if not isinstance(state, dict):
+        raise ValueError("health state must be a JSON object")
+    state.setdefault("active_issues", [])
+    state.setdefault("alerted_issues", [])
+    if not isinstance(state["active_issues"], list) or not isinstance(state["alerted_issues"], list):
+        raise ValueError("health state issue fields must be lists")
+    return state
+
 def telegram_tokens():
     names = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN",
              "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
@@ -456,8 +472,7 @@ def main():
 
     current_keys = sorted(set(issue.split(":", 1)[0].strip() for issue in issues))
     try:
-        with open(ALERT_STATE_PATH, "r", encoding="utf-8") as handle:
-            alert_state = json.load(handle)
+        alert_state = load_health_state(ALERT_STATE_PATH)
         previously_alerted = set(alert_state.get("alerted_issues", []))
     except FileNotFoundError:
         previously_alerted = set()
@@ -498,11 +513,9 @@ def main():
 
     next_state = {"active_issues": current_keys, "alerted_issues": sorted(previously_alerted)}
     try:
-        old_state = {}
-        with open(ALERT_STATE_PATH, "r", encoding="utf-8") as handle:
-            old_state = json.load(handle)
+        old_state = load_health_state(ALERT_STATE_PATH)
     except Exception:
-        pass
+        old_state = {}
     if next_state != old_state:
         os.makedirs(os.path.dirname(ALERT_STATE_PATH), exist_ok=True)
         with open(ALERT_STATE_PATH, "w", encoding="utf-8") as handle:
