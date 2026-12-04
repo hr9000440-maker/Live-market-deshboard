@@ -10,9 +10,19 @@ BASES = [
     ("Render backend", "https://live-market-deshboard.onrender.com/"),
     ("GitHub Pages", "https://hr9000440-maker.github.io/Live-market-deshboard/"),
 ]
-ALLOW_RETRY = {"Market SLTP tests", "Dashboard Health Monitor", "Read-only Option Signal Audit",
-               "Independent Zero Hero and Gamma Blast Signal Auditor",
-               "Server Option Movement Capture", "Option Premium Monitor"}
+ALLOW_RETRY = {
+    "Market SLTP tests", "Dashboard Health Monitor", "Read-only Option Signal Audit",
+    "Independent Zero Hero and Gamma Blast Signal Auditor",
+    "Server Option Movement Capture", "Option Premium Monitor",
+    # Core signal pipelines: retry a failed/timed-out run once; never retry a
+    # successful run merely because market conditions produced no signal.
+    "Seven Coin 1h Direction 5m Entry CALL PUT Signals",
+    "BTC ETH BNB ZEC Zero Hero 1h Direction 5m Entry",
+    "BTC ETH Jackpot 10x Option Signals",
+    "Early Option Premium Move Capture (5m)",
+    "Crypto Telegram Background Signals",
+    "Crypto Telegram Signals",
+}
 
 def request(url, token=None, data=None, timeout=20):
     headers={"User-Agent":"dashboard-safe-auto-repair/1.0","Accept":"application/vnd.github+json"}
@@ -117,7 +127,8 @@ def main():
            ""]
     for status,msg in checks: lines.append("- ["+status+"] "+msg)
     lines += ["","## Repair policy",
-              "- Transient failed allowlisted workflow runs may be retried once.",
+              "- Transient failures in the option, futures, premium-watch, and health pipelines may be retried once.",
+              "- Successful scans with zero valid signals are diagnosed as market/filter outcomes, not blindly rerun as trades.",
               "- Repeated code/configuration failures are reported, not patched blindly.",
               "- A code repair must be proposed on a separate branch, pass tests, and be reviewed before merge.",
               "- Telegram delivery status is recorded separately; SENT means Telegram API accepted the message."]
