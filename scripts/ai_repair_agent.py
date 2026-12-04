@@ -122,6 +122,26 @@ def run_checks(changed):
         if subprocess.run(command).returncode: return False
     return True
 
+def telegram_notice(message):
+    import urllib.parse
+    aliases = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN", "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
+    tokens = list(dict.fromkeys(os.getenv(k, "").strip() for k in aliases if os.getenv(k, "").strip()))
+    chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    if not tokens or not chat:
+        print("Telegram notice skipped: token alias or chat ID is not configured.")
+        return
+    for token in tokens:
+        try:
+            data = urllib.parse.urlencode({"chat_id": chat, "text": message[:3900]}).encode()
+            req = urllib.request.Request("https://api.telegram.org/bot" + token + "/sendMessage", data=data)
+            with urllib.request.urlopen(req, timeout=20) as response:
+                result = json.loads(response.read().decode())
+            if result.get("ok"):
+                print("Telegram accepted AI repair PR notification.")
+                return
+        except Exception as exc:
+            print("Telegram notice attempt failed:", str(exc)[:160])
+
 def main():
     api_key=os.getenv("OPENAI_API_KEY","").strip()
     token=os.getenv("GITHUB_TOKEN","").strip()
@@ -180,6 +200,7 @@ def main():
     created=api("POST",f"/repos/{REPO}/pulls",token,
       {"title":"[AI Repair] "+summary[:70],"head":branch,"base":"main","body":body,"draft":True})
     print("Draft repair PR created:",created.get("html_url"))
+    telegram_notice("🛠️ AI REPAIR PROPOSAL READY\\n"+summary+"\\nDraft PR: "+str(created.get("html_url"))+"\\nReview required; nothing was auto-merged or traded.")
     return 0
 
 if __name__=="__main__": raise SystemExit(main())
