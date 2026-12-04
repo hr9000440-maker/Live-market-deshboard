@@ -619,8 +619,26 @@ def main():
                 early = None
                 print(coin + ": 1m early detector unavailable; continuing to 5m entry check: " + str(early_error)[:120])
             sig = five_minute_signal(coin, early)
+            early_confirm = None
             if early:
-                print(f"{coin}: 1m early movement {early['direction']} detected; waiting for 5m entry + 1h direction confirmation")
+                print(f"{coin}: 1m early movement {early['direction']} detected; checking the completed 1h direction")
+                early_confirm = confirm_1h(coin, early["direction"])
+                # If the 1m impulse agrees with the completed 1h trend, do not
+                # let an opposite 5m counter-trend bounce veto the early entry.
+                # The 1h close remains the final directional confirmation.
+                if early_confirm and (not sig or sig["direction"] != early["direction"]):
+                    sig = dict(early)
+                    sig.update({
+                        "macd": early_confirm["macd"],
+                        "macd_signal": early_confirm["macd_signal"],
+                        "macd_hist": early_confirm["macd_hist"],
+                        "adx": early_confirm["adx"],
+                        "supertrend": early_confirm["supertrend"],
+                        "entry_tf": "1m early",
+                    })
+                    print(f"{coin}: using 1m {early['direction']} impulse; closed 1h confirms it, overriding conflicting/no 5m trigger")
+                elif sig:
+                    sig["entry_tf"] = "5m"
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
@@ -649,9 +667,9 @@ def main():
                         print(coin + ": repeated 1m WATCH alert suppressed")
                 print(coin + ": no 5m entry trigger; 1m is early warning only; active positions monitored")
                 continue
-            confirm = confirm_1h(coin, sig["direction"])
+            confirm = early_confirm if early and early_confirm and early["direction"] == sig["direction"] else confirm_1h(coin, sig["direction"])
             if not confirm:
-                print(coin + ": 5m trigger found but 1h direction confirmation failed; no entry")
+                print(coin + ": entry trigger found but completed 1h direction confirmation failed; no entry")
                 continue
             option = best_zero_hero_option(coin, sig["direction"], underlying, payload)
             key = coin + "|" + option["name"] + "|" + sig["direction"]
@@ -668,7 +686,7 @@ def main():
             stop_move = stop_underlying - sig["price"]
             if delta != 0:
                 sl = projected_premium(stop_move)
-                sl_line = f"🛑 Dynamic option SL: {sl:.6f} USD — 5m swing + ATR + option Greeks\\n"
+                sl_line = f"🛑 Dynamic option SL: {sl:.6f} USD — entry swing + ATR + option Greeks\\n"
             else:
                 sl = None
                 sl_line = f"🛑 Underlying invalidation SL: {stop_underlying:.4f} USD — option premium SL not estimated because Greeks are unavailable\\n"
@@ -687,14 +705,14 @@ def main():
                 target_method = "Option premium target not estimated without Greeks"
             side = "BUY CALL" if is_call else "BUY PUT"
             msg = (
-                "⚡ ZERO HERO — " + coin + " (1m शुरुआती चेतावनी → 5m एंट्री → 1h दिशा पुष्टि)\\n"
+                "⚡ ZERO HERO — " + coin + " (1m/5m trigger + completed 1h direction confirmation)\\n"
                 + side + "\\nContract: " + option["name"] + "\\n"
                 + f"कॉइन का भाव: {underlying:,.2f} USD | सुझाया गया LIMIT BUY भाव: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\\n"
                 + f"Bid: {option['bid']:.6f} | Ask: {option['ask']:.6f} | Spread: {option['spread']*100:.2f}%\\n"
                 + sl_line + target_text
-                + f"5m RSI14: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.2f} | EMA21: {sig['ema21']:.2f}\\n"
+                + f"{sig.get('entry_tf', '5m')} RSI14: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.2f} | EMA21: {sig['ema21']:.2f}\\n"
                 + f"1h दिशा पुष्टि: RSI {confirm['rsi']:.1f} | बंद भाव {confirm['close']:.4f} | EMA9 {confirm['ema9']:.4f} | Supertrend {confirm['supertrend']}\\n"
-                + f"5m चाल: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
+                + f"{sig.get('entry_tf', '5m')} चाल: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
                 + f"MACD: {sig['macd']:.5f} | Signal: {sig['macd_signal']:.5f} | Histogram: {sig['macd_hist']:.5f} | Volume: {sig['volume_ratio']:.2f}x\\n"
                 + f"डेटा स्रोत: {sig['source']} | ऑप्शन डेटा स्रोत: {payload.get('source', 'unknown')}\\n"
                 + target_method + f". लक्ष्य और Trailing SL कॉइन के भाव के साथ बदलेंगे; SL केवल सुरक्षित दिशा में आगे बढ़ेगा। Hero Zero ASK premium filter ₹1–₹100 है; 0.2–20% OTM, Spread 10% या कम और live Bid/Ask + OI/Volume जरूरी हैं। INR premium USD-to-INR estimate है, CoinSwitch execution price सत्यापित नहीं। यह केवल संकेत है; कोई ऑर्डर अपने-आप नहीं लगेगा."
