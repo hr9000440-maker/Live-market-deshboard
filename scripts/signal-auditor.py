@@ -10,6 +10,9 @@ EVENT_SOURCES = [
 STATE_PATH = "state/signal_audit.json"
 COINS = ("BTC", "ETH", "BNB", "ZEC")
 HORIZONS = (15, 30, 60)
+MOVE_STATE_KEY = "market_moves"
+MOVE_BODY_THRESHOLD_PCT = 0.75
+MOVE_RANGE_THRESHOLD_PCT = 1.20
 
 def read_json(path, default):
     try:
@@ -41,17 +44,132 @@ def candles(coin, interval):
             with urllib.request.urlopen(req, timeout=15) as response:
                 raw=json.loads(response.read().decode("utf-8"))
             if not isinstance(raw,list): raise RuntimeError("invalid candle response")
-            ms={"1m":60000,"5m":300000,"15m":900000}[interval]
+            ms={"1m":60000,"5m":300000,"15m":900000,"1h":3600000}[interval]
             rows=[]
             now=int(time.time()*1000)
             for x in raw:
-                t=int(x[0]); h=float(x[2]); l=float(x[3]); c=float(x[4])
+                t=int(x[0]); o=float(x[1]); h=float(x[2]); l=float(x[3]); c=float(x[4]); v=float(x[5])
                 if t+ms<=now and h>0 and l>0 and c>0:
-                    rows.append({"t":t,"h":h,"l":l,"c":c})
+                    rows.append({"t":t,"o":o,"h":h,"l":l,"c":c,"v":v})
             if rows: return rows
             raise RuntimeError("no completed candles")
         except Exception as exc: errors.append(str(exc)[:100])
     raise RuntimeError(coin+" "+interval+" candles unavailable: "+" | ".join(errors))
+
+def ema_value(values, period):
+    if len(values) < period:
+        return None
+    alpha = 2.0 / (period + 1)
+    value = float(values[0])
+    for item in values[1:]:
+        value = float(item) * alpha + value * (1 - alpha)
+    return value
+
+
+def rsi_value(values, period=14):
+    if len(values) <= period:
+        return None
+    gains = [max(float(values[i])-float(values[i-1]), 0.0) for i in range(1, len(values))]
+    losses = [max(float(values[i-1])-float(values[i]), 0.0) for i in range(1, len(values))]
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    for i in range(period, len(gains)):
+        avg_gain = (avg_gain*(period-1)+gains[i])/period
+        avg_loss = (avg_loss*(period-1)+losses[i])/period
+    if avg_loss == 0:
+        return 100.0 if avg_gain > 0 else 50.0
+    return 100.0 - 100.0/(1.0+avg_gain/avg_loss)
+
+
+def pro_1h_diagnostics(rows):
+    """Explain observable PRO 1H gates; do not guess ADX/Supertrend when unavailable."""
+    if len(rows) < 220:
+        return {"ready": False, "reason": "EMA200 history unavailable"}
+    closes = [x["c"] for x in rows]
+    close = closes[-1]
+    e9, e21, e50, e200 = [ema_value(closes[-220:], p) for p in (9,21,50,200)]
+    rv = rsi_value(closes,14)
+    macd_line = ema_value(closes,12) - ema_value(closes,26)
+    # MACD signal is calculated from the full MACD line series.
+    fast, slow = [], []
+    for i in range(len(closes)):
+        fast.append(ema_value(closes[:i+1],12))
+        slow.append(ema_value(closes[:i+1],26))
+    line = [a-b for a,b in zip(fast,slow) if a is not None and b is not None]
+    signal = ema_value(line,9) if len(line) >= 9 else None
+    buy = close > e9 > e21 > e50 > e200 and rv is not None and rv > 50 and signal is not None and macd_line > signal
+    sell = close < e9 < e21 < e50 < e200 and rv is not None and rv < 50 and signal is not None and macd_line < signal
+    failed=[]
+    if not (close > e9 > e21 > e50 > e200): failed.append("BUY EMA stack fail")
+    if not (close < e9 < e21 < e50 < e200): failed.append("SELL EMA stack fail")
+    if rv is None or rv == 50: failed.append("RSI direction neutral")
+    elif rv <= 50 and rv >= 50: failed.append("RSI direction unclear")
+    if signal is None or macd_line == signal: failed.append("MACD confirmation unavailable/flat")
+    elif not (macd_line > signal or macd_line < signal): failed.append("MACD confirmation fail")
+    return {"ready": True, "close": close, "ema9": e9, "ema21": e21, "ema50": e50,
+            "ema200": e200, "rsi14": round(rv,2) if rv is not None else None,
+            "macd": macd_line, "macd_signal": signal, "buy_core": bool(buy),
+            "sell_core": bool(sell), "observable_failures": failed,
+            "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit."}
+
+
+def detect_missed_moves(state, market):
+    """Flag unusually large completed 15m moves and compare them with recorded same-direction signals."""
+    moves = state.setdefault(MOVE_STATE_KEY, {})
+    performance = read_json("state/performance.json", {"trades": []})
+    trades = performance.get("trades", []) if isinstance(performance,dict) else []
+    new_alerts=[]
+    for coin in COINS:
+        if coin not in market or "1h" not in market[coin]:
+            continue
+        diag = pro_1h_diagnostics(market[coin]["1h"])
+        for candle in market[coin].get("15m", []):
+            if candle["c"] <= 0 or candle["o"] <= 0:
+                continue
+            body_pct = (candle["c"]/candle["o"]-1.0)*100.0
+            range_pct = (candle["h"]/candle["l"]-1.0)*100.0 if candle["l"] > 0 else 0.0
+            if abs(body_pct) < MOVE_BODY_THRESHOLD_PCT and range_pct < MOVE_RANGE_THRESHOLD_PCT:
+                continue
+            move_id = f"{coin}:{candle['t']}"
+            if move_id in moves:
+                continue
+            side = "BUY / LONG" if body_pct > 0 else "SELL / SHORT"
+            close_ms = candle["t"] + 15*60*1000
+            matching = []
+            for trade in trades:
+                try:
+                    if str(trade.get("coin","")).upper()!=coin:
+                        continue
+                    ts=int(trade.get("candleTime") or 0)
+                    if abs(ts-candle["t"]) <= 60*60*1000 and str(trade.get("side","")).upper()==side:
+                        matching.append(trade)
+                except (TypeError,ValueError):
+                    continue
+            status = "SIGNAL_FOUND" if matching else "MISSED_MOVE_NO_MATCHING_SIGNAL"
+            record={"coin":coin,"candle_time":candle["t"],"close_time":close_ms,
+                    "direction":side,"body_move_pct":round(body_pct,3),
+                    "range_pct":round(range_pct,3),"close":candle["c"],
+                    "status":status,"pro_1h":diag,
+                    "detected_at":datetime.now(timezone.utc).isoformat()}
+            moves[move_id]=record
+            if status=="MISSED_MOVE_NO_MATCHING_SIGNAL":
+                fails=", ".join((diag.get("observable_failures") or [])[:3]) or "Observable EMA/RSI/MACD core passed or not available"
+                new_alerts.append(
+                    f"⚠️ MISSED MARKET MOVE — {coin}\n"
+                    f"15m move: {body_pct:+.2f}% | range: {range_pct:.2f}%\n"
+                    f"Direction: {side} | candle close UTC: {datetime.fromtimestamp(close_ms/1000,timezone.utc).isoformat()}\n"
+                    f"PRO 1H core: {'BUY conditions pass' if diag.get('buy_core') else 'SELL conditions pass' if diag.get('sell_core') else 'not fully aligned'}\n"
+                    f"Visible blockers: {fails}\n"
+                    f"{diag.get('note','')}\n"
+                    "यह missed-move audit है, नया trade signal नहीं। कोई order नहीं लगाया गया।"
+                )
+    # Keep the audit file bounded; retain latest 2,000 15m move records.
+    if len(moves)>2000:
+        ordered=sorted(moves.items(), key=lambda item:int(item[1].get("candle_time",0)))
+        for key,_ in ordered[:-2000]:
+            moves.pop(key,None)
+    return new_alerts
+
 
 def direction_ok(direction, entry, price):
     bullish = "CALL" in str(direction).upper()
@@ -97,10 +215,16 @@ def main():
     errors=[]
     for coin in COINS:
         try:
-            market[coin]={iv:candles(coin,iv) for iv in ("1m","5m","15m")}
+            market[coin]={iv:candles(coin,iv) for iv in ("1m","5m","15m","1h")}
         except Exception as exc:
             errors.append(str(exc))
             print("DATA ERROR:",exc)
+
+    # Independent missed-move detector runs on every 5-minute audit cycle.
+    missed_move_alerts = detect_missed_moves(state, market)
+    for alert in missed_move_alerts:
+        print(alert)
+        send_telegram(alert)
 
     updates=[]
     for key,event in known.items():
