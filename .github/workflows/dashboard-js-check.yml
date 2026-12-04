@@ -1,0 +1,31 @@
+name: Dashboard JavaScript Syntax Check
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - .github/workflows/dashboard-js-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Compile every inline dashboard script
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
+          if (!blocks.length) throw new Error('No inline JavaScript blocks found');
+          blocks.forEach((source, index) => {
+            try { new Function(source); }
+            catch (error) { throw new Error('index.html script block ' + (index + 1) + ': ' + error.message); }
+          });
+          console.log('Validated ' + blocks.length + ' inline JavaScript block(s).');
+          NODE
