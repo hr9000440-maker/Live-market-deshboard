@@ -4,6 +4,7 @@
     "Independent signal auditor workflow stale",
     "Jackpot option scanner workflow stale",
     "Option premium SL/TP monitor workflow stale",
+    "Option signal audit workflow stale",
     "Zero Hero early option scanner workflow stale"
   ],
   "alerted_issues": [
@@ -11,6 +12,7 @@
     "Independent signal auditor workflow stale",
     "Jackpot option scanner workflow stale",
     "Option premium SL/TP monitor workflow stale",
+    "Option signal audit workflow stale",
     "Zero Hero early option scanner workflow stale"
   ]
 }
