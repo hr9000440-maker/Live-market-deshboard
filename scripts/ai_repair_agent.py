@@ -145,8 +145,11 @@ def telegram_notice(message):
 def main():
     api_key=os.getenv("OPENAI_API_KEY","").strip()
     token=os.getenv("GITHUB_TOKEN","").strip()
-    if not api_key or not token:
-        print("AI repair agent safely idle: OPENAI_API_KEY or GITHUB_TOKEN is not configured.")
+    if not token:
+        print("Free mode: GITHUB_TOKEN is unavailable; the 15-minute supervisor remains responsible for diagnostics.")
+        return 0
+    if not api_key:
+        print("Free mode active: no paid AI API call will be made. The 15-minute supervisor continues diagnostics, tests, Telegram reporting, and allowlisted one-time retries.")
         return 0
     failures=open_failures(token)
     if not failures:
