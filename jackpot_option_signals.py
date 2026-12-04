@@ -6,7 +6,7 @@ import sys
 from datetime import datetime, timezone
 
 from options_strong_signals import (
-    OPTION_API, best_option, candles, ema, get_json, rsi, telegram
+    OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram
 )
 
 JACKPOT_COINS = ("BTC", "ETH")
@@ -25,118 +25,135 @@ def save_jackpot_state(state):
 
 
 def strict_jackpot_signal(coin):
-    """Catch the first confirmed 15m ignition candle, with a stricter fallback."""
+    """Early alert from the currently forming 15m candle; one alert per candle."""
     rows, source = candles(coin)
-    latest_open = int(float(rows[-1][0]))
-    age = int(datetime.now(timezone.utc).timestamp() * 1000) - latest_open
-    if age < -60000 or age > 30 * 60 * 1000:
-        raise RuntimeError("15m candle data पुराना है; Jackpot signal सुरक्षित रूप से रोका गया")
-
+    if len(rows) < 35:
+        raise RuntimeError("Jackpot के लिए पर्याप्त 15m candles उपलब्ध नहीं हैं")
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    current = rows[-1]
+    candle_open = int(float(current[0]))
+    age = now_ms - candle_open
+    if age < -60000 or age > 20 * 60 * 1000:
+        raise RuntimeError("15m market candle stale/future है; Jackpot scan सुरक्षित रूप से रोका गया")
     closed = rows[:-1]
     if len(closed) < 30:
         raise RuntimeError("Jackpot confirmation के लिए पर्याप्त closed 15m candles नहीं हैं")
-
-    last = closed[-1]
-    previous = closed[-2]
-    previous2 = closed[-3]
-    op, high, low, close, volume = (float(last[i]) for i in (1, 2, 3, 4, 5))
+    op, high, low, close, volume = (float(current[i]) for i in (1, 2, 3, 4, 5))
     candle_range = high - low
     if candle_range <= 0 or volume <= 0:
         return None
-
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
     volumes = [float(x[5]) for x in closed]
     e9 = ema(closes[-30:], 9)
     e21 = ema(closes[-50:], 21)
-    rv = rsi(closes, 14)
-    spread_pct = abs(e9 - e21) / close if close > 0 else 0.0
-    avg_volume = sum(volumes[-21:-1]) / 20.0
+    rv = rsi(closes[-60:] + [close], 14)
+    avg_volume = sum(volumes[-20:]) / 20.0
     volume_ratio = volume / avg_volume if avg_volume > 0 else 0.0
     body_ratio = abs(close - op) / candle_range
     close_location = (close - low) / candle_range
-    prev_close = float(previous[4])
-    prev2_close = float(previous2[4])
-
-    # EARLY IGNITION: first completed candle breaking a short 3-candle base.
-    # EMA9 may be just crossing EMA21; this avoids waiting for a multi-candle run.
-    early_high = max(highs[-4:-1])
-    early_low = min(lows[-4:-1])
+    base_high = max(highs[-4:])
+    base_low = min(lows[-4:])
     early_bull = (
-        close > early_high
-        and close > op
-        and close > e9
-        and e9 >= e21 * 0.999
-        and 52 <= rv <= 70
-        and body_ratio >= 0.55
-        and close_location >= 0.78
-        and close > prev_close
-        and volume_ratio >= 1.30
+        high > base_high and close > op and close > e9
+        and e9 >= e21 * 0.995 and 48 <= rv <= 78
+        and body_ratio >= 0.30 and close_location >= 0.60
+        and volume_ratio >= 0.35
     )
     early_bear = (
-        close < early_low
-        and close < op
-        and close < e9
-        and e9 <= e21 * 1.001
-        and 30 <= rv <= 48
-        and body_ratio >= 0.55
-        and close_location <= 0.22
-        and close < prev_close
-        and volume_ratio >= 1.30
+        low < base_low and close < op and close < e9
+        and e9 <= e21 * 1.005 and 22 <= rv <= 52
+        and body_ratio >= 0.30 and close_location <= 0.40
+        and volume_ratio >= 0.35
     )
-
-    # CONFIRMED BREAKOUT: stronger follow-through if the first ignition filter
-    # did not trigger. Existing normal signal logic is completely separate.
-    prior_high = max(highs[-6:-1])
-    prior_low = min(lows[-6:-1])
-    confirmed_bull = (
-        close > e9 > e21
-        and 58 <= rv <= 72
-        and spread_pct >= 0.002
-        and close > op
-        and body_ratio >= 0.60
-        and close_location >= 0.80
-        and close > prior_high
-        and close > prev_close > prev2_close
-        and volume_ratio >= 1.50
-    )
-    confirmed_bear = (
-        close < e9 < e21
-        and 28 <= rv <= 42
-        and spread_pct >= 0.002
-        and close < op
-        and body_ratio >= 0.60
-        and close_location <= 0.20
-        and close < prior_low
-        and close < prev_close < prev2_close
-        and volume_ratio >= 1.50
-    )
-
     if early_bull:
-        direction, phase = "STRONG BUY CALL", "EARLY IGNITION"
+        direction, phase = "STRONG BUY CALL", "LIVE EARLY IGNITION"
     elif early_bear:
-        direction, phase = "STRONG BUY PUT", "EARLY IGNITION"
-    elif confirmed_bull:
-        direction, phase = "STRONG BUY CALL", "CONFIRMED BREAKOUT"
-    elif confirmed_bear:
-        direction, phase = "STRONG BUY PUT", "CONFIRMED BREAKOUT"
+        direction, phase = "STRONG BUY PUT", "LIVE EARLY IGNITION"
     else:
         return None
-
     return {
-        "direction": direction,
-        "phase": phase,
-        "price": close,
-        "rsi": rv,
-        "ema9": e9,
-        "ema21": e21,
-        "candle_time": int(float(last[0])),
-        "source": source,
-        "volume_ratio": volume_ratio,
-        "spread_pct": spread_pct * 100,
-        "body_ratio": body_ratio,
+        "direction": direction, "phase": phase, "price": close, "rsi": rv,
+        "ema9": e9, "ema21": e21, "candle_time": candle_open,
+        "source": source, "volume_ratio": volume_ratio,
+        "body_ratio": body_ratio, "direction_timeframe": "15m LIVE",
     }
+
+
+def best_jackpot_option(coin, direction, underlying, payload):
+    """Choose liquid, live-quoted OTM contracts in the ₹1–₹100 premium band."""
+    source = str(payload.get("source") or "")
+    if "coinswitch" not in source.lower():
+        raise RuntimeError("CoinSwitch PRO live option quotes verified नहीं हैं; external source पर Jackpot alert रोका गया")
+    raw_rows = payload.get("rows")
+    if not isinstance(raw_rows, list):
+        raise RuntimeError("Options gateway response में rows नहीं हैं")
+    wanted_side = "C" if "CALL" in direction else "P"
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    candidates = []
+    for row in raw_rows:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("instrument_name") or "")
+        parts = name.split("-")
+        if not name or len(parts) < 4:
+            continue
+        expiry = str(row.get("expiry") or parts[1])
+        expiry_stamp = expiry_ms(expiry)
+        if not expiry_stamp or expiry_stamp < now_ms:
+            continue
+        option_type = str(row.get("option_type") or "").upper()
+        is_side = (
+            option_type in (wanted_side, "CALL" if wanted_side == "C" else "PUT")
+            or name.upper().endswith("-" + wanted_side)
+            or name.upper().endswith("-" + ("CALL" if wanted_side == "C" else "PUT"))
+        )
+        if not is_side:
+            continue
+        try:
+            strike = float(row.get("strike") or parts[2])
+            bid = float(row.get("bid_price") or 0)
+            ask = float(row.get("ask_price") or 0)
+            oi = float(row.get("open_interest") or 0)
+            volume = float(row.get("volume") or 0)
+            gamma = abs(float(row.get("gamma") or 0))
+            delta = abs(float(row.get("delta") or 0))
+        except (TypeError, ValueError):
+            continue
+        if wanted_side == "C" and strike <= underlying:
+            continue
+        if wanted_side == "P" and strike >= underlying:
+            continue
+        if not (strike > 0 and bid > 0 and ask >= bid and (oi > 0 or volume > 0)):
+            continue
+        midpoint = (bid + ask) / 2.0
+        spread = (ask - bid) / midpoint if midpoint > 0 else 999
+        if spread > 0.10:
+            continue
+        bid_usd = bid * underlying
+        ask_usd = ask * underlying
+        premium_inr = ask_usd * 95.0
+        if not (1.0 <= premium_inr <= 100.0):
+            continue
+        candidates.append({
+            "name": name, "strike": strike, "expiry": expiry,
+            "expiry_rank": expiry_stamp, "bid": bid_usd, "ask": ask_usd,
+            "entry": ask_usd, "spread": spread, "premium_inr": premium_inr,
+            "gamma": gamma, "delta": delta, "oi": oi, "volume": volume,
+        })
+    if not candidates:
+        raise RuntimeError(
+            "कोई OTM CoinSwitch contract नहीं मिला जिसमें live Bid/Ask, OI/Volume, "
+            "spread ≤10% और premium ₹1–₹100 हो"
+        )
+    return min(
+        candidates,
+        key=lambda x: (
+            x["expiry_rank"], x["premium_inr"], x["spread"],
+            -x["gamma"], -(x["oi"] + x["volume"]),
+        ),
+    )
 
 def main():
     state = {}
@@ -165,7 +182,7 @@ def main():
             if underlying <= 0:
                 raise RuntimeError("Options gateway underlying price unavailable")
 
-            option = best_option(coin, signal["direction"], underlying, payload)
+            option = best_jackpot_option(coin, signal["direction"], underlying, payload)
             key = "JACKPOT|" + coin + "|" + option["name"] + "|" + signal["direction"]
             stamp = str(signal["candle_time"])
             if state.get(key) == stamp:
@@ -186,16 +203,16 @@ def main():
                 + f"Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\n"
                 + f"Underlying: {underlying:,.2f} USD\n"
                 + f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD\n"
-                + f"Suggested LIMIT BUY: {option['entry']:.4f} USD\n"
+                + f"Suggested LIMIT BUY: {option['entry']:.4f} USD (लगभग ₹{option['premium_inr']:.2f} प्रति premium unit)\n"
                 + f"🛑 Initial SL (-25%): {option['sl']:.4f} USD\n"
                 + f"🎯 TP1 (2x premium): {option['tp1']:.4f} USD\n"
                 + f"🎯 TP2 (5x premium): {option['tp2']:.4f} USD\n"
                 + f"🚀 JACKPOT TP3 (10x premium): {option['tp3']:.4f} USD\n"
-                + f"Spread: {option['spread']*100:.2f}% (max 10%)\n"
+                + f"Spread: {option['spread']*100:.2f}% (max 10%) | OTM | Gamma: {option['gamma']:.6g} | Delta: {option['delta']:.4f}\n"
                 + f"RSI14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 + f"Volume: {signal['volume_ratio']:.2f}x 20-candle average | EMA gap: {signal['spread_pct']:.2f}%\n"
                 + f"15m closed-candle source: {signal['source']} | Option source: {quote_source}\n"
-                + "10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
+                + "₹1–₹100 premium band; live OTM quote only. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
                 + "Signal only — कोई order अपने-आप place नहीं होगा।"
             )
 
@@ -227,6 +244,9 @@ def main():
                     "contract": option["name"],
                     "source": quote_source,
                     "entry": option["entry"],
+                    "premium_inr": option["premium_inr"],
+                    "gamma": option["gamma"],
+                    "delta": option["delta"],
                     "sl": option["sl"],
                     "tp1": option["tp1"],
                     "tp2": option["tp2"],
