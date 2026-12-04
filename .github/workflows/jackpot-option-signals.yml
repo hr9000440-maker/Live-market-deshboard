@@ -1,14 +1,6 @@
 name: BTC ETH Jackpot 10x Option Signals
 # Scheduled scanner reactivation: keep the main-branch workflow exercised on pushes and cron.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - jackpot_option_signals.py
-      - .github/workflows/jackpot-option-signals.yml
-  schedule:
-    - cron: "2,17,32,47 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
