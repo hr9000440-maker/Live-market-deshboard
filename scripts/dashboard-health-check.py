@@ -522,9 +522,9 @@ def main():
     try:
         with open(".github/workflows/futures-telegram.yml", "r", encoding="utf-8") as wf:
             workflow_text = wf.read()
-        if "schedule:" not in workflow_text or not any(cron in workflow_text for cron in ('cron: "*/5 * * * *"', "cron: '*/5 * * * *'")):
+        if "schedule:" not in workflow_text or not any(cron in workflow_text for cron in ('cron: "1-59/5 * * * *"', "cron: '1-59/5 * * * *'")):
             issues.append("1H Futures Telegram schedule: expected five-minute background scan is missing")
-            print('FAIL 1H Futures Telegram schedule: expected cron */5 * * * *')
+            print('FAIL 1H Futures Telegram schedule: expected a five-minute cron schedule')
     except OSError as e:
         notes.append("Could not inspect active futures background workflow schedule: " + str(e))
 
