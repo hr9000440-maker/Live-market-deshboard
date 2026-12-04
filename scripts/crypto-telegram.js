@@ -8,8 +8,8 @@ if (!tokens.length || !chatId) {
   process.exit(1);
 }
 
-// Seven-coin confirmed 15m futures-direction alerts. These are underlying signals, not option-premium quotes.
-const coins = ['BTC', 'ETH', 'ZEC', 'BNB', 'SOL', 'DOGE', 'XRP'];
+// Eight-coin confirmed 15m spot-direction alerts. These are underlying signals, not option-premium quotes.
+const coins = ['BTC', 'ETH', 'ZEC', 'BNB', 'SOL', 'DOGE', 'XRP', 'HYPE'];
 const statePath = 'state/signals.json';
 let state = {};
 if (fs.existsSync(statePath)) {
@@ -248,6 +248,6 @@ async function analyze(coin) {
       try { await telegram('⚠️ DASHBOARD SIGNAL HEALTH\n' + errors.join('\n') + '\nHealthy coins continue; failed coins retry next scan.'); state[key]=new Date().toISOString(); } catch (e) { console.error('Health alert failed: '+e.message); }
     }
   }
-  console.log(`Scan complete: ${signals} new signal(s), ${errors.length} data error(s), 7 coins checked using 15m Spot candles (BTC/ETH/ZEC/BNB/SOL/DOGE/XRP). Option-premium alerts are a separate feed.`);
+  console.log(`Scan complete: ${signals} new signal(s), ${errors.length} data error(s), 8 coins checked using 15m Spot candles (BTC/ETH/ZEC/BNB/SOL/DOGE/XRP/HYPE). Option-premium alerts are a separate feed.`);
   fs.writeFileSync(statePath, JSON.stringify(Object.fromEntries(Object.entries(state).sort((a,b)=>a[1].localeCompare(b[1])).slice(-500)), null, 2) + '\n');
 })().catch(e => { console.error(e); process.exit(1); });
