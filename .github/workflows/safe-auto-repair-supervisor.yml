@@ -25,6 +25,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Restore auto-repair retry history
+        uses: actions/cache/restore@v4
+        with:
+          path: state/auto_repair_state.json
+          key: auto-repair-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            auto-repair-state-
       - name: Run existing dashboard regression checks
         id: tests
         continue-on-error: true
@@ -43,24 +50,12 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TESTS_OUTCOME: ${{ steps.tests.outcome }}
         run: python scripts/safe_auto_repair.py
-      - name: Publish latest repair report to main
+      - name: Save auto-repair retry history without a main-branch commit
         if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/auto-repair-latest.md state/auto_repair_state.json
-          if git diff --cached --quiet; then
-            echo "No report/state change to publish"
-            exit 0
-          fi
-          git commit -m "Update safe auto-repair report"
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase origin main
-            if git push origin HEAD:main; then exit 0; fi
-            sleep $((attempt * 2))
-          done
-          echo "Could not publish auto-repair report after retries"
-          exit 1
+        uses: actions/cache/save@v4
+        with:
+          path: state/auto_repair_state.json
+          key: auto-repair-state-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload report artifact
         if: always()
         uses: actions/upload-artifact@v4
