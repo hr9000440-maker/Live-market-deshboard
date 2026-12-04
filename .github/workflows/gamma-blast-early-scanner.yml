@@ -1,4 +1,5 @@
 name: Gamma Blast Early Movement Alerts
+# Manual push-triggered verification: run once on this update; retain five-minute schedule.
 on:
   push:
     branches:
