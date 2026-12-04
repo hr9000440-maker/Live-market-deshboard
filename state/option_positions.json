@@ -1109,9 +1109,9 @@
     "entry_confirmed_at": "2026-12-04T12:55:28.471745+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 894.3896500000002,
-    "last_premium": 894.3896500000002,
-    "last_checked": "2026-12-04T15:42:55.103421+00:00",
+    "last_alerted_premium": 988.1788799999999,
+    "last_premium": 988.1788799999999,
+    "last_checked": "2026-12-04T16:42:18.307033+00:00",
     "last_data_warning_at": "2026-12-04T13:03:44.293804+00:00",
     "market_levels_rebuilt_at": "2026-12-04T13:04:56.746896+00:00"
   },
@@ -1160,9 +1160,9 @@
     "entry_confirmed_at": "2026-12-04T12:55:29.589499+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 894.3896500000002,
-    "last_premium": 894.3896500000002,
-    "last_checked": "2026-12-04T15:42:55.956555+00:00",
+    "last_alerted_premium": 988.1788799999999,
+    "last_premium": 988.1788799999999,
+    "last_checked": "2026-12-04T16:42:19.356676+00:00",
     "market_levels_rebuilt_at": "2026-12-04T13:03:50.187042+00:00"
   },
   {
@@ -1197,7 +1197,7 @@
     "delta_source": "LIVE_GREEKS",
     "risk_unit": 513.5092482428573,
     "risk_model": "DELTA_ATR_V1",
-    "peak": 1400.0688,
+    "peak": 1570.95104,
     "stage": 0,
     "status": "ACTIVE",
     "monitor_state": "DELTA_ATR_LEVELS_REBUILT",
@@ -1210,9 +1210,9 @@
     "entry_confirmed_at": "2026-12-04T12:55:30.703668+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 1386.9295200000001,
-    "last_premium": 1379.9154600000002,
-    "last_checked": "2026-12-04T15:42:56.916895+00:00",
+    "last_alerted_premium": 1570.95104,
+    "last_premium": 1570.95104,
+    "last_checked": "2026-12-04T16:42:20.398722+00:00",
     "market_levels_rebuilt_at": "2026-12-04T13:03:50.187101+00:00"
   }
 ]
