@@ -45,6 +45,13 @@ jobs:
             git commit -m "Update Jackpot option position ledger"
             git push origin HEAD:main
           fi
+      - name: Ensure Jackpot state file exists for cache
+        if: always()
+        run: |
+          mkdir -p state
+          if [[ ! -f state/jackpot_option_signals.json ]]; then
+            printf '{}\n' > state/jackpot_option_signals.json
+          fi
       - name: Save Jackpot alert deduplication state
         uses: actions/cache/save@v4
         if: always()
