@@ -6,13 +6,13 @@ from datetime import datetime, timezone
 
 
 class MarketRiskLevelsTests(unittest.TestCase):
-    def test_option_premium_percentage_levels(self):
+    def test_delta_atr_levels(self):
         levels = market_risk_levels(100.0, 20.0, -0.5)
-        self.assertEqual(levels["risk_unit"], 25.0)
-        self.assertEqual(levels["sl"], 75.0)
-        self.assertEqual(levels["tp1"], 125.0)
-        self.assertEqual(levels["tp2"], 150.0)
-        self.assertEqual(levels["tp3"], 175.0)
+        self.assertEqual(levels["risk_unit"], 10.0)
+        self.assertEqual(levels["sl"], 90.0)
+        self.assertEqual(levels["tp1"], 115.0)
+        self.assertEqual(levels["tp2"], 125.0)
+        self.assertEqual(levels["tp3"], 140.0)
         self.assertLess(levels["sl"], 100.0)
         self.assertLess(100.0, levels["tp1"])
         self.assertLess(levels["tp1"], levels["tp2"])
@@ -20,7 +20,7 @@ class MarketRiskLevelsTests(unittest.TestCase):
 
     def test_missing_or_invalid_inputs_fail_closed(self):
         for args in ((100, 0, 0.5), (100, 20, None),
-                     (100, float("nan"), 0.5), (100, 20, 1.5)):
+                     (100, float("nan"), 0.5), (100, 20, 1.5), (5, 20, 0.5)):
             with self.subTest(args=args):
                 self.assertIsNone(market_risk_levels(*args))
 
