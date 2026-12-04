@@ -4,13 +4,13 @@
 Never merges, deploys, places orders, or reads secrets from repository files.
 Requires OPENAI_API_KEY and GITHUB_TOKEN in the workflow environment.
 """
-import io, json, os, subprocess, sys, urllib.request, zipfile
+import io, json, os, re, subprocess, sys, urllib.request, zipfile
 from datetime import datetime, timezone, timedelta
 
 REPO = "hr9000440-maker/Live-market-deshboard"
 API = "https://api.github.com"
 MODEL = os.getenv("AI_REPAIR_MODEL", "gpt-4.1-mini")
-MAX_FAILURES, MAX_LOG_CHARS, MAX_FILE_CHARS = 3, 18000, 50000
+MAX_FAILURES, MAX_LOG_CHARS, MAX_FILE_CHARS, MAX_TOTAL_SOURCE_CHARS = 3, 18000, 50000, 140000
 ALLOWED_EXACT = {
     "app.py", "option_risk.py", "options_strong_signals.py",
     "track_option_positions.py", "background_crypto_signals.py",
@@ -18,6 +18,12 @@ ALLOWED_EXACT = {
     "hybrid_advisor.py", "big_player_advisor.py",
 }
 ALLOWED_PREFIXES = ("scripts/", "tests/")
+
+def redact(text):
+    text = re.sub(r"(?i)\b\d{8,12}:[A-Za-z0-9_-]{30,}\b", "[REDACTED_TELEGRAM_TOKEN]", text)
+    text = re.sub(r"(?i)\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\b", "[REDACTED_SECRET]", text)
+    text = re.sub(r"(?i)\b((?:api[_-]?key|token|secret|password)\s*[:=]\s*)[\"'][^\"']+[\"']", r"\1'[REDACTED]'", text)
+    return text
 
 def api(method, path, token, payload=None, raw=False):
     headers = {"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
@@ -49,7 +55,7 @@ def get_logs(token,run):
             for name in archive.namelist():
                 if name.endswith(".txt"):
                     chunks.append("### "+name+"\n"+archive.read(name).decode("utf-8","replace")[-9000:])
-            return "\n".join(chunks)[-MAX_LOG_CHARS:]
+            return redact("\n".join(chunks)[-MAX_LOG_CHARS:])
     except Exception as exc: return "Could not retrieve logs: "+str(exc)[:500]
 
 def is_allowed(path):
@@ -67,7 +73,7 @@ def source_bundle():
         if not is_allowed(path) or not os.path.isfile(path): continue
         try:
             with open(path,encoding="utf-8") as f: content=f.read(MAX_FILE_CHARS+1)
-            if len(content)<=MAX_FILE_CHARS: files[path]=content
+            if len(content)<=MAX_FILE_CHARS and sum(map(len, files.values()))+len(content)<=MAX_TOTAL_SOURCE_CHARS: files[path]=redact(content)
         except (OSError,UnicodeError): pass
     return files
 
@@ -81,7 +87,7 @@ def ask_model(api_key,token,failures,files,report):
         )
     prompt={
       "recent_failed_runs":failure_text,
-      "latest_supervisor_report":report[-12000:],
+      "latest_supervisor_report":redact(report[-12000:]),
       "allowlisted_source_files":files,
       "task":(
         "Diagnose actual code-caused failures. Return only JSON with keys summary (string) and "
@@ -154,6 +160,10 @@ def main():
     stat=subprocess.run(["git","diff","--stat"],capture_output=True,text=True).stdout.strip()
     if not stat: print("No effective changes."); return 0
     branch="ai-repair/run-"+str(failures[0]["id"])
+    existing=subprocess.run(["git","ls-remote","--exit-code","--heads","origin",branch],capture_output=True,text=True)
+    if existing.returncode==0:
+        print("A repair branch already exists for this failure; skipping duplicate proposal.")
+        return 0
     subprocess.run(["git","config","user.name","github-actions[bot]"],check=True)
     subprocess.run(["git","config","user.email","41898282+github-actions[bot]@users.noreply.github.com"],check=True)
     subprocess.run(["git","checkout","-b",branch],check=True)
