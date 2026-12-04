@@ -289,8 +289,14 @@ def main():
             sent += 1
             print(coin + ": JACKPOT alert sent " + option["name"])
         except Exception as exc:
+            message = str(exc)
+            # A strict quote/price/liquidity filter finding no matching contract is a normal safe skip,
+            # not a failed workflow. Keep genuine provider/API/runtime failures visible as errors.
+            if "कोई OTM live-provider contract नहीं मिला" in message:
+                print(coin + ": SKIPPED — no contract met live quote, OTM, liquidity, spread and ₹1–₹100 premium rules; no alert sent")
+                continue
             errors += 1
-            print(coin + ": JACKPOT ERROR: " + str(exc), file=sys.stderr)
+            print(coin + ": JACKPOT ERROR: " + message, file=sys.stderr)
 
     print(f"Jackpot completed. Alerts sent: {sent}; coin errors: {errors}")
     if errors:
