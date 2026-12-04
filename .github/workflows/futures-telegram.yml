@@ -1,4 +1,4 @@
-name: Perpetual Futures Telegram Signals
+name: Perpetual Futures 15m Telegram Signals
 on:
   push:
     branches: [main]
@@ -28,7 +28,7 @@ jobs:
           path: signal_state.json
           key: futures-signal-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: futures-signal-state-
-      - name: Run closed 1H perpetual futures scanner
+      - name: Run completed 15m-only perpetual futures scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
