@@ -308,9 +308,8 @@ def confirmed_signal(coin):
     # EMA50/EMA200 alignment or ADX>25 after a sharp downside impulse.
     # Live option bid/ask, spread, liquidity and Greeks remain mandatory below.
     fast_bearish = (
-        close < e9 and close < e21 and close < float(closed[-1][1])
-        and rv < 50 and macd_line < macd_signal and st_direction == "SELL"
-        and adx_value > 15
+        close < e9 and close < float(closed[-1][1])
+        and rv < 50 and st_direction == "SELL" and adx_value > 10
     )
     direction = ("STRONG BUY CALL" if bullish else
                  "STRONG BUY PUT" if bearish else
