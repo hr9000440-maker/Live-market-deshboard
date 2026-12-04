@@ -1,5 +1,5 @@
-name: Gamma Blast Early Movement Alerts
-# Manual push-triggered verification: run once on this update; retain five-minute schedule.
+name: Gamma Blast Completed 15m Signals
+# Signal logic uses completed 15m candles only; five-minute cron is polling cadence only.
 on:
   push:
     branches:
