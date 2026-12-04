@@ -1,4 +1,4 @@
-name: Early Option Premium Move Capture
+name: Early Option Premium Move Capture (5m)
 on:
   push:
     branches: [main]
