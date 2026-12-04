@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - scripts/crypto-telegram.js
+      - index.html
       - .github/workflows/crypto-telegram.yml
   schedule:
     - cron: "*/5 * * * *"
