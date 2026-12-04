@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
-Uses fresh completed 1m impulse candles for earlier movement capture; scans run on the GitHub schedule. Hero Zero contracts must have an estimated INR ask premium of ₹1–₹100 plus live bid/ask, OI/volume and <=10% spread.
+Uses completed 15m candles exclusively for signal, confirmation and risk; no 1m/5m/1h market candles are used. Hero Zero contracts must have an estimated INR ask premium of ₹1–₹100 plus live bid/ask, OI/volume and <=10% spread.
 """
 import json
 import os
@@ -10,7 +10,7 @@ import time
 import urllib.parse
 from datetime import datetime, timezone
 
-from options_strong_signals import OPTION_API, candles, candles_1h, expiry_ms, ema, get_json, rsi, telegram
+from options_strong_signals import OPTION_API, candles, expiry_ms, ema, get_json, rsi, telegram
 
 
 def macd(values, fast=12, slow=26, signal=9):
@@ -82,336 +82,65 @@ MAX_PREMIUM_INR = 100.0
 MAX_SPREAD = 0.10
 
 
-def five_minute_candles(coin):
-    """Fetch 1m candles for early movement capture; keep function name for compatibility."""
-    symbol = coin + "USDT"
-    errors = []
-    sources = [
-        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?" + urllib.parse.urlencode({"symbol": coin + "-USDT", "type": "1min"})),
-        ("Binance", BINANCE + "?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1m", "limit": 100})),
-        ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1m", "limit": 100})),
-        ("Gate.io", GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "1m", "limit": 100})),
-    ]
-    for name, url in sources:
-        try:
-            payload = get_json(url, timeout=15)
-            if name == "KuCoin":
-                if payload.get("code") != "200000" or not isinstance(payload.get("data"), list):
-                    raise RuntimeError("KuCoin response unavailable")
-                raw = payload["data"]
-                rows = []
-                for x in raw:
-                    if len(x) < 6:
-                        continue
-                    ts = int(float(x[0])) * 1000
-                    op, close, high, low, vol = map(float, (x[1], x[2], x[3], x[4], x[5]))
-                    rows.append([ts, str(op), str(high), str(low), str(close), str(vol), ts + 59999])
-                rows.sort(key=lambda x: x[0])
-            elif name == "Gate.io":
-                rows = [[int(float(x[0]) * 1000), x[5], x[3], x[4], x[2], x[1], int(float(x[0]) * 1000 + 59999)] for x in payload]
-                rows.sort(key=lambda x: int(x[0]))
-            else:
-                rows = payload
-            rows = [x for x in rows if isinstance(x, list) and len(x) >= 7 and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
-            if len(rows) >= 35:
-                return rows, name
-            errors.append(name + ": candles कम")
-        except Exception as exc:
-            errors.append(name + ": " + str(exc)[:100])
-    raise RuntimeError("1m market data unavailable: " + " | ".join(errors))
-
-
-def one_minute_early_signal(coin):
-    """Detect a fresh 1m impulse early; this is not an entry by itself."""
-    rows, source = five_minute_candles(coin)
+def fifteen_minute_signal(coin):
+    """Zero Hero signal from the latest completed 15m candle only."""
+    rows, source = candles(coin)
     now_ms = int(time.time() * 1000)
-    closed = [x for x in rows if int(float(x[0])) + 60000 <= now_ms]
-    if len(closed) < 30:
-        raise RuntimeError("1m closed candles कम हैं")
-    # Inspect up to the latest five completed minutes. Ignore older triggers.
-    fresh = [x for x in closed[-5:] if now_ms - (int(float(x[0])) + 60000) <= 5 * 60 * 1000]
-    if not fresh:
-        raise RuntimeError("1m trigger candle ताज़ा नहीं है")
-    closes_all = [float(x[4]) for x in closed]
-    highs_all = [float(x[2]) for x in closed]
-    lows_all = [float(x[3]) for x in closed]
-    volumes_all = [float(x[5]) for x in closed]
-    chosen = None
-    diagnostics = ""
-    for last in reversed(fresh):
-        idx = closed.index(last)
-        if idx < 25:
-            continue
-        op, high, low, close, volume = (float(last[i]) for i in (1, 2, 3, 4, 5))
-        candle_range = high - low
-        if candle_range <= 0 or volume <= 0:
-            continue
-        closes = closes_all[:idx + 1]
-        highs = highs_all[:idx + 1]
-        lows = lows_all[:idx + 1]
-        volumes = volumes_all[:idx + 1]
-        e9, e21 = ema(closes[-30:], 9), ema(closes[-50:], 21)
-        rv = rsi(closes, 14)
-        avg_vol = sum(volumes[-21:-1]) / 20.0
-        vol_ratio = volume / avg_vol if avg_vol > 0 else 0.0
-        body = abs(close - op) / candle_range
-        location = (close - low) / candle_range
-        prior_high, prior_low = max(highs[-4:-1]), min(lows[-4:-1])
-        true_ranges = []
-        for j in range(max(1, len(closes) - 14), len(closes)):
-            prev_close = closes[j - 1]
-            hj, lj = highs[j], lows[j]
-            true_ranges.append(max(hj - lj, abs(hj - prev_close), abs(lj - prev_close)))
-        # Scale 1m ATR to a practical 5m-equivalent movement estimate.
-        atr = (sum(true_ranges) / max(1, len(true_ranges))) * 2.2
-        move_pct = abs(close - closes[-2]) / closes[-2] * 100
-        impulse = body >= 0.55 and move_pct >= 0.08
-        bull = close > op and location >= 0.60 and (close > prior_high or impulse)
-        bear = close < op and location <= 0.40 and (close < prior_low or impulse)
-        if bull or bear:
-            direction = "STRONG BUY CALL" if bull else "STRONG BUY PUT"
-            chosen = {"direction": direction, "price": close, "rsi": rv, "ema9": e9,
-                      "ema21": e21, "candle_time": int(float(last[0])),
-                      "source": source, "volume_ratio": vol_ratio, "body_ratio": body,
-                      "atr": atr, "move_pct": move_pct,
-                      "swing_low": min(lows[-6:]), "swing_high": max(highs[-6:])}
-            break
-        diagnostics = (f"{coin}: no 1m trigger | source={source} | close={close:.6f} "
-                       f"| body={body:.2f} | move={move_pct:.3f}% | volume={vol_ratio:.2f}x | RSI={rv:.1f}")
-    if chosen:
-        print(f"{coin}: fresh 1m movement captured | source={source} | {chosen['direction']} "
-              f"| move={chosen['move_pct']:.3f}% | candle={chosen['candle_time']}")
-        return chosen
-    print(diagnostics or f"{coin}: no fresh 1m trigger | source={source}")
-    return None
-
-
-
-def five_minute_signal(coin, early=None):
-    """Use the most recent fresh completed 5m breakout candle as the entry trigger.
-
-    Inspect the last three completed candles so a delayed GitHub Actions start
-    does not silently discard a still-fresh breakout. All original breakout
-    thresholds remain unchanged.
-    """
-    symbol = coin + "USDT"
-    errors = []
-    rows = None
-    source = ""
-    for name, url in [
-        ("Binance", BINANCE + "?" + urllib.parse.urlencode({"symbol": symbol, "interval": "5m", "limit": 100})),
-        ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "5m", "limit": 100})),
-        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?" + urllib.parse.urlencode({"symbol": coin + "-USDT", "type": "5min"})),
-        ("Gate.io", GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "5m", "limit": 100})),
-    ]:
-        try:
-            payload = get_json(url, timeout=15)
-            if name == "KuCoin":
-                if payload.get("code") != "200000" or not isinstance(payload.get("data"), list):
-                    raise RuntimeError("KuCoin response unavailable")
-                rows = []
-                for x in payload["data"]:
-                    ts = int(float(x[0])) * 1000
-                    op, close, high, low, vol = map(float, (x[1], x[2], x[3], x[4], x[5]))
-                    rows.append([ts, str(op), str(high), str(low), str(close), str(vol), ts + 299999])
-                rows.sort(key=lambda x: x[0])
-            elif name == "Gate.io":
-                rows = [[int(float(x[0]) * 1000), x[5], x[3], x[4], x[2], x[1], int(float(x[0]) * 1000 + 299999)] for x in payload]
-                rows.sort(key=lambda x: int(x[0]))
-            else:
-                rows = payload
-            rows = [x for x in rows if isinstance(x, list) and len(x) >= 7]
-            if len(rows) >= 35:
-                source = name
-                break
-            errors.append(name + ": candles कम")
-        except Exception as exc:
-            errors.append(name + ": " + str(exc)[:100])
-    if not rows or len(rows) < 35:
-        raise RuntimeError("5m market data unavailable: " + " | ".join(errors))
-
-    now_ms = int(time.time() * 1000)
-    closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
-    if len(closed) < 30:
-        raise RuntimeError("5m closed candles कम हैं")
-
+    closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
+    if len(closed) < 220:
+        raise RuntimeError("15m EMA200 के लिए 220 completed candles कम हैं")
+    last = closed[-1]
+    if now_ms - (int(float(last[0])) + 900000) > 30 * 60 * 1000:
+        raise RuntimeError("15m signal candle stale; safely paused")
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
     volumes = [float(x[5]) for x in closed]
-
-    # Check up to three latest completed bars, but never use a stale trigger.
-    for idx in range(len(closed) - 1, max(28, len(closed) - 4), -1):
-        last = closed[idx]
-        candle_close_ms = int(float(last[0])) + 300000
-        if now_ms - candle_close_ms > 10 * 60 * 1000:
-            continue
-        op, high, low, close, volume = (float(last[i]) for i in (1, 2, 3, 4, 5))
-        candle_range = high - low
-        if candle_range <= 0 or volume <= 0:
-            continue
-        body = abs(close - op) / candle_range
-        location = (close - low) / candle_range
-        prior_high, prior_low = max(highs[idx - 3:idx]), min(lows[idx - 3:idx])
-        bull_breakout = close > op and body >= 0.50 and location >= 0.65 and close > prior_high
-        bear_breakout = close < op and body >= 0.50 and location <= 0.35 and close < prior_low
-        # Continuation path: a fresh 1m impulse may qualify when the 5m candle
-        # continues an already-established EMA trend, even without a new 3-bar
-        # breakout. It still requires the user's final completed 1h direction confirmation later in the pipeline.
-        early_call = bool(early and "CALL" in str(early.get("direction", "")))
-        early_put = bool(early and "PUT" in str(early.get("direction", "")))
-        e9_pre = ema(closes[max(0, idx - 29):idx + 1], 9)
-        e21_pre = ema(closes[max(0, idx - 49):idx + 1], 21)
-        bull_continuation = (early_call and close > op and close > e9_pre
-                             and e9_pre > e21_pre and location >= 0.60
-                             and body >= 0.40 and close >= closes[idx - 1])
-        bear_continuation = (early_put and close < op and close < e9_pre
-                             and e9_pre < e21_pre and location <= 0.40
-                             and body >= 0.40 and close <= closes[idx - 1])
-        bull = bull_breakout or bull_continuation
-        bear = bear_breakout or bear_continuation
-        if not (bull or bear):
-            # Diagnostic-only audit: show which existing 5m gates blocked a
-            # possible CALL/PUT. No thresholds or signal eligibility change.
-            sample_closes = closes[:idx + 1]
-            sample_highs = highs[:idx + 1]
-            sample_lows = lows[:idx + 1]
-            sample_volumes = volumes[:idx + 1]
-            audit_macd_line, audit_macd_signal, audit_macd_hist = macd(sample_closes)
-            audit_adx = adx_value(sample_highs, sample_lows, sample_closes)
-            audit_st = supertrend_direction(sample_highs, sample_lows, sample_closes)
-            audit_avg_vol = sum(sample_volumes[max(0, idx - 20):idx]) / max(1, len(sample_volumes[max(0, idx - 20):idx]))
-            audit_vol_ratio = volume / audit_avg_vol if audit_avg_vol > 0 else 0.0
-            audit_e9 = ema(closes[max(0, idx - 29):idx + 1], 9)
-            audit_e21 = ema(closes[max(0, idx - 49):idx + 1], 21)
-            audit_macd_aligned_call = audit_macd_hist > 0
-            audit_macd_aligned_put = audit_macd_hist < 0
-            audit_st_call = audit_st == "BULLISH"
-            audit_st_put = audit_st == "BEARISH"
-            audit_call_cont = (early_call and close > op and close > audit_e9
-                               and audit_e9 > audit_e21 and location >= 0.60
-                               and body >= 0.40 and close >= closes[idx - 1])
-            audit_put_cont = (early_put and close < op and close < audit_e9
-                              and audit_e9 < audit_e21 and location <= 0.40
-                              and body >= 0.40 and close <= closes[idx - 1])
-            print(
-                f"{coin}: 5m GATE AUDIT | candle={candle_close_ms} | "
-                f"CALL breakout={bull_breakout} continuation={audit_call_cont} "
-                f"ADX20={audit_adx >= 20}({audit_adx:.1f}) vol1.2={audit_vol_ratio >= 1.20}({audit_vol_ratio:.2f}x) "
-                f"body.55={body >= 0.55}({body:.2f}) MACD+={audit_macd_aligned_call} STbull={audit_st_call} "
-                f"| PUT breakout={bear_breakout} continuation={audit_put_cont} "
-                f"ADX20={audit_adx >= 20}({audit_adx:.1f}) vol1.2={audit_vol_ratio >= 1.20}({audit_vol_ratio:.2f}x) "
-                f"body.55={body >= 0.55}({body:.2f}) MACD-={audit_macd_aligned_put} STbear={audit_st_put} "
-                f"| close-location={location:.2f} EMA9={audit_e9:.6f} EMA21={audit_e21:.6f} source={source}"
-            )
-            continue
-
-        true_ranges = []
-        for j in range(max(1, idx - 13), idx + 1):
-            prev_close = closes[j - 1]
-            true_ranges.append(max(highs[j] - lows[j], abs(highs[j] - prev_close), abs(lows[j] - prev_close)))
-        atr = sum(true_ranges) / max(1, len(true_ranges))
-        avg_vol = sum(volumes[max(0, idx - 20):idx]) / max(1, len(volumes[max(0, idx - 20):idx]))
-        direction = "STRONG BUY CALL" if bull else "STRONG BUY PUT"
-        sample_closes = closes[:idx + 1]
-        sample_highs = highs[:idx + 1]
-        sample_lows = lows[:idx + 1]
-        macd_line, macd_signal, macd_hist = macd(sample_closes)
-        adx = adx_value(sample_highs, sample_lows, sample_closes)
-        st_direction = supertrend_direction(sample_highs, sample_lows, sample_closes)
-        volume_ratio = volume / avg_vol if avg_vol > 0 else 0.0
-        # Hard quality gate: weak participation, weak trend strength, small
-        # candle body, opposing MACD or opposing Supertrend cannot be labelled
-        # a strong entry. 1m remains an early heads-up only.
-        macd_aligned = macd_hist > 0 if bull else macd_hist < 0
-        trend_aligned = st_direction == ("BULLISH" if bull else "BEARISH")
-        classic_quality = (adx >= 15 and volume_ratio >= 0.90 and body >= 0.45
-                           and macd_aligned and trend_aligned)
-        # The added continuation route is deliberately narrower in direction:
-        # it must agree with the fresh 1m impulse, 5m EMA9/21 trend, Supertrend,
-        # ADX and minimum participation. MACD may be turning before its zero
-        # line, but its histogram must be improving in the trade direction.
-        prev_hist = macd(sample_closes[:-1])[2] if len(sample_closes) > 30 else macd_hist
-        hist_improving = macd_hist >= prev_hist if bull else macd_hist <= prev_hist
-        ema_trend_aligned = (e9_pre > e21_pre and close > e9_pre) if bull else (e9_pre < e21_pre and close < e9_pre)
-        continuation_quality = (bull_continuation or bear_continuation) and adx >= 15 and volume_ratio >= 0.90 and body >= 0.35 and trend_aligned and ema_trend_aligned and hist_improving
-        if not (classic_quality or continuation_quality):
-            print(f"{coin}: 5m candidate rejected | ADX={adx:.1f} volume={volume_ratio:.2f}x body={body:.2f} MACD_aligned={macd_aligned} Supertrend={st_direction} continuation={continuation_quality}")
-            continue
-        result = {
-            "direction": direction, "price": close, "rsi": rsi(sample_closes, 14),
-            "ema9": ema(sample_closes[-30:], 9),
-            "ema21": ema(sample_closes[-50:], 21),
-            "candle_time": int(float(last[0])), "source": source,
-            "volume_ratio": volume_ratio,
-            "body_ratio": body, "atr": atr,
-            "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
-            "adx": adx, "supertrend": st_direction,
-            "move_pct": abs(close - closes[idx - 1]) / closes[idx - 1] * 100,
-            "swing_low": min(lows[max(0, idx - 5):idx + 1]),
-            "swing_high": max(highs[max(0, idx - 5):idx + 1])
-        }
-        print(f"{coin}: quality-confirmed 5m entry | ADX={adx:.1f} volume={volume_ratio:.2f}x body={body:.2f} | {direction} | candle={result['candle_time']}")
-        return result
-
-    last = closed[-1]
-    candle_range = float(last[2]) - float(last[3])
-    body = abs(float(last[4]) - float(last[1])) / candle_range if candle_range > 0 else 0.0
-    location = (float(last[4]) - float(last[3])) / candle_range if candle_range > 0 else 0.0
-    print(f"{coin}: no fresh 5m entry trigger | source={source} | body={body:.2f} | close-location={location:.2f}")
-    return None
-
-def confirm_1h(coin, direction):
-    """Require completed 1h direction; 5m is the entry trigger, 1m is heads-up only."""
-    rows, source = candles_1h(coin)
-    now_ms = int(time.time() * 1000)
-    latest_open = int(float(rows[-1][0]))
-    latest_close_ms = latest_open + 3600000
-    if now_ms - latest_close_ms > 75 * 60 * 1000 or latest_open > now_ms + 60000:
-        raise RuntimeError("1h confirmation candle पुरानी है")
-    closed = rows
-    if len(closed) < 30:
-        raise RuntimeError("1h confirmation candles कम हैं")
-    closes = [float(x[4]) for x in closed]
-    close, previous_close = closes[-1], closes[-2]
-    e9 = ema(closes[-30:], 9)
-    e21 = ema(closes[-50:], 21)
-    rv = rsi(closes, 14)
-    highs = [float(x[2]) for x in closed]
-    lows = [float(x[3]) for x in closed]
-    macd_line, macd_signal, macd_hist = macd(closes)
-    adx = adx_value(highs, lows, closes)
-    st_direction = supertrend_direction(highs, lows, closes)
-    # The last CLOSED 1h candle is the final direction filter.
-    # Do not require it to close above/below the prior candle as well:
-    # that redundant one-candle momentum gate rejected otherwise aligned
-    # EMA9 + RSI + Supertrend trends and suppressed valid early option setups.
-    if "CALL" in direction:
-        ok = close > e9 and rv >= 40 and st_direction == "BULLISH"
-    else:
-        ok = close < e9 and rv <= 60 and st_direction == "BEARISH"
-    if not ok:
-        checks = {
-            "close_vs_ema9": close > e9 if "CALL" in direction else close < e9,
-            "rsi_gate": rv >= 40 if "CALL" in direction else rv <= 60,
-            "supertrend": st_direction == ("BULLISH" if "CALL" in direction else "BEARISH"),
-        }
-        failed = [name for name, passed in checks.items() if not passed]
-        print(
-            f"{coin}: 1h confirmation rejected {direction} | "
-            f"close={close:.6f} | EMA9={e9:.6f} | EMA21={e21:.6f} "
-            f"| previous_close={previous_close:.6f} | RSI14={rv:.1f} "
-            f"| Supertrend={st_direction} | failed={','.join(failed) or 'unknown'} | source={source}"
-        )
+    op, high, low, close, volume = (float(last[i]) for i in (1, 2, 3, 4, 5))
+    rng = high - low
+    if rng <= 0 or volume <= 0:
         return None
-    print(
-        f"{coin}: 1h confirmation passed {direction} | "
-        f"close={close:.6f} | EMA9={e9:.6f} | EMA21={e21:.6f} "
-        f"| RSI14={rv:.1f} | Supertrend={st_direction} | source={source}"
-    )
-    return {"close": close, "ema9": e9, "ema21": e21, "rsi": rv, "source": source,
-            "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
-            "adx": adx, "supertrend": st_direction}
+    body = abs(close - op) / rng
+    location = (close - low) / rng
+    bull = close > op and body >= 0.50 and location >= 0.65 and close > max(highs[-4:-1])
+    bear = close < op and body >= 0.50 and location <= 0.35 and close < min(lows[-4:-1])
+    ml, ms, mh = macd(closes)
+    adx = adx_value(highs, lows, closes)
+    st = supertrend_direction(highs, lows, closes)
+    avg_vol = sum(volumes[-21:-1]) / 20.0
+    vr = volume / avg_vol if avg_vol > 0 else 0.0
+    aligned = (mh > 0 and st == "BULLISH") if bull else (mh < 0 and st == "BEARISH")
+    if not (bull or bear) or adx < 15 or vr < 0.90 or body < 0.45 or not aligned:
+        print(f"{coin}: no qualified 15m Zero Hero trigger | CALL={bull} PUT={bear} ADX={adx:.1f} volume={vr:.2f}x body={body:.2f} ST={st}")
+        return None
+    trs = [max(highs[i]-lows[i], abs(highs[i]-closes[i-1]), abs(lows[i]-closes[i-1])) for i in range(max(1,len(closes)-14),len(closes))]
+    atr = sum(trs) / max(1,len(trs))
+    return {"direction":"STRONG BUY CALL" if bull else "STRONG BUY PUT",
+        "price":close,"rsi":rsi(closes,14),"ema9":ema(closes[-50:],9),
+        "ema21":ema(closes[-50:],21),"candle_time":int(float(last[0])),
+        "source":source+" completed 15m","volume_ratio":vr,"body_ratio":body,
+        "atr":atr,"macd":ml,"macd_signal":ms,"macd_hist":mh,"adx":adx,
+        "supertrend":st,"move_pct":abs(close-closes[-2])/closes[-2]*100,
+        "swing_low":min(lows[-6:]),"swing_high":max(highs[-6:]),"entry_tf":"15m"}
+
+
+def confirm_15m(coin, direction):
+    """Independent confirmation using completed 15m candles only."""
+    rows, source = candles(coin)
+    now_ms = int(time.time() * 1000)
+    closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
+    if len(closed) < 30 or now_ms-(int(float(closed[-1][0]))+900000)>30*60*1000:
+        raise RuntimeError("15m confirmation candles unavailable or stale")
+    closes=[float(x[4]) for x in closed]; highs=[float(x[2]) for x in closed]; lows=[float(x[3]) for x in closed]
+    close=closes[-1]; e9=ema(closes[-50:],9); e21=ema(closes[-50:],21); rv=rsi(closes,14)
+    st=supertrend_direction(highs,lows,closes)
+    ok=(close>e9 and rv>=40 and st=="BULLISH") if "CALL" in direction else (close<e9 and rv<=60 and st=="BEARISH")
+    if not ok:
+        print(f"{coin}: 15m confirmation rejected {direction} | close={close:.6f} EMA9={e9:.6f} RSI={rv:.1f} ST={st}")
+        return None
+    ml,ms,mh=macd(closes); adx=adx_value(highs,lows,closes)
+    return {"close":close,"ema9":e9,"ema21":e21,"rsi":rv,"source":source+" completed 15m",
+            "macd":ml,"macd_signal":ms,"macd_hist":mh,"adx":adx,"supertrend":st}
 
 
 def best_zero_hero_option(coin, direction, underlying, payload):
@@ -609,147 +338,78 @@ def main():
 
     sent = errors = 0
     for coin in COINS:
-        # Reset per-coin values so a prior coin's signal cannot leak into this coin.
         sig = None
-        underlying = 0.0
         try:
-            try:
-                early = one_minute_early_signal(coin)
-            except Exception as early_error:
-                early = None
-                print(coin + ": 1m early detector unavailable; continuing to 5m entry check: " + str(early_error)[:120])
-            sig = five_minute_signal(coin, early)
-            early_confirm = None
-            if early:
-                print(f"{coin}: 1m early movement {early['direction']} detected; checking the completed 1h direction")
-                early_confirm = confirm_1h(coin, early["direction"])
-                # If the 1m impulse agrees with the completed 1h trend, do not
-                # let an opposite 5m counter-trend bounce veto the early entry.
-                # The 1h close remains the final directional confirmation.
-                if early_confirm and (not sig or sig["direction"] != early["direction"]):
-                    sig = dict(early)
-                    sig.update({
-                        "macd": early_confirm["macd"],
-                        "macd_signal": early_confirm["macd_signal"],
-                        "macd_hist": early_confirm["macd_hist"],
-                        "adx": early_confirm["adx"],
-                        "supertrend": early_confirm["supertrend"],
-                        "entry_tf": "1m early",
-                    })
-                    print(f"{coin}: using 1m {early['direction']} impulse; closed 1h confirms it, overriding conflicting/no 5m trigger")
-                elif sig:
-                    sig["entry_tf"] = "5m"
+            sig = fifteen_minute_signal(coin)
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
                 raise RuntimeError("Options underlying unavailable")
             monitor_positions(coin, payload, underlying, sig, state)
             if not sig:
-                if early:
-                    print(coin + ': 1m movement detected but 5m entry conditions are not met; Telegram watch alert suppressed')
-                print(coin + ': no 5m entry trigger; no trade alert sent; active positions monitored')
+                print(coin + ": no qualified 15m Zero Hero trigger; active positions monitored")
                 continue
-            confirm = early_confirm if early and early_confirm and early["direction"] == sig["direction"] else confirm_1h(coin, sig["direction"])
+            confirm = confirm_15m(coin, sig["direction"])
             if not confirm:
-                print(coin + ": entry trigger found but completed 1h direction confirmation failed; no entry")
+                print(coin + ": 15m confirmation failed; no entry alert")
                 continue
             source = str(payload.get("source") or "")
             if "coinswitch" not in source.lower():
-                print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed; no Hero Zero trade alert")
+                print(coin + ": CoinSwitch PRO option quotes not verified; no Hero Zero alert")
                 continue
             option = best_zero_hero_option(coin, sig["direction"], underlying, payload)
             key = coin + "|" + option["name"] + "|" + sig["direction"]
             stamp = str(sig["candle_time"])
             if state.get(key) == stamp:
-                print(coin + ": duplicate 5m signal suppressed")
+                print(coin + ": duplicate 15m signal suppressed")
                 continue
             entry = float(option["entry"])
             delta, gamma = float(option.get("delta") or 0), float(option.get("gamma") or 0)
             is_call = "CALL" in sig["direction"]
-            stop_underlying = min(sig["swing_low"], sig["price"] - 1.2 * sig["atr"]) if is_call else max(sig["swing_high"], sig["price"] + 1.2 * sig["atr"])
-            def projected_premium(underlying_move):
-                return max(0.01, entry + delta * underlying_move + 0.5 * gamma * underlying_move * underlying_move)
-            stop_move = stop_underlying - sig["price"]
-            if delta != 0:
-                sl = projected_premium(stop_move)
-                sl_line = f"🛑 Dynamic option SL: {sl:.6f} USD — entry swing + ATR + option Greeks\\n"
-            else:
-                sl = None
-                sl_line = f"🛑 Underlying invalidation SL: {stop_underlying:.4f} USD — option premium SL not estimated because Greeks are unavailable\\n"
+            stop_underlying = min(sig["swing_low"], sig["price"]-1.2*sig["atr"]) if is_call else max(sig["swing_high"], sig["price"]+1.2*sig["atr"])
+            def projected_premium(move):
+                return max(0.01, entry + delta*move + 0.5*gamma*move*move)
+            sl = projected_premium(stop_underlying-sig["price"]) if delta else None
             sign = 1 if is_call else -1
-            target_underlyings = [sig["price"] + sign * sig["atr"] * multiple for multiple in (1.5, 3.0, 5.0)]
-            if delta != 0:
-                target_values = [projected_premium(x - sig["price"]) for x in target_underlyings]
-                tp_pcts = [(x / entry - 1) * 100 for x in target_values]
-                target_text = (f"🎯 TP1: {target_values[0]:.6f} USD ({tp_pcts[0]:+.1f}%)\\n"
-                               + f"🎯 TP2: {target_values[1]:.6f} USD ({tp_pcts[1]:+.1f}%)\\n"
-                               + f"🚀 TP3: {target_values[2]:.6f} USD ({tp_pcts[2]:+.1f}%) — no fixed % cap\\n")
-                target_method = "Option targets estimated with available delta/gamma"
-            else:
-                target_text = ("Underlying ATR targets (Greeks unavailable): "
-                               + " / ".join(f"{x:.2f}" for x in target_underlyings) + " USD\\n")
-                target_method = "Option premium target not estimated without Greeks"
+            target_underlyings = [sig["price"]+sign*sig["atr"]*m for m in (1.5,3.0,5.0)]
+            target_values = [projected_premium(x-sig["price"]) for x in target_underlyings] if delta else []
+            target_text = (" | ".join(f"TP{i+1}: {v:.6f} USD" for i,v in enumerate(target_values))
+                           if target_values else "Greeks unavailable: premium targets not estimated")
             side = "BUY CALL" if is_call else "BUY PUT"
             msg = (
-                "⚡ ZERO HERO — " + coin + " (1m/5m trigger + completed 1h direction confirmation)\\n"
-                + side + "\\nContract: " + option["name"] + "\\n"
-                + f"कॉइन का भाव: {underlying:,.2f} USD | सुझाया गया LIMIT BUY भाव: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\\n"
+                "⚡ ZERO HERO — " + coin + " (केवल बंद 15m कैंडल)\\n" + side + "\\n"
+                + "Contract: " + option["name"] + "\\n"
+                + f"Underlying: {underlying:,.2f} USD | LIMIT ASK: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\\n"
                 + f"Bid: {option['bid']:.6f} | Ask: {option['ask']:.6f} | Spread: {option['spread']*100:.2f}%\\n"
-                + sl_line + target_text
-                + f"{sig.get('entry_tf', '5m')} RSI14: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.2f} | EMA21: {sig['ema21']:.2f}\\n"
-                + f"1h दिशा पुष्टि: RSI {confirm['rsi']:.1f} | बंद भाव {confirm['close']:.4f} | EMA9 {confirm['ema9']:.4f} | Supertrend {confirm['supertrend']}\\n"
-                + f"{sig.get('entry_tf', '5m')} चाल: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
-                + f"MACD: {sig['macd']:.5f} | Signal: {sig['macd_signal']:.5f} | Histogram: {sig['macd_hist']:.5f} | Volume: {sig['volume_ratio']:.2f}x\\n"
-                + f"डेटा स्रोत: {sig['source']} | ऑप्शन डेटा स्रोत: {payload.get('source', 'unknown')}\\n"
-                + target_method + f". लक्ष्य और Trailing SL कॉइन के भाव के साथ बदलेंगे; SL केवल सुरक्षित दिशा में आगे बढ़ेगा। Hero Zero ASK premium filter ₹1–₹100 है; 0.2–50% OTM, Spread 10% या कम और live Bid/Ask + OI/Volume जरूरी हैं। INR premium USD-to-INR estimate है, CoinSwitch execution price सत्यापित नहीं। यह केवल संकेत है; कोई ऑर्डर अपने-आप नहीं लगेगा."
+                + (f"Dynamic option SL: {sl:.6f} USD (15m ATR + Greeks)\\n" if sl is not None else f"Underlying SL: {stop_underlying:.4f} USD (Greeks unavailable)\\n")
+                + target_text + "\\n"
+                + f"15m RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f} | ATR: {sig['atr']:.4f}\\n"
+                + f"15m confirmation RSI: {confirm['rsi']:.1f} | close: {confirm['close']:.4f} | Supertrend: {confirm['supertrend']}\\n"
+                + f"Volume: {sig['volume_ratio']:.2f}x | Data: {sig['source']} | Options: {payload.get('source','unknown')}\\n"
+                + "Hero Zero ASK premium ₹1–₹100; live Bid/Ask, OI/Volume and <=10% spread required. Signal only; no order is placed."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
-            audit_events.append({
-                "id": key + "|" + stamp,
-                "source": "ZERO_HERO", "coin": coin, "contract": option["name"],
-                "direction": side, "signal_time": int(sig["candle_time"]),
-                "sent_at": int(time.time() * 1000), "underlying_entry": float(sig["price"]),
-                "option_entry": entry, "underlying_sl": float(stop_underlying),
-                "underlying_targets": target_underlyings,
-                "option_sl": sl, "option_targets": target_values if delta != 0 else []
-            })
+            audit_events.append({"id":key+"|"+stamp,"source":"ZERO_HERO","coin":coin,
+                "contract":option["name"],"direction":side,"signal_time":int(sig["candle_time"]),
+                "sent_at":int(time.time()*1000),"underlying_entry":float(sig["price"]),
+                "option_entry":entry,"underlying_sl":float(stop_underlying),
+                "underlying_targets":target_underlyings,"option_sl":sl,"option_targets":target_values})
             audit_events[:] = audit_events[-500:]
             positions = state.setdefault("__positions__", [])
             position_id = key + "|" + stamp
-            if not any(p.get("key") == position_id for p in positions):
-                positions.append({
-                    "key": position_id, "coin": coin, "contract": option["name"],
-                    "direction": "CALL" if is_call else "PUT",
-                    "entry_underlying": sig["price"], "best_underlying": sig["price"],
-                    "atr": sig["atr"], "trail_underlying": stop_underlying,
-                    "targets": [sig["price"] + sign * sig["atr"] * m for m in (1.5, 3.0, 5.0)],
-                    "target_stage": 0, "entry_premium": entry, "status": "ACTIVE"
-                })
-            state[key] = stamp
+            if not any(p.get("key")==position_id for p in positions):
+                positions.append({"key":position_id,"coin":coin,"contract":option["name"],
+                    "direction":side,"entry":entry,"underlying_entry":sig["price"],
+                    "underlying_sl":stop_underlying,"underlying_targets":target_underlyings,
+                    "option_sl":sl,"option_targets":target_values,
+                    "created_at":int(time.time()*1000),"last_alert":"ENTRY"})
+            state[key]=stamp
             sent += 1
-            print(coin + ": Zero Hero alert sent " + option["name"])
+            print(coin + ": ZERO HERO 15m Telegram alert sent: " + option["name"])
         except Exception as exc:
-            reason = str(exc)
-            if "contract" in reason.lower() or "eligible" in reason.lower():
-                print(coin + ": Zero Hero option contract rejected: " + reason[:320], file=sys.stderr)
-            # Only verified option-contract entries go to Telegram. Underlying-only
-            # movement alerts are intentionally suppressed to keep the trade channel clean.
-            if "contract" in reason.lower() or "eligible" in reason.lower():
-                print(coin + ": no valid ₹1–₹100 option contract; no trade alert sent")
-                continue
             errors += 1
-            print(coin + ": ZERO HERO ERROR: " + reason, file=sys.stderr)
-
-    os.makedirs("state", exist_ok=True)
-    tmp = STATE_PATH + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(state, f, ensure_ascii=False, indent=2, sort_keys=True)
-        f.write("\n")
-    os.replace(tmp, STATE_PATH)
-    print(f"Zero Hero completed. Alerts sent: {sent}; coin errors: {errors}")
-    # Per-coin data and Telegram errors remain visible in the Actions log.
-
+            print(coin + ": ZERO HERO ERROR: " + str(exc)[:240])
 
 if __name__ == "__main__":
     main()
