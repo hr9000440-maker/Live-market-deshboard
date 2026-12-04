@@ -61,6 +61,14 @@ def main():
     if not isinstance(perf, dict) or not isinstance(perf.get("trades"), list):
         raise SystemExit("performance.json schema invalid; refusing to overwrite or guess.")
     trades = [t for t in perf["trades"] if isinstance(t, dict)]
+    # Join independent missed-move audit so review covers both failed alerts and moves with no signal.
+    audit = load_json("state/signal_audit.json", {})
+    market_moves = audit.get("market_moves", {}) if isinstance(audit, dict) else {}
+    missed_moves = [m for m in market_moves.values()
+                    if isinstance(m, dict) and m.get("status") == "MISSED_MOVE_NO_MATCHING_SIGNAL"]
+    detected_moves = [m for m in market_moves.values() if isinstance(m, dict)]
+    missed_by_coin = Counter(str(m.get("coin", "UNKNOWN")) for m in missed_moves)
+
     state = load_json(STATE_PATH, {"last_telegram_date": ""})
     if not isinstance(state, dict):
         raise SystemExit("review state schema invalid; refusing to reset.")
@@ -136,6 +144,12 @@ def main():
     report = {
         "generated_at_utc": now.isoformat(),
         "total_signals": len(trades),
+        "missed_move_audit": {
+            "detected_large_moves": len(detected_moves),
+            "missed_moves_without_matching_signal": len(missed_moves),
+            "by_coin": dict(missed_by_coin),
+            "thresholds": {"15m_body_move_pct": 0.75, "15m_high_low_range_pct": 1.20}
+        },
         "status_counts": dict(status_counts),
         "outcome_counts": dict(outcome_counts),
         "decisive_tp2_vs_sl": decisive,
@@ -154,7 +168,9 @@ def main():
             "यह paper tracker का underlying spot outcome है, CoinSwitch option premium का वास्तविक P&L नहीं।",
             "Fees, spread, slippage और partial exits शामिल नहीं हैं; TP1 के बाद break-even रिकॉर्ड को जीत नहीं गिना गया।",
             "Indicator cohort में केवल नए signals शामिल होंगे जिनमें signalMetrics रिकॉर्ड है; पुराने records में यह डेटा नहीं है।",
-            "कम-से-कम 5 परिणाम वाले समूह भी केवल समीक्षा संकेत हैं, प्रमाणित trading edge नहीं।"
+            "कम-से-कम 5 परिणाम वाले समूह भी केवल समीक्षा संकेत हैं, प्रमाणित trading edge नहीं।",
+            "Missed-move audit uses large completed 15m underlying candles and matching recorded paper signals; it may flag moves that were not realistically tradable after spread/slippage.",
+            "The independent PRO diagnostic reports EMA/RSI/MACD blockers only; ADX and Supertrend remain unverified there and are never guessed."
         ]
     }
 
@@ -174,6 +190,12 @@ def main():
         f"- TP2 दर (केवल निर्णायक परिणाम): **{report['tp2_rate_pct_among_decisive'] if report['tp2_rate_pct_among_decisive'] is not None else 'अभी उपलब्ध नहीं'}%**",
         f"- अभी खुले: **{outcome_counts['OPEN']}**",
         f"- Mixed / ambiguous / unresolved: **{outcome_counts['MIXED_OR_UNRESOLVED']}**", "",
+        "## Missed market movement audit",
+        f"- Detected large completed 15m moves: **{len(detected_moves)}**",
+        f"- No matching same-direction signal: **{len(missed_moves)}**",
+        "- Detection threshold: 15m body move ≥0.75% or high-low range ≥1.20%.",
+        "- These are missed-movement review flags, not proof that every move was safely tradable.", "",
+
         "## Coin के अनुसार परिणाम", "",
         "| Coin | TP2 | SL | Mixed/Unresolved | Open |",
         "|---|---:|---:|---:|---:|"
