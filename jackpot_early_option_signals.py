@@ -624,6 +624,26 @@ def main():
                 raise RuntimeError("Options underlying unavailable")
             monitor_positions(coin, payload, underlying, sig, state)
             if not sig:
+                # Surface a strong 1m impulse as a WATCH alert instead of leaving
+                # it only in Actions logs. This is never an entry signal: the
+                # 5m trigger and closed 1h direction confirmation remain mandatory.
+                if early:
+                    watch_key = "__early_movement_watch__|" + coin + "|" + early["direction"]
+                    watch_stamp = str(early["candle_time"])
+                    if state.get(watch_key) != watch_stamp:
+                        watch_msg = (
+                            "🟡 EARLY MOVEMENT WATCH — " + coin + "\n"
+                            + early["direction"] + " (1m शुरुआती चेतावनी; TRADE SIGNAL नहीं)\n"
+                            + f"कॉइन भाव: {early['price']:.6f} USD | 1m चाल: {early['move_pct']:.3f}%\n"
+                            + f"RSI14: {early['rsi']:.1f} | EMA9: {early['ema9']:.6f} | EMA21: {early['ema21']:.6f}\n"
+                            + f"डेटा स्रोत: {early['source']}\n"
+                            + "5m एंट्री शर्त अभी पूरी नहीं हुई। बंद 1H दिशा-पुष्टि के बिना BUY/SELL ऑप्शन एंट्री नहीं है। कोई ऑर्डर नहीं लगाया गया।"
+                        )
+                        telegram(watch_msg)
+                        state[watch_key] = watch_stamp
+                        print(coin + ": 1m WATCH alert sent; no trade entry")
+                    else:
+                        print(coin + ": repeated 1m WATCH alert suppressed")
                 print(coin + ": no 5m entry trigger; 1m is early warning only; active positions monitored")
                 continue
             confirm = confirm_1h(coin, sig["direction"])
