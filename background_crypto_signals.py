@@ -154,17 +154,11 @@ def main():
         print(f"{coin}: NO CONFIRMED 1H SIGNAL | 1h={s1h['side']}")
         continue
       chosen=s1h
-      # This workflow sends alerts only and never places orders.
-      # Do not suppress a market-direction alert just because Binance's
-      # exchangeInfo endpoint is geo-blocked (HTTP 451) or min-notional
-      # metadata is unavailable. Show the budget status as a warning instead.
-      budget_warning = ""
-      try:
-        min_cost=minimum_order_cost_inr(coin,chosen["entry"])
-        if min_cost > BUDGET_INR:
-          budget_warning = f"\n⚠️ Exchange minimum estimate ₹{min_cost:.0f} exceeds your ₹{BUDGET_INR} alert budget; verify before any manual order."
-      except Exception as budget_error:
-        budget_warning = f"\n⚠️ Exchange minimum check unavailable ({str(budget_error)[:100]}); signal is informational only."
+      # This workflow is signal-only and never places orders.
+      # Exchange minimum-order metadata is deliberately not queried here:
+      # it is venue/account-specific and Binance exchangeInfo may return HTTP 451
+      # in restricted regions. Such metadata must never add noise or affect signals.
+      budget_warning = "\nℹ️ Minimum order rules not checked (signal-only alert; no orders placed).";
       typ="CONFIRMED 1H"
       stamp=f"{typ}|{chosen['side']}|{chosen['candle']}"
       key=f"signal_{coin}"
