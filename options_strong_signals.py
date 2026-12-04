@@ -339,6 +339,7 @@ def confirmed_signal(coin):
         print(f"{coin}: PRO 1H signal WAIT | close={close:.6g} RSI={rv:.1f} ADX={adx_value:.1f} ST={st_direction} | " + "; ".join(failed))
     return {
         "direction": direction, "watch_direction": watch_direction, "price": close,
+        "rsi": rv, "supertrend": st_direction,
         "ema9": e9, "ema21": e21, "ema50": e50, "ema200": e200,
         "volume_ratio": volume_ratio, "body_ratio": body_ratio,
         "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
