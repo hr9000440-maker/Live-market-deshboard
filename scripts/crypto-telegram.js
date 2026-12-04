@@ -8,7 +8,7 @@ if (!tokens.length || !chatId) {
   process.exit(1);
 }
 
-// Eight-coin confirmed 15m spot-direction alerts. These are underlying signals, not option-premium quotes.
+// Eight-coin confirmed 15m spot-direction alerts. Five-minute workflow polling never changes the candle timeframe; no 1m/5m/1h trigger is used.
 const coins = ['BTC', 'ETH', 'ZEC', 'BNB', 'SOL', 'DOGE', 'XRP', 'HYPE'];
 const statePath = 'state/signals.json';
 let state = {};
