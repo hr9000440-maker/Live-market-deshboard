@@ -33,15 +33,18 @@ def request_json_retry(url, headers=None, timeout=20, attempts=3):
     raise last_error
 
 def check_coinswitch_options_access():
-    """Read-only check using GitHub Actions secrets; no credentials are sent to Render."""
+    """Run the Node Ed25519 client with GitHub Actions secrets; no credentials go to Render."""
     try:
-        from coinswitch_api import check_options_access
-        data = check_options_access()
-        if data.get("enabled"):
+        result = subprocess.run(
+            ["node", "scripts/coinswitch-api-check.js", "--options-access"],
+            check=True, capture_output=True, text=True, timeout=25
+        )
+        payload = json.loads(result.stdout.strip().splitlines()[-1])
+        if payload.get("enabled"):
             print("PASS CoinSwitch Options API access: allowlisted; sample contracts=" +
-                  str(data.get("contract_count_sample", 0)))
+                  str(payload.get("contract_count_sample", 0)))
         else:
-            message = str(data.get("message") or "access not enabled")[:180]
+            message = str(payload.get("message") or "access not enabled")[:180]
             notes.append("CoinSwitch Options API access not verified: " + message)
             print("NOTE CoinSwitch Options API access not verified: " + message)
     except Exception as exc:
