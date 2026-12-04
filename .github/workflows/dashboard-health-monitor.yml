@@ -50,7 +50,7 @@ jobs:
           path = Path("state/health_alerts.json")
           def load_state(file_path):
               raw = Path(file_path).read_text(encoding="utf-8").strip()
-              if raw.endswith("\\\\n"):
+              if raw.endswith(chr(92) + "n"):
                   raw = raw[:-2].rstrip()
               return json.loads(raw)
           local = load_state("/tmp/health_alerts.local.json")
