@@ -23,7 +23,14 @@ def get_json(url, timeout=20):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as response:
-                return json.loads(response.read().decode("utf-8"))
+                payload = json.loads(response.read().decode("utf-8"))
+                # Some proxies wrap JSON payloads as a JSON string; unwrap once safely.
+                if isinstance(payload, str):
+                    try:
+                        payload = json.loads(payload)
+                    except (TypeError, ValueError):
+                        raise RuntimeError("Options gateway returned a JSON string instead of an object: " + payload[:120])
+                return payload
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")
             errors.append("HTTP " + str(exc.code) + ": " + detail[:120])
@@ -680,6 +687,8 @@ def main():
                 continue
             errors += 1
             print(coin + ": ERROR: " + message, file=sys.stderr)
+            import traceback
+            traceback.print_exc()
     print(f"Completed. Telegram alerts sent: {sent}; safely skipped: {skipped}; coin errors: {errors}")
     if errors:
         raise SystemExit(1)
