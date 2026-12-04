@@ -66,15 +66,15 @@ async function candles(coin) {
   const sources = [
     {
       name: 'Binance Spot',
-      url: 'https://api.binance.com/api/v3/klines?symbol=' + symbol + '&interval=15m&limit=100'
+      url: 'https://api.binance.com/api/v3/klines?symbol=' + symbol + '&interval=1h&limit=100'
     },
     {
       name: 'Binance Vision Spot',
-      url: 'https://data-api.binance.vision/api/v3/klines?symbol=' + symbol + '&interval=15m&limit=100'
+      url: 'https://data-api.binance.vision/api/v3/klines?symbol=' + symbol + '&interval=1h&limit=100'
     },
     {
       name: 'Bybit Spot',
-      url: 'https://api.bybit.com/v5/market/kline?category=spot&symbol=' + symbol + '&interval=15&limit=100'
+      url: 'https://api.bybit.com/v5/market/kline?category=spot&symbol=' + symbol + '&interval=60&limit=100'
     }
   ];
   const errors = [];
@@ -95,12 +95,12 @@ async function candles(coin) {
           && Number.isFinite(x.c) && x.h > 0 && x.l > 0 && x.c > 0)
         .sort((a, b) => a.t - b.t);
       const unique = [...new Map(normalized.map(x => [x.t, x])).values()];
-      const closed = unique.filter(x => x.t + 900000 <= Date.now());
-      if (closed.length < 2) throw new Error('not enough completed 15m candles');
+      const closed = unique.filter(x => x.t + 3600000 <= Date.now());
+      if (closed.length < 2) throw new Error('not enough completed 1h candles');
       const last = closed[closed.length - 1];
       const ageMs = Date.now() - (last.t + 900000);
-      if (ageMs < 0 || ageMs > 30 * 60 * 1000) {
-        throw new Error('completed 15m candle stale (' + Math.round(ageMs / 60000) + 'm old)');
+      if (ageMs < 0 || ageMs > 65 * 60 * 1000) {
+        throw new Error('completed 1h candle stale (' + Math.round(ageMs / 60000) + 'm old)');
       }
       console.log(coin + ': fresh completed candles from ' + source.name);
       return closed;
@@ -109,7 +109,7 @@ async function candles(coin) {
       console.log(coin + ' source failed: ' + e.message);
     }
   }
-  throw new Error(coin + ': all 15m feeds unavailable: ' + errors.join(' | '));
+  throw new Error(coin + ': all 1h feeds unavailable: ' + errors.join(' | '));
 }
 
 (async () => {
@@ -117,7 +117,9 @@ async function candles(coin) {
   const dataErrors = [];
   // Match the sender's seven-coin coverage so every Telegram signal can be tracked.
   for (const coin of ['BTC', 'ETH', 'ZEC', 'BNB', 'SOL', 'DOGE', 'XRP']) {
-    const open = perf.trades.filter(t => t.coin === coin && ['OPEN', 'TP1 HIT'].includes(t.status));
+    const open = perf.trades.filter(t => t.coin === coin && t.signalType === 'SPOT_DIRECTION' && t.timeframe === '1h' && t.telegramDelivered === true && ['OPEN', 'TP1 HIT'].includes(t.status));
+    const quarantined = perf.trades.filter(t => t.coin === coin && ['OPEN', 'TP1 HIT'].includes(t.status) && !(t.signalType === 'SPOT_DIRECTION' && t.timeframe === '1h' && t.telegramDelivered === true));
+    if (quarantined.length) console.log(coin + ': skipped ' + quarantined.length + ' legacy/unverified record(s); no confirmed Telegram-delivery proof or timeframe metadata');
     if (!open.length) continue;
     let rows;
     try {
@@ -129,9 +131,9 @@ async function candles(coin) {
     }
     for (const trade of open) {
       const signalCreatedAt = Date.parse(trade.createdAt || '') || (Number(trade.candleTime) + 3600000);
-      // Only use 15m candles that opened after the alert was actually created.
+      // Only use 1h candles that opened after the alert was actually created.
       // This prevents pre-entry price movement inside the signal's 1h candle from being counted.
-      const firstFullCandle = Math.ceil(signalCreatedAt / 900000) * 900000;
+      const firstFullCandle = Math.ceil(signalCreatedAt / 3600000) * 3600000;
       const later = rows.filter(c => c.t >= firstFullCandle);
       for (const candle of later) {
         const buy = trade.side === 'BUY / LONG';
@@ -144,16 +146,16 @@ async function candles(coin) {
         // Do not re-process a candle already evaluated on an earlier workflow run.
         if (candle.t <= Number(trade.lastEvaluatedCandleTime || trade.candleTime || 0)) continue;
         const bothTouched = sl && (tp1 || tp2);
-        const closedAt = new Date(candle.t + 900000).toISOString();
+        const closedAt = new Date(candle.t + 3600000).toISOString();
         trade.lastEvaluatedCandleTime = candle.t;
-        // OHLC cannot reveal which level traded first inside the same 15m candle.
+        // OHLC cannot reveal which level traded first inside the same 1h candle.
         // Record ambiguity instead of silently counting a win or loss.
         if (bothTouched) {
           trade.status = 'AMBIGUOUS SL/TP SAME CANDLE';
           trade.ambiguousAt = closedAt;
           trade.ambiguousLevels = { sl: true, tp1, tp2 };
           trade.closedAt = closedAt;
-          changes.push(trade.coin + ' ' + trade.side + ': AMBIGUOUS (SL and target touched in same 15m candle)');
+          changes.push(trade.coin + ' SPOT DIRECTION ' + trade.side + ': AMBIGUOUS (SL and target touched in same 1h candle)');
           break;
         }
         if (sl) {
@@ -165,13 +167,13 @@ async function candles(coin) {
             trade.status = 'SL HIT';
           }
           trade.closedAt = closedAt;
-          changes.push(trade.coin + ' ' + trade.side + ': ' + trade.status);
+          changes.push(trade.coin + ' SPOT DIRECTION ' + trade.side + ': ' + trade.status);
           break;
         }
         if (tp2) {
           trade.status = 'TP2 HIT';
           trade.closedAt = closedAt;
-          changes.push(trade.coin + ' ' + trade.side + ': TP2 HIT');
+          changes.push(trade.coin + ' SPOT DIRECTION ' + trade.side + ': TP2 HIT');
           break;
         }
         if (tp1 && trade.status === 'OPEN') {
@@ -179,7 +181,7 @@ async function candles(coin) {
           trade.tp1At = closedAt;
           trade.trackingSl = Number(trade.entry);
           trade.trackingSlMode = 'BREAK_EVEN_AFTER_TP1';
-          changes.push(trade.coin + ' ' + trade.side + ': TP1 HIT — tracking SL moved to entry (break-even test)');
+          changes.push(trade.coin + ' SPOT DIRECTION ' + trade.side + ': TP1 HIT — tracking SL moved to entry (break-even test)');
         }
       }
     }
@@ -188,7 +190,7 @@ async function candles(coin) {
   fs.writeFileSync(file, JSON.stringify(perf, null, 2) + '\n');
   if (changes.length) {
     await telegram('📊 SIGNAL PERFORMANCE UPDATE\n' + changes.join('\n')
-      + '\nSignal tracking only; if SL and target both fall inside one 15m candle, result is marked AMBIGUOUS because OHLC cannot reveal intrabar order.');
+      + '\nSPOT DIRECTION paper tracking only (1H candles; not an options trade). Only Telegram-accepted signals are eligible. If SL and target both fall inside one 1h candle, result is AMBIGUOUS because OHLC cannot reveal intrabar order.');
   }
   const totals = {};
   for (const trade of perf.trades) totals[trade.status] = (totals[trade.status] || 0) + 1;
