@@ -12,66 +12,64 @@ except Exception:
 def save_state():
     with open(STATE_FILE,"w") as f: json.dump(STATE,f)
 
-def candles(symbol, interval):
-    """Use actual perpetual futures candles only; never silently substitute spot prices."""
+def candles(symbol):
+    """Use completed 15m perpetual futures candles only; never substitute spot prices."""
     pair = symbol + "USDT"
     errors = []
 
     # Binance USD-M perpetual futures are the primary feed.
     try:
-        url = f"https://fapi.binance.com/fapi/v1/klines?symbol={pair}&interval={interval}&limit=60"
+        url = f"https://fapi.binance.com/fapi/v1/klines?symbol={pair}&interval=15m&limit=100"
         req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
         with urllib.request.urlopen(req, timeout=12) as r:
             rows = json.loads(r.read())
         if not isinstance(rows, list) or len(rows) < 35:
-            raise ValueError("Binance Futures returned too few candles")
+            raise ValueError("Binance Futures returned too few completed 15m candles")
         rows = sorted(rows, key=lambda x: int(x[0]))
         return rows[:-1]
     except Exception as e:
-        errors.append("Binance Futures: " + str(e)[:140])
+        errors.append("Binance Futures 15m: " + str(e)[:140])
 
     # Bybit linear USDT perpetual fallback. Its response is newest-first.
     try:
-        bybit_interval = {"1m": "1", "5m": "5", "15m": "15", "1h": "60"}.get(interval, interval)
-        url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={pair}&interval={bybit_interval}&limit=60"
+        url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={pair}&interval=15&limit=100"
         req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
         with urllib.request.urlopen(req, timeout=12) as r:
             payload = json.loads(r.read())
         result = payload.get("result", {}) if isinstance(payload, dict) else {}
         source_rows = result.get("list", [])
         if payload.get("retCode") != 0 or len(source_rows) < 35:
-            raise ValueError("Bybit linear futures returned too few candles: " + str(payload.get("retMsg", "")))
+            raise ValueError("Bybit linear futures returned too few 15m candles: " + str(payload.get("retMsg", "")))
         rows = []
         for x in source_rows:
             ts = int(x[0])
-            rows.append([ts, str(x[1]), str(x[2]), str(x[3]), str(x[4]), str(x[5]), ts + (900000 if interval == "15m" else 3600000 if interval == "1h" else 0)])
+            rows.append([ts, str(x[1]), str(x[2]), str(x[3]), str(x[4]), str(x[5]), ts + 899999])
         rows.sort(key=lambda x: int(x[0]))
         return rows[:-1]
     except Exception as e:
-        errors.append("Bybit linear Futures: " + str(e)[:140])
+        errors.append("Bybit linear Futures 15m: " + str(e)[:140])
 
     # Gate.io USDT perpetual fallback.
     try:
-        gate_interval = {"1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h"}.get(interval, interval)
-        url = f"https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract={symbol}_USDT&interval={gate_interval}&limit=60"
+        url = f"https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract={symbol}_USDT&interval=15m&limit=100"
         req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
         with urllib.request.urlopen(req, timeout=12) as r:
             data = json.loads(r.read())
         if not isinstance(data, list) or len(data) < 35:
-            raise ValueError("Gate.io futures returned too few candles")
+            raise ValueError("Gate.io futures returned too few 15m candles")
         rows = []
         for x in data:
             if isinstance(x, dict):
                 ts = int(x.get("t", 0)) * 1000
-                rows.append([ts, str(x.get("o", 0)), str(x.get("h", 0)), str(x.get("l", 0)), str(x.get("c", 0)), str(x.get("v", 0)), ts + (900000 if interval == "15m" else 3600000 if interval == "1h" else 0)])
+                rows.append([ts, str(x.get("o", 0)), str(x.get("h", 0)), str(x.get("l", 0)), str(x.get("c", 0)), str(x.get("v", 0)), ts + 899999])
         rows.sort(key=lambda x: int(x[0]))
         if len(rows) < 35:
-            raise ValueError("Gate.io futures candle format unavailable")
+            raise ValueError("Gate.io futures 15m candle format unavailable")
         return rows[:-1]
     except Exception as e:
-        errors.append("Gate.io Futures: " + str(e)[:140])
+        errors.append("Gate.io Futures 15m: " + str(e)[:140])
 
-    raise RuntimeError("all perpetual futures feeds failed: " + " | ".join(errors))
+    raise RuntimeError("all 15m perpetual futures feeds failed: " + " | ".join(errors))
 
 def ema(values,period):
     k=2/(period+1); out=values[0]
@@ -111,8 +109,8 @@ def minimum_order_cost_inr(coin, entry):
     minimum_usd=max(float(lot["minQty"])*float(entry),min_notional)
     return minimum_usd*USD_INR_BUFFER
 
-def analyze(coin,interval):
-    rows=candles(coin,interval); c=[float(x[4]) for x in rows]
+def analyze(coin):
+    rows=candles(coin); c=[float(x[4]) for x in rows]
     o=[float(x[1]) for x in rows]; h=[float(x[2]) for x in rows]; l=[float(x[3]) for x in rows]
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
     tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(max(1,len(rows)-14),len(rows))]
@@ -124,7 +122,7 @@ def analyze(coin,interval):
     return {"side":side,"entry":entry,"sl":entry-1.2*atr if side=="BUY / LONG" else entry+1.2*atr if side=="SELL / SHORT" else None,
       "tp1":entry+atr if side=="BUY / LONG" else entry-atr if side=="SELL / SHORT" else None,
       "tp2":entry+2*atr if side=="BUY / LONG" else entry-2*atr if side=="SELL / SHORT" else None,
-      "rsi":rv,"ema9":e9,"ema21":e21,"open":o[-1],"previous_close":c[-2],"candle":int(rows[-1][0]),"interval":interval}
+      "rsi":rv,"ema9":e9,"ema21":e21,"open":o[-1],"previous_close":c[-2],"candle":int(rows[-1][0]),"interval":"15m"}
 
 def send(msg):
     names = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN", "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
@@ -150,10 +148,10 @@ def send(msg):
 def main():
   for coin in COINS:
     try:
-      signal15m=analyze(coin,"15m")
+      signal15m=analyze(coin)
       # Direction is determined only from the latest CLOSED 15m candle.
       if signal15m["side"] == "WAIT":
-        print(f"{coin}: NO CONFIRMED 15m SIGNAL | close={s1h['entry']:.8g} open={s1h['open']:.8g} prev={s1h['previous_close']:.8g} RSI={s1h['rsi']:.1f} EMA9={s1h['ema9']:.8g} EMA21={s1h['ema21']:.8g}")
+        print(f"{coin}: NO CONFIRMED 15m SIGNAL | close={signal15m['entry']:.8g} open={signal15m['open']:.8g} prev={signal15m['previous_close']:.8g} RSI={signal15m['rsi']:.1f} EMA9={signal15m['ema9']:.8g} EMA21={signal15m['ema21']:.8g}")
         continue
       chosen=signal15m
       # This workflow is signal-only and never places orders.
