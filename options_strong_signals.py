@@ -304,9 +304,19 @@ def confirmed_signal(coin):
                          and macd_line < macd_signal and st_direction == "SELL")
     bullish = bullish_structure and adx_value > 25
     bearish = bearish_structure and adx_value > 25
-    direction = "STRONG BUY CALL" if bullish else "STRONG BUY PUT" if bearish else None
+    # Crash-capture path: still uses a CLOSED 1H candle, but does not wait for
+    # EMA50/EMA200 alignment or ADX>25 after a sharp downside impulse.
+    # Live option bid/ask, spread, liquidity and Greeks remain mandatory below.
+    fast_bearish = (
+        close < e9 and close < e21 and close < float(closed[-1][1])
+        and rv < 50 and macd_line < macd_signal and st_direction == "SELL"
+        and adx_value > 15
+    )
+    direction = ("STRONG BUY CALL" if bullish else
+                 "STRONG BUY PUT" if bearish else
+                 "EARLY BUY PUT" if fast_bearish else None)
     # Separate non-trading early warning: keep the user's strict ADX>25 rule
-    # for STRONG BUY, but surface an aligned 1H structure while ADX is building.
+    # for strong setups, and surface an aligned 1H structure while ADX builds.
     watch_direction = None
     if direction is None and 15 < adx_value <= 25:
         if bullish_structure:
@@ -582,8 +592,9 @@ def main():
                 warnings.append("MACD momentum signal की दिशा में confirm नहीं")
             confirmation = "CAUTION — " + "; ".join(warnings) if warnings else "GOOD — ADX/MACD/Volume aligned"
             message = (
-                "🚨 STRONG OPTION TRADE SIGNAL\n"
-                f"Coin: {coin}\n{side}\nContract: {option['name']}\n"
+                ("🚨 STRONG OPTION TRADE SIGNAL\n" if signal["direction"].startswith("STRONG")
+                 else "⚡ EARLY 1H OPTION SIGNAL — BUY PUT\n")
+                + f"Coin: {coin}\n{side}\nContract: {option['name']}\n"
                 f"Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\n"
                 f"Underlying: {underlying:,.2f} USD\n"
                 f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD\n"
