@@ -457,12 +457,16 @@ def main():
 
     check_telegram()
     gh = os.getenv("GITHUB_TOKEN", "")
+    # These scanners are scheduled every five minutes (or 15 minutes for Jackpot).
+    # Alert promptly when GitHub scheduled runs are delayed instead of waiting 30-50 minutes.
     for workflow, label, age_limit in (
         ("crypto-telegram.yml", "1H Crypto Telegram signal scanner", 30),
-        ("options-strong-signals.yml", "Option Telegram scanner", 30),
-        ("option-premium-monitor.yml", "Option premium SL/TP monitor", 30),
-        ("jackpot-early-option-signals.yml", "Zero Hero early option scanner", 30),
-        ("jackpot-option-signals.yml", "Jackpot option scanner", 50),
+        ("options-strong-signals.yml", "Option Telegram scanner", 15),
+        ("option-premium-monitor.yml", "Option premium SL/TP monitor", 20),
+        ("jackpot-early-option-signals.yml", "Zero Hero early option scanner", 15),
+        ("jackpot-option-signals.yml", "Jackpot option scanner", 25),
+        ("early-option-premium-watcher.yml", "Early option premium movement watcher", 15),
+        ("gamma-blast-early-scanner.yml", "Gamma Blast early option scanner", 15),
         ("signal-auditor.yml", "Independent signal auditor", 30),
         ("dashboard-health-monitor.yml", "Master health monitor", 50),
         ("option-signal-audit.yml", "Option signal audit", 130),
