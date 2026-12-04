@@ -192,6 +192,10 @@ def main():
             payload=get_json(OPTION_API.format(coin=coin),timeout=20)
             underlying=float(payload.get("underlying") or 0)
             if underlying<=0: raise RuntimeError("underlying quote missing")
+            source = str(payload.get("source") or "")
+            if "coinswitch" not in source.lower():
+                print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed; no Gamma Blast trade alert")
+                continue
             side=trig["side"] if trig else None
             # Snapshot each side independently; a missing CALL must not block a valid PUT (or vice versa).
             available_sides=set()
