@@ -446,7 +446,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 </main>
 
 <script>
-let cryptoOptionData={BTC:[],ETH:[],BNB:[],ZEC:[],DOGE:[]},cryptoOptionUnderlying={BTC:null,ETH:null,BNB:null,ZEC:null,DOGE:null},cryptoTrendSignal={BTC:'WAIT',ETH:'WAIT',BNB:'WAIT',ZEC:'WAIT',DOGE:'WAIT'},cryptoSignalStrength={BTC:false,ETH:false,BNB:false,ZEC:false,DOGE:false};let optionLoadToken=0;
+let cryptoOptionData={BTC:[],ETH:[],BNB:[],ZEC:[],DOGE:[]},cryptoOptionUnderlying={BTC:null,ETH:null,BNB:null,ZEC:null,DOGE:null},cryptoTrendSignal={BTC:'WAIT',ETH:'WAIT',BNB:'WAIT',ZEC:'WAIT',HYPE:'WAIT',DOGE:'WAIT'},cryptoSignalStrength={BTC:false,ETH:false,BNB:false,ZEC:false,HYPE:false,DOGE:false};let optionLoadToken=0;
 // Every dashboard data request has a hard timeout so a stalled connection cannot leave a panel on "Loading…" forever.
 async function fetchWithTimeout(url,timeoutMs=10000,options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -1141,7 +1141,7 @@ async function notifyTelegramCryptoSignal(s){
  catch(e){telegramStatus('₹500 budget check: '+e.message+' — alert रोक दिया गया।');return;}
  if(minCostINR>TELEGRAM_BUDGET_INR)return;
  const alerts=[];
- // Send only when the fully closed 1H candle confirms the same direction.
+ // Send only when the fully closed 15m candle confirms the same direction.
  if(s.strong&&s.confirmedSide&&s.confirmedSide!=='WAIT'&&s.confirmedSide===s.side)alerts.push({type:'CONFIRMED 15M',side:s.side,entry:s.entry,sl:s.sl,t1:s.t1,t2:s.t2,t3:s.t3,reason:s.reason,rv:s.rv,e9:s.e9,e21:s.e21,time:s.time,candle:s.candleTime});
  alerts.forEach(a=>{
   const stamp=String(a.candle)+'_'+a.side+'_'+a.type;
@@ -1180,7 +1180,7 @@ async function loadAllCryptoSignals(){
     const el=document.getElementById('sig-'+coin),info=document.getElementById('siginfo-'+coin);
     const direction=s.side==='BUY / LONG'?'BUY CALL':s.side==='SELL / SHORT'?'BUY PUT':'WAIT';
     if(el){el.textContent=direction;el.className=direction==='BUY CALL'?'call-text':direction==='BUY PUT'?'put-text':'signal-neutral';}
-    if(info)info.textContent=s.reason+' • Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 1H अंतिम पुष्टि: '+(s.confirmedSide==='WAIT'?'पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+(s.signalType||'TRADE SIGNAL')+' SIGNAL • '+s.time;
+    if(info)info.textContent=s.reason+' • Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 15m अंतिम पुष्टि: '+(s.confirmedSide==='WAIT'?'पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+(s.signalType||'TRADE SIGNAL')+' SIGNAL • '+s.time;
     cryptoTrendSignal[coin]=direction;cryptoSignalStrength[coin]=!!s.strong;
    }else{
     showCoinSignal(s);cryptoTrendSignal[coin]=s.side==='BUY / LONG'?'BUY CALL':s.side==='SELL / SHORT'?'BUY PUT':'WAIT';cryptoSignalStrength[coin]=!!s.strong;
