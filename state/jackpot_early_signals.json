@@ -7,7 +7,7 @@
   "ETH|ETH-2DEC26-1700-C|STRONG BUY CALL": "1796076300000",
   "ETH|ETH-4DEC26-1680-C|STRONG BUY CALL": "1796197500000",
   "MOVEMENT|BNB|STRONG BUY CALL": "1796010000000",
-  "MOVEMENT|BNB|STRONG BUY PUT": "1796063400000",
+  "MOVEMENT|BNB|STRONG BUY PUT": "1796355600000",
   "MOVEMENT|BTC|STRONG BUY CALL": "1795829400000",
   "MOVEMENT|BTC|STRONG BUY PUT": "1796291400000",
   "MOVEMENT|ETH|STRONG BUY CALL": "1795831800000",
@@ -248,7 +248,7 @@
     },
     {
       "atr": 338.8935714285705,
-      "best_underlying": 52280.22,
+      "best_underlying": 52179.8,
       "coin": "BTC",
       "contract": "BTC-4DEC26-52000-P",
       "direction": "PUT",
@@ -263,17 +263,18 @@
         51958.725000000006,
         51362.435
       ],
-      "trail_underlying": 52686.89228571428
+      "trail_underlying": 52586.472285714284
     },
     {
       "atr": 338.8935714285705,
-      "best_underlying": 52358.7,
+      "best_underlying": 52179.8,
       "coin": "BTC",
       "contract": "BTC-5DEC26-51500-P",
       "direction": "PUT",
       "entry_premium": 1071.74451,
       "entry_underlying": 52358.7,
       "key": "BTC|BTC-5DEC26-51500-P|STRONG BUY PUT|1796350200000",
+      "last_bid": 0.02,
       "status": "ACTIVE",
       "target_stage": 0,
       "targets": [
@@ -281,7 +282,7 @@
         51342.01928571428,
         50664.232142857145
       ],
-      "trail_underlying": 52912.36
+      "trail_underlying": 52586.472285714284
     }
   ]
 }
