@@ -182,7 +182,7 @@ def candles_1h(coin):
     """Fetch closed 1h spot candles; a failed feed must suppress, not weaken, the signal."""
     symbol = coin + "USDT"
     urls = (
-        ("https://api.binance.com/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 60}), False),
+        ("https://api.binance.com/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 300}), False),
         ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 60}), False),
         (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "1h", "limit": 60}), True),
     )
@@ -195,12 +195,12 @@ def candles_1h(coin):
                 rows.sort(key=lambda x: int(x[0]))
             rows = [x for x in rows if isinstance(x, list) and len(x) >= 7
                     and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
-            if len(rows) < 31:
-                errors.append("1h candles कम")
+            if len(rows) < 220:
+                errors.append("PRO 1H के EMA200 के लिए 220 candles कम")
                 continue
             now_ms = int(time.time() * 1000)
             closed = [x for x in rows if int(float(x[0])) + 3600000 <= now_ms]
-            if len(closed) >= 31:
+            if len(closed) >= 220:
                 return closed, "Gate.io Spot 1h" if gate else "Binance Spot 1h"
             errors.append("1h closed candles कम")
         except Exception as exc:
@@ -233,132 +233,94 @@ def candles_1m(coin):
     raise RuntimeError(coin + " 1m market data unavailable: " + " | ".join(errors))
 
 
-def confirmed_signal(coin):
-    # 1m detects a fresh impulse; completed 5m is the entry trigger; 1h is direction.
-    # Final market direction is determined by the latest completed 1h candle.
-    # The 5m candle is only the entry trigger; 1m is an optional early heads-up.
-    trend_rows, trend_source = candles_1h(coin)
-    latest_1h_close_ms = int(float(trend_rows[-1][0])) + 3600000
-    if int(time.time() * 1000) - latest_1h_close_ms > 75 * 60 * 1000:
-        raise RuntimeError("1h direction candle stale; signal safely paused")
-    hour_rows, hour_source = trend_rows, trend_source
-    rows, source = candles_5m(coin)
-    try:
-        one_rows, one_source = candles_1m(coin)
-    except Exception as exc:
-        # 1m is an optional early-entry enhancement; never disable the existing 5m path.
-        one_rows, one_source = [], "unavailable"
-        print(coin + ": 1m early feed unavailable; retaining original 5m signal path: " + str(exc)[:120])
-    latest_open = int(float(rows[-1][0]))
-    age = int(time.time() * 1000) - latest_open
-    if age < -60000 or age > 15 * 60 * 1000:
-        raise RuntimeError("5m candle data पुराना है; सुरक्षित रूप से signal रोका गया")
-    closed = rows[:-1]
-    trend_closed = trend_rows
-    now_ms = int(time.time() * 1000)
-    one_closed = [x for x in one_rows if int(float(x[0])) + 60000 <= now_ms]
-    if len(closed) < 31 or len(trend_closed) < 31:
-        raise RuntimeError("5m/1h EMA-RSI calculation के लिए candles कम हैं")
+def supertrend_direction(highs, lows, closes, atr_values, multiplier=3.0):
+    """Return BUY/SELL using the same final-band direction convention as PRO 1H backtest."""
+    upper, lower = [], []
+    direction = 1
+    for i, close in enumerate(closes):
+        mid = (highs[i] + lows[i]) / 2.0
+        raw_upper = mid + multiplier * atr_values[i]
+        raw_lower = mid - multiplier * atr_values[i]
+        if i == 0:
+            upper.append(raw_upper)
+            lower.append(raw_lower)
+            continue
+        upper.append(raw_upper if raw_upper < upper[i-1] or closes[i-1] > upper[i-1] else upper[i-1])
+        lower.append(raw_lower if raw_lower > lower[i-1] or closes[i-1] < lower[i-1] else lower[i-1])
+        if direction == -1 and close > upper[i]:
+            direction = 1
+        elif direction == 1 and close < lower[i]:
+            direction = -1
+    return "BUY" if direction == 1 else "SELL"
 
+
+def confirmed_signal(coin):
+    """PRO 1H signal: every directional condition is evaluated on completed 1H candles only."""
+    rows, source = candles_1h(coin)
+    now_ms = int(time.time() * 1000)
+    if len(rows) < 220:
+        raise RuntimeError("PRO 1H: EMA200 के लिए पर्याप्त बंद 1H candles नहीं")
+    latest_close_ms = int(float(rows[-1][0])) + 3600000
+    if now_ms - latest_close_ms > 75 * 60 * 1000:
+        raise RuntimeError("1H candle stale; signal safely paused")
+
+    closed = [x for x in rows if int(float(x[0])) + 3600000 <= now_ms]
+    if len(closed) < 220:
+        raise RuntimeError("PRO 1H: 220 completed candles उपलब्ध नहीं")
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
     volumes = [float(x[5]) for x in closed]
-    close, previous_close = closes[-1], closes[-2]
-    e9, e21 = ema(closes[-30:], 9), ema(closes[-50:], 21)
-    previous_e9 = ema(closes[:-1][-30:], 9)
+    close = closes[-1]
+    e9, e21 = ema(closes[-220:], 9), ema(closes[-220:], 21)
+    e50, e200 = ema(closes[-220:], 50), ema(closes[-220:], 200)
     rv = rsi(closes, 14)
-    op, high, low, volume = (float(closed[-1][i]) for i in (1, 2, 3, 5))
-    candle_range = max(high - low, 1e-12)
-    body_ratio = abs(close - op) / candle_range
-    close_location = (close - low) / candle_range
-    avg_volume = sum(volumes[-21:-1]) / 20.0
-    volume_ratio = volume / avg_volume if avg_volume > 0 else 0.0
     macd_line, macd_signal, macd_hist = macd(closes)
     adx_value, atr_value = trend_strength(highs, lows, closes)
-    atr_pct = (atr_value / close * 100.0) if close else 0.0
-
-    trend_closes = [float(x[4]) for x in trend_closed]
-    trend_e21 = ema(trend_closes[-50:], 21)
-    previous_trend_e21 = ema(trend_closes[:-1][-50:], 21)
-    trend_close = trend_closes[-1]
-    trend_bull_1h = trend_close > trend_e21 and trend_e21 > previous_trend_e21
-    trend_bear_1h = trend_close < trend_e21 and trend_e21 < previous_trend_e21
-    hour_closes = [float(x[4]) for x in hour_rows]
-    if len(hour_closes) >= 22:
-        hour_e21 = ema(hour_closes[-50:], 21)
-        previous_hour_e21 = ema(hour_closes[:-1][-50:], 21)
-        hour_close = hour_closes[-1]
-        trend_bull_1h = hour_close > hour_e21 and hour_e21 > previous_hour_e21
-        trend_bear_1h = hour_close < hour_e21 and hour_e21 < previous_hour_e21
-    else:
-        trend_bull_1h = trend_bear_1h = False
-    # 1h is the mandatory directional filter; 5m only times the entry.
-    trend_bull = trend_bull_1h
-    trend_bear = trend_bear_1h
-
-    # Keep the original 5m breakout path as first priority.
-    bullish = close > e9 > e21 and 42 <= rv <= 78 and close_location >= 0.52 and trend_bull
-    bearish = close < e9 < e21 and 22 <= rv <= 58 and close_location <= 0.48 and trend_bear
+    # Wilder ATR series is needed for the Supertrend direction.
+    tr_values = []
+    for i in range(len(closes)):
+        tr_values.append(highs[i] - lows[i] if i == 0 else max(
+            highs[i] - lows[i], abs(highs[i] - closes[i-1]), abs(lows[i] - closes[i-1])))
+    atr_values = []
+    period = 14
+    seed = sum(tr_values[:period]) / period
+    for i, tr in enumerate(tr_values):
+        if i < period - 1:
+            atr_values.append(seed)
+        elif i == period - 1:
+            atr_values.append(seed)
+        else:
+            seed = (seed * (period - 1) + tr) / period
+            atr_values.append(seed)
+    st_direction = supertrend_direction(highs, lows, closes, atr_values, 3.0)
+    volume_avg = sum(volumes[-21:-1]) / 20.0 if len(volumes) >= 21 else 0.0
+    volume_ratio = volumes[-1] / volume_avg if volume_avg > 0 else 0.0
+    candle_range = max(highs[-1] - lows[-1], 1e-12)
+    body_ratio = abs(close - float(closed[-1][1])) / candle_range
+    bullish = (close > e9 > e21 > e50 > e200 and rv > 50
+               and macd_line > macd_signal and adx_value > 25 and st_direction == "BUY")
+    bearish = (close < e9 < e21 < e50 < e200 and rv < 50
+               and macd_line < macd_signal and adx_value > 25 and st_direction == "SELL")
     direction = "STRONG BUY CALL" if bullish else "STRONG BUY PUT" if bearish else None
-    signal_time = int(float(closed[-1][0]))
-    signal_source = source + " 5m entry / " + trend_source + " final 1h direction"
-
-    # Earlier-entry fallback: a fresh 1m impulse is only a heads-up. A completed
-    # 5m candle and the same 1h directional filter are still mandatory.
-    if not direction and len(one_closed) >= 30:
-        fresh = [x for x in one_closed[-5:]
-                 if now_ms - (int(float(x[0])) + 60000) <= 5 * 60 * 1000]
-        for one in reversed(fresh):
-            idx = one_closed.index(one)
-            if idx < 25 or int(float(closed[-1][0])) + 300000 < int(float(one[0])) + 60000:
-                continue
-            one_closes = [float(x[4]) for x in one_closed[:idx + 1]]
-            one_highs = [float(x[2]) for x in one_closed[:idx + 1]]
-            one_lows = [float(x[3]) for x in one_closed[:idx + 1]]
-            one_volumes = [float(x[5]) for x in one_closed[:idx + 1]]
-            one_op, one_high, one_low, one_close, one_volume = (float(one[i]) for i in (1, 2, 3, 4, 5))
-            one_range = max(one_high - one_low, 1e-12)
-            one_body = abs(one_close - one_op) / one_range
-            one_location = (one_close - one_low) / one_range
-            one_e9 = ema(one_closes[-30:], 9)
-            one_e21 = ema(one_closes[-50:], 21)
-            one_prev_e9 = ema(one_closes[:-1][-30:], 9)
-            one_rsi = rsi(one_closes, 14)
-            one_move = abs(one_close - one_closes[-2]) / one_closes[-2] * 100 if one_closes[-2] else 0
-            prior_high = max(one_highs[-4:-1])
-            prior_low = min(one_lows[-4:-1])
-            one_bull = (one_close > one_op and one_body >= 0.55 and one_location >= 0.60
-                        and (one_close > prior_high or one_move >= 0.08)
-                        and one_e9 > one_e21 and one_e9 >= one_prev_e9 and 42 <= one_rsi <= 75)
-            one_bear = (one_close < one_op and one_body >= 0.55 and one_location <= 0.40
-                        and (one_close < prior_low or one_move >= 0.08)
-                        and one_e9 < one_e21 and one_e9 <= one_prev_e9 and 22 <= one_rsi <= 58)
-            if one_bull:
-                if close > op and close > e9 and e9 >= previous_e9 and rv >= 42 and close_location >= 0.52 and trend_bull:
-                    direction = "STRONG BUY CALL"
-            elif one_bear:
-                if close < op and close < e9 and e9 <= previous_e9 and rv <= 58 and close_location <= 0.48 and trend_bear:
-                    direction = "STRONG BUY PUT"
-            if direction:
-                signal_time = int(float(one[0]))
-                signal_source = "1m early heads-up / 5m entry / " + trend_source + " final 1h direction"
-                print(f"{coin}: 1m heads-up confirmed by 5m entry + 1h direction | {direction} | 1m candle={signal_time}")
-                break
-
-    # Strict quality gate: a setup is not a trade signal unless participation,
-    # trend strength, candle body and MACD all confirm the same direction.
-    if direction:
-        aligned_macd = (macd_hist > 0 if "CALL" in direction else macd_hist < 0)
-        if adx_value < 15 or volume_ratio < 0.90 or body_ratio < 0.45 or not aligned_macd:
-            print(f"{coin}: candidate rejected by quality gate | ADX15={adx_value >= 15}({adx_value:.1f}) volume0.9={volume_ratio >= 0.90}({volume_ratio:.2f}x) body0.45={body_ratio >= 0.45}({body_ratio:.2f}) MACD_aligned={aligned_macd}")
-            direction = None
-
-    return {"direction": direction, "price": close, "rsi": rv, "ema9": e9, "ema21": e21,
-            "volume_ratio": volume_ratio, "body_ratio": body_ratio,
-            "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
-            "adx": adx_value, "atr": atr_value, "atr_pct": atr_pct,
-            "candle_time": signal_time, "source": signal_source, "direction_timeframe": "1h", "entry_timeframe": "5m"}
+    if direction is None:
+        failed = []
+        if not (close > e9 > e21 > e50 > e200): failed.append("BUY EMA stack नहीं")
+        if not (close < e9 < e21 < e50 < e200): failed.append("SELL EMA stack नहीं")
+        if not (rv > 50 or rv < 50): failed.append("RSI direction unclear")
+        if not (macd_line > macd_signal or macd_line < macd_signal): failed.append("MACD confirmation नहीं")
+        if adx_value <= 25: failed.append(f"ADX {adx_value:.1f} ≤ 25")
+        if st_direction not in ("BUY", "SELL"): failed.append("Supertrend confirmation नहीं")
+        print(f"{coin}: PRO 1H signal WAIT | close={close:.6g} RSI={rv:.1f} ADX={adx_value:.1f} ST={st_direction} | " + "; ".join(failed))
+    return {
+        "direction": direction, "price": close, "rsi": rv,
+        "ema9": e9, "ema21": e21, "ema50": e50, "ema200": e200,
+        "volume_ratio": volume_ratio, "body_ratio": body_ratio,
+        "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
+        "adx": adx_value, "atr": atr_value, "atr_pct": (atr_value / close * 100.0) if close else 0.0,
+        "candle_time": int(float(closed[-1][0])), "source": source + " completed 1h PRO",
+        "direction_timeframe": "1h", "entry_timeframe": "1h"
+    }
 
 def expiry_ms(value):
     value = str(value or "").strip()
