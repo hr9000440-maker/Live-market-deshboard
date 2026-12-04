@@ -2,6 +2,7 @@
   "BTC|BTC-1DEC26-58500-P|STRONG BUY PUT": "1796040000000",
   "BTC|BTC-2DEC26-59000-C|STRONG BUY CALL": "1796072700000",
   "BTC|BTC-4DEC26-52000-P|STRONG BUY PUT": "1796342100000",
+  "BTC|BTC-5DEC26-51500-P|STRONG BUY PUT": "1796350200000",
   "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT": "1796040000000",
   "ETH|ETH-2DEC26-1700-C|STRONG BUY CALL": "1796076300000",
   "ETH|ETH-4DEC26-1680-C|STRONG BUY CALL": "1796197500000",
@@ -127,6 +128,25 @@
         51958.725000000006,
         51362.435
       ]
+    },
+    {
+      "coin": "BTC",
+      "contract": "BTC-5DEC26-51500-P",
+      "direction": "BUY PUT",
+      "id": "BTC|BTC-5DEC26-51500-P|STRONG BUY PUT|1796350200000",
+      "option_entry": 1071.74451,
+      "option_sl": null,
+      "option_targets": [],
+      "sent_at": 1796350636444,
+      "signal_time": 1796350200000,
+      "source": "ZERO_HERO",
+      "underlying_entry": 52358.7,
+      "underlying_sl": 52912.36,
+      "underlying_targets": [
+        51850.35964285714,
+        51342.01928571428,
+        50664.232142857145
+      ]
     }
   ],
   "__positions__": [
@@ -227,22 +247,41 @@
       "trail_underlying": 1671.196
     },
     {
-      "atr": 298.14500000000044,
-      "best_underlying": 52853.16,
+      "atr": 338.8935714285705,
+      "best_underlying": 52280.22,
       "coin": "BTC",
       "contract": "BTC-4DEC26-52000-P",
       "direction": "PUT",
       "entry_premium": 396.44534999999996,
       "entry_underlying": 52853.16,
       "key": "BTC|BTC-4DEC26-52000-P|STRONG BUY PUT|1796342100000",
+      "last_bid": 0.0075,
       "status": "ACTIVE",
-      "target_stage": 0,
+      "target_stage": 1,
       "targets": [
         52405.942500000005,
         51958.725000000006,
         51362.435
       ],
-      "trail_underlying": 53282.32
+      "trail_underlying": 52686.89228571428
+    },
+    {
+      "atr": 338.8935714285705,
+      "best_underlying": 52358.7,
+      "coin": "BTC",
+      "contract": "BTC-5DEC26-51500-P",
+      "direction": "PUT",
+      "entry_premium": 1071.74451,
+      "entry_underlying": 52358.7,
+      "key": "BTC|BTC-5DEC26-51500-P|STRONG BUY PUT|1796350200000",
+      "status": "ACTIVE",
+      "target_stage": 0,
+      "targets": [
+        51850.35964285714,
+        51342.01928571428,
+        50664.232142857145
+      ],
+      "trail_underlying": 52912.36
     }
   ]
 }
