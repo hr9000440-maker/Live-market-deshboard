@@ -1,6 +1,6 @@
 # Dashboard Auto-Repair Report
 
-- Checked (UTC): 2026-12-04T09:58:13.074229+00:00
+- Checked (UTC): 2026-12-04T10:54:24.241833+00:00
 - Mode: safe diagnostics + one-time retry of allowlisted failed workflows
 - Application source changes: NOT performed automatically
 - Real orders/trades: NEVER
@@ -18,4 +18,4 @@
 - A code repair must be proposed on a separate branch, pass tests, and be reviewed before merge.
 - Telegram delivery status is recorded separately; SENT means Telegram API accepted the message.
 
-- Telegram delivery: SENT: Telegram accepted report (message_id=2132)
+- Telegram delivery: SENT: Telegram accepted report (message_id=2449)
