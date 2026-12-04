@@ -1,12 +1,4 @@
 {
-  "active_issues": [
-    "Independent signal auditor workflow stale",
-    "Jackpot option scanner workflow stale",
-    "Option premium SL/TP monitor workflow stale"
-  ],
-  "alerted_issues": [
-    "Independent signal auditor workflow stale",
-    "Jackpot option scanner workflow stale",
-    "Option premium SL/TP monitor workflow stale"
-  ]
+  "active_issues": [],
+  "alerted_issues": []
 }
