@@ -149,6 +149,10 @@
       ]
     }
   ],
+  "__early_movement_watch__|BNB|STRONG BUY CALL": "1796382060000",
+  "__early_movement_watch__|BTC|STRONG BUY CALL": "1796382060000",
+  "__early_movement_watch__|ETH|STRONG BUY CALL": "1796382060000",
+  "__early_movement_watch__|ZEC|STRONG BUY PUT": "1796382000000",
   "__positions__": [
     {
       "atr": 91.56000000000027,
