@@ -373,14 +373,20 @@ def check_option_level_math():
             tp1 = float(position.get("tp1") or 0)
             tp2 = float(position.get("tp2") or 0)
             tp3 = float(position.get("tp3") or 0)
-            expected = (anchor-risk, anchor+1.5*risk, anchor+2.5*risk, anchor+4.0*risk)
-            actual = (sl, tp1, tp2, tp3)
-            if not all(value > 0 and value < float("inf") for value in actual):
+            if position.get("risk_model") != "DELTA_ATR_V1":
+                raise ValueError("active/pending position still uses a legacy fixed-percentage risk model")
+            expected_sl = anchor - risk
+            expected_targets = (anchor+1.5*risk, anchor+2.5*risk, anchor+4.0*risk)
+            actual_targets = (tp1, tp2, tp3)
+            if not all(value > 0 and value < float("inf") for value in (sl, tp1, tp2, tp3)):
                 raise ValueError("missing or non-positive market SL/TP")
-            if any(abs(a-b) > max(1e-6, abs(b)*1e-6) for a, b in zip(actual, expected)):
-                raise ValueError("stored SL/TP do not match Delta-ATR risk unit")
-            if not (sl < anchor < tp1 < tp2 < tp3):
-                raise ValueError("expected SL < simulated Entry < TP1 < TP2 < TP3")
+            tolerance = max(1e-6, abs(expected_sl)*1e-6)
+            if sl < expected_sl - tolerance:
+                raise ValueError("trailing SL is wider than the original Delta-ATR risk level")
+            if any(abs(a-b) > max(1e-6, abs(b)*1e-6) for a, b in zip(actual_targets, expected_targets)):
+                raise ValueError("stored targets do not match Delta-ATR risk unit")
+            if not (0 < sl < anchor < tp1 < tp2 < tp3):
+                raise ValueError("expected 0 < SL < simulated Entry < TP1 < TP2 < TP3")
             checked += 1
         except Exception as exc:
             label = (position.get("contract") or position.get("key") or index) if isinstance(position, dict) else index
