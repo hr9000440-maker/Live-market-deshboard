@@ -9,7 +9,7 @@ PAGES = "https://hr9000440-maker.github.io/Live-market-deshboard/"
 REPO = "hr9000440-maker/Live-market-deshboard"
 COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 ALERT_STATE_PATH = "state/health_alerts.json"
-issues, notes = [], []
+issues, warnings, notes = [], [], []
 
 def request_json(url, headers=None, timeout=20):
     h = {"User-Agent": "dashboard-health-monitor/2.0", "Accept": "application/json"}
@@ -305,7 +305,8 @@ def check_workflow(name, label, gh_token, max_age_minutes=45):
             stamp = datetime.datetime.fromisoformat(updated.replace("Z", "+00:00"))
             age = (datetime.datetime.now(datetime.timezone.utc) - stamp).total_seconds() / 60
             if age > max_age_minutes:
-                issues.append(label + " workflow stale: latest run " + str(round(age)) + " minutes ago")
+                warnings.append(label + " workflow stale: latest run " + str(round(age)) + " minutes ago")
+                print("WARN " + label + " workflow stale: latest run " + str(round(age)) + " minutes ago")
     except Exception as e:
         notes.append(label + " run status unavailable: " + str(e)[:180])
 
@@ -470,7 +471,8 @@ def main():
     for n in notes: print("NOTE " + n)
     for i in issues: print("ISSUE " + i)
 
-    current_keys = sorted(set(issue.split(":", 1)[0].strip() for issue in issues))
+    findings = issues + warnings
+    current_keys = sorted(set(item.split(":", 1)[0].strip() for item in findings))
     try:
         alert_state = load_health_state(ALERT_STATE_PATH)
         previously_alerted = set(alert_state.get("alerted_issues", []))
@@ -483,11 +485,11 @@ def main():
     # Keep only alerts that are still active; a resolved issue can alert again if it returns.
     previously_alerted.intersection_update(current_keys)
     new_keys = set(current_keys) - previously_alerted
-    if issues and new_keys:
-        new_issues = [issue for issue in issues if issue.split(":", 1)[0].strip() in new_keys]
+    if findings and new_keys:
+        new_findings = [item for item in findings if item.split(":", 1)[0].strip() in new_keys]
         tokens = telegram_tokens()
         chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-        msg = "⚠️ DASHBOARD HEALTH CHECK\n" + "\n".join(new_issues) + "\nChecked: " + stamp
+        msg = "⚠️ DASHBOARD HEALTH CHECK\n" + "\n".join(new_findings) + "\nChecked: " + stamp
         if tokens and chat:
             errors = []
             for token in tokens:
@@ -525,7 +527,10 @@ def main():
     if issues:
         sys.exit(1)
 
-    print("All critical checks passed. Notes are informational; no trading actions were taken.")
+    if warnings:
+        print("Critical checks passed with " + str(len(warnings)) + " warning(s); Telegram alerting remains enabled.")
+    else:
+        print("All critical checks passed. Notes are informational; no trading actions were taken.")
 
 if __name__ == "__main__":
     main()
