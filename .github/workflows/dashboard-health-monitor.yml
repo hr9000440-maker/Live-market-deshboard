@@ -48,8 +48,13 @@ jobs:
           import json
           from pathlib import Path
           path = Path("state/health_alerts.json")
-          local = json.loads(Path("/tmp/health_alerts.local.json").read_text())
-          remote = json.loads(path.read_text()) if path.exists() else {}
+          def load_state(file_path):
+              raw = Path(file_path).read_text(encoding="utf-8").strip()
+              if raw.endswith("\\\\n"):
+                  raw = raw[:-2].rstrip()
+              return json.loads(raw)
+          local = load_state("/tmp/health_alerts.local.json")
+          remote = load_state(path) if path.exists() else {}
           active = set(local.get("active_issues", []))
           alerted = set(local.get("alerted_issues", [])) | set(remote.get("alerted_issues", []))
           state = {
