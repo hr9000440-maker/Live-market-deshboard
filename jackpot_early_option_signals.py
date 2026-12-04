@@ -400,16 +400,27 @@ def main():
             position_id = key + "|" + stamp
             if not any(p.get("key")==position_id for p in positions):
                 positions.append({"key":position_id,"coin":coin,"contract":option["name"],
-                    "direction":side,"entry":entry,"underlying_entry":sig["price"],
+                    "direction":"CALL" if is_call else "PUT","entry":entry,
+                    "entry_premium":entry,"underlying_entry":sig["price"],
                     "underlying_sl":stop_underlying,"underlying_targets":target_underlyings,
-                    "option_sl":sl,"option_targets":target_values,
-                    "created_at":int(time.time()*1000),"last_alert":"ENTRY"})
+                    "targets":target_underlyings,"best_underlying":sig["price"],
+                    "trail_underlying":stop_underlying,"atr":sig["atr"],
+                    "target_stage":0,"status":"ACTIVE","option_sl":sl,
+                    "option_targets":target_values,"created_at":int(time.time()*1000),
+                    "last_alert":"ENTRY"})
             state[key]=stamp
             sent += 1
             print(coin + ": ZERO HERO 15m Telegram alert sent: " + option["name"])
         except Exception as exc:
             errors += 1
             print(coin + ": ZERO HERO ERROR: " + str(exc)[:240])
+
+    os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
+    tmp_path = STATE_PATH + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as state_file:
+        json.dump(state, state_file, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, STATE_PATH)
+    print("Zero Hero 15m scan complete | Telegram alerts sent=" + str(sent) + " | errors=" + str(errors))
 
 if __name__ == "__main__":
     main()
