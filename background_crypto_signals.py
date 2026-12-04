@@ -118,7 +118,7 @@ def analyze(coin,interval):
     tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(max(1,len(rows)-14),len(rows))]
     atr=sum(tr)/max(1,len(tr)); side="WAIT"
     if entry>e9 and e9>e21 and rv>=45 and entry>o[-1]: side="BUY / LONG"
-    # Crash override: do not reject a genuine 1H breakdown just because RSI
+    # Crash override: do not reject a genuine 15m breakdown just because RSI
     # has already fallen below 25 or EMA9/21 have not fully crossed yet.
     elif entry<e9 and rv<50 and entry<o[-1] and (o[-1]-entry)/max(o[-1],1e-12)>=0.002: side="SELL / SHORT"
     return {"side":side,"entry":entry,"sl":entry-1.2*atr if side=="BUY / LONG" else entry+1.2*atr if side=="SELL / SHORT" else None,
@@ -150,18 +150,18 @@ def send(msg):
 def main():
   for coin in COINS:
     try:
-      s1h=analyze(coin,"15m")
+      signal15m=analyze(coin,"15m")
       # Direction is determined only from the latest CLOSED 15m candle.
-      if s1h["side"] == "WAIT":
+      if signal15m["side"] == "WAIT":
         print(f"{coin}: NO CONFIRMED 15m SIGNAL | close={s1h['entry']:.8g} open={s1h['open']:.8g} prev={s1h['previous_close']:.8g} RSI={s1h['rsi']:.1f} EMA9={s1h['ema9']:.8g} EMA21={s1h['ema21']:.8g}")
         continue
-      chosen=s1h
+      chosen=signal15m
       # This workflow is signal-only and never places orders.
       # Exchange minimum-order metadata is deliberately not queried here:
       # it is venue/account-specific and Binance exchangeInfo may return HTTP 451
       # in restricted regions. Such metadata must never add noise or affect signals.
       budget_warning = "\nℹ️ Minimum order rules not checked (signal-only alert; no orders placed).";
-      typ="CONFIRMED 1H"
+      typ="CONFIRMED 15M"
       stamp=f"{typ}|{chosen['side']}|{chosen['candle']}"
       key=f"signal_{coin}"
       if STATE.get(key)==stamp:
