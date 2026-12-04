@@ -1,14 +1,14 @@
 {
-  "generated_at_utc": "2026-12-04T07:10:23.699059+00:00",
-  "total_signals": 69,
+  "generated_at_utc": "2026-12-04T13:12:49.158197+00:00",
+  "total_signals": 72,
   "missed_move_audit": {
-    "detected_large_moves": 538,
-    "missed_moves_without_matching_signal": 503,
+    "detected_large_moves": 580,
+    "missed_moves_without_matching_signal": 545,
     "by_coin": {
-      "BNB": 46,
-      "BTC": 74,
-      "ETH": 62,
-      "ZEC": 321
+      "BNB": 54,
+      "BTC": 85,
+      "ETH": 66,
+      "ZEC": 340
     },
     "thresholds": {
       "15m_body_move_pct": 0.75,
@@ -20,30 +20,33 @@
     "SL AFTER TP1": 10,
     "SL HIT": 33,
     "BREAKEVEN AFTER TP1": 7,
-    "OPEN": 1
+    "TP1 HIT": 1,
+    "OPEN": 3
   },
   "outcome_counts": {
     "WIN": 18,
-    "MIXED_OR_UNRESOLVED": 17,
+    "MIXED_OR_UNRESOLVED": 18,
     "LOSS": 33,
-    "OPEN": 1
+    "OPEN": 3
   },
   "decisive_tp2_vs_sl": 51,
   "tp2_wins": 18,
   "sl_losses": 33,
   "tp2_rate_pct_among_decisive": 35.3,
-  "open_signals": 1,
-  "mixed_or_unresolved": 17,
+  "open_signals": 3,
+  "mixed_or_unresolved": 18,
   "by_coin": {
     "BNB": {
       "LOSS": 4,
       "WIN": 2,
-      "MIXED_OR_UNRESOLVED": 1
+      "MIXED_OR_UNRESOLVED": 1,
+      "OPEN": 1
     },
     "BTC": {
       "MIXED_OR_UNRESOLVED": 5,
       "LOSS": 5,
-      "WIN": 2
+      "WIN": 2,
+      "OPEN": 1
     },
     "DOGE": {
       "LOSS": 3,
@@ -53,7 +56,8 @@
     "ETH": {
       "MIXED_OR_UNRESOLVED": 4,
       "LOSS": 2,
-      "WIN": 2
+      "WIN": 2,
+      "OPEN": 1
     },
     "SOL": {
       "MIXED_OR_UNRESOLVED": 2,
@@ -62,9 +66,8 @@
     },
     "XRP": {
       "WIN": 4,
-      "MIXED_OR_UNRESOLVED": 2,
-      "LOSS": 9,
-      "OPEN": 1
+      "MIXED_OR_UNRESOLVED": 3,
+      "LOSS": 9
     },
     "ZEC": {
       "LOSS": 6,
@@ -80,9 +83,9 @@
     },
     "SELL / SHORT": {
       "WIN": 9,
-      "MIXED_OR_UNRESOLVED": 10,
+      "MIXED_OR_UNRESOLVED": 11,
       "LOSS": 14,
-      "OPEN": 1
+      "OPEN": 3
     }
   },
   "cohort_comparisons": [
