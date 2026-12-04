@@ -1,0 +1,59 @@
+name: Conservative Auto Repair
+on:
+  push:
+    paths:
+      - 'scripts/auto-repair.py'
+      - '.github/workflows/auto-repair.yml'
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: dashboard-conservative-auto-repair
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout main with history
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run safe auto-repair
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
+          TELEGRAM_BOT_TOKAN: ${{ secrets.TELEGRAM_BOT_TOKAN }}
+          TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/auto-repair.py
+      - name: Upload repair report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-repair-report-${{ github.run_id }}
+          path: auto-repair-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Commit only recovered generated state
+        if: success()
+        run: |
+          if [[ -n "$(git status --porcelain -- state/signals.json state/performance.json state/option_positions.json state/health_alerts.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- state/signals.json state/performance.json state/option_positions.json state/health_alerts.json
+            git commit -m "Auto-repair malformed generated dashboard state"
+            git push origin HEAD:main
+          fi
