@@ -489,7 +489,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | filter rejects: " + ", ".join(f"{k}={v}" for k, v in rejects.items())
-    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–20% OTM, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–50% OTM, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
@@ -715,7 +715,7 @@ def main():
                 + f"{sig.get('entry_tf', '5m')} चाल: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
                 + f"MACD: {sig['macd']:.5f} | Signal: {sig['macd_signal']:.5f} | Histogram: {sig['macd_hist']:.5f} | Volume: {sig['volume_ratio']:.2f}x\\n"
                 + f"डेटा स्रोत: {sig['source']} | ऑप्शन डेटा स्रोत: {payload.get('source', 'unknown')}\\n"
-                + target_method + f". लक्ष्य और Trailing SL कॉइन के भाव के साथ बदलेंगे; SL केवल सुरक्षित दिशा में आगे बढ़ेगा। Hero Zero ASK premium filter ₹1–₹100 है; 0.2–20% OTM, Spread 10% या कम और live Bid/Ask + OI/Volume जरूरी हैं। INR premium USD-to-INR estimate है, CoinSwitch execution price सत्यापित नहीं। यह केवल संकेत है; कोई ऑर्डर अपने-आप नहीं लगेगा."
+                + target_method + f". लक्ष्य और Trailing SL कॉइन के भाव के साथ बदलेंगे; SL केवल सुरक्षित दिशा में आगे बढ़ेगा। Hero Zero ASK premium filter ₹1–₹100 है; 0.2–50% OTM, Spread 10% या कम और live Bid/Ask + OI/Volume जरूरी हैं। INR premium USD-to-INR estimate है, CoinSwitch execution price सत्यापित नहीं। यह केवल संकेत है; कोई ऑर्डर अपने-आप नहीं लगेगा."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
