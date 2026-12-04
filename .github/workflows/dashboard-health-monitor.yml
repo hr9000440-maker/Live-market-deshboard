@@ -36,6 +36,8 @@ jobs:
           TELEGRAM_BOT_TOKAN: ${{ secrets.TELEGRAM_BOT_TOKAN }}
           TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COINSWITCH_API_KEY: ${{ secrets.COINSWITCH_API_KEY }}
+          COINSWITCH_SECRET_KEY: ${{ secrets.COINSWITCH_SECRET_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/dashboard-health-check.py
       - name: Save health monitor deduplication state
