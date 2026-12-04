@@ -31,6 +31,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Validate dashboard inline JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const blocks = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+          if (!blocks.length) throw new Error('No inline JavaScript blocks found');
+          blocks.forEach((source, index) => {
+            try { new Function(source); }
+            catch (error) { throw new Error('index.html script block ' + (index + 1) + ': ' + error.message); }
+          });
+          console.log('Validated ' + blocks.length + ' inline JavaScript block(s).');
+          NODE
       - name: Fetch completed 15m candles and send Telegram alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
