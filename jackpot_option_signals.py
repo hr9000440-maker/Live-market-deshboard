@@ -53,6 +53,7 @@ def strict_jackpot_signal(coin):
     volume_ratio = volume / avg_volume if avg_volume > 0 else 0.0
     body_ratio = abs(close - op) / candle_range
     close_location = (close - low) / candle_range
+    spread_pct = abs(e9 - e21) / close * 100.0 if close > 0 else 0.0
     base_high = max(highs[-4:])
     base_low = min(lows[-4:])
     early_bull = (
@@ -77,7 +78,8 @@ def strict_jackpot_signal(coin):
         "direction": direction, "phase": phase, "price": close, "rsi": rv,
         "ema9": e9, "ema21": e21, "candle_time": candle_open,
         "source": source, "volume_ratio": volume_ratio,
-        "body_ratio": body_ratio, "direction_timeframe": "15m LIVE",
+        "body_ratio": body_ratio, "spread_pct": spread_pct,
+        "direction_timeframe": "15m LIVE",
     }
 
 
@@ -220,7 +222,7 @@ def main():
                 + f"Spread: {option['spread']*100:.2f}% (max 10%) | OTM | Gamma: {option['gamma']:.6g} | Delta: {option['delta']:.4f}\n"
                 + f"RSI14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 + f"Volume: {signal['volume_ratio']:.2f}x 20-candle average | EMA gap: {signal['spread_pct']:.2f}%\n"
-                + f"15m closed-candle source: {signal['source']} | Option source: {quote_source}\n"
+                + f"15m live-candle source: {signal['source']} | Option source: {quote_source}\n"
                 + "₹1–₹100 premium band; live OTM quote only. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
                 + "Signal only — कोई order अपने-आप place नहीं होगा।"
             )
