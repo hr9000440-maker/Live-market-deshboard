@@ -13,19 +13,65 @@ def save_state():
     with open(STATE_FILE,"w") as f: json.dump(STATE,f)
 
 def candles(symbol, interval):
-    urls=[
-      f"https://api.binance.com/api/v3/klines?symbol={symbol}USDT&interval={interval}&limit=60",
-      f"https://data-api.binance.vision/api/v3/klines?symbol={symbol}USDT&interval={interval}&limit=60",
-      f"https://fapi.binance.com/fapi/v1/klines?symbol={symbol}USDT&interval={interval}&limit=60"]
-    errors=[]
-    for url in urls:
-      try:
-        req=urllib.request.Request(url,headers={"User-Agent":"market-alerts/1.0"})
-        with urllib.request.urlopen(req,timeout=12) as r: data=json.loads(r.read())
-        if not isinstance(data,list) or len(data)<35: raise ValueError("not enough candles")
-        return data[:-1]
-      except Exception as e: errors.append(str(e))
-    raise RuntimeError("all feeds failed: "+" | ".join(errors))
+    """Use actual perpetual futures candles only; never silently substitute spot prices."""
+    pair = symbol + "USDT"
+    errors = []
+
+    # Binance USD-M perpetual futures are the primary feed.
+    try:
+        url = f"https://fapi.binance.com/fapi/v1/klines?symbol={pair}&interval={interval}&limit=60"
+        req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            rows = json.loads(r.read())
+        if not isinstance(rows, list) or len(rows) < 35:
+            raise ValueError("Binance Futures returned too few candles")
+        rows = sorted(rows, key=lambda x: int(x[0]))
+        return rows[:-1]
+    except Exception as e:
+        errors.append("Binance Futures: " + str(e)[:140])
+
+    # Bybit linear USDT perpetual fallback. Its response is newest-first.
+    try:
+        bybit_interval = {"1m": "1", "5m": "5", "15m": "15", "1h": "60"}.get(interval, interval)
+        url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={pair}&interval={bybit_interval}&limit=60"
+        req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            payload = json.loads(r.read())
+        result = payload.get("result", {}) if isinstance(payload, dict) else {}
+        source_rows = result.get("list", [])
+        if payload.get("retCode") != 0 or len(source_rows) < 35:
+            raise ValueError("Bybit linear futures returned too few candles: " + str(payload.get("retMsg", "")))
+        rows = []
+        for x in source_rows:
+            ts = int(x[0])
+            rows.append([ts, str(x[1]), str(x[2]), str(x[3]), str(x[4]), str(x[5]), ts + (3600000 if interval == '1h' else 0)])
+        rows.sort(key=lambda x: int(x[0]))
+        return rows[:-1]
+    except Exception as e:
+        errors.append("Bybit linear Futures: " + str(e)[:140])
+
+    # Gate.io USDT perpetual fallback.
+    try:
+        gate_interval = {"1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h"}.get(interval, interval)
+        url = f"https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract={symbol}_USDT&interval={gate_interval}&limit=60"
+        req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            data = json.loads(r.read())
+        if not isinstance(data, list) or len(data) < 35:
+            raise ValueError("Gate.io futures returned too few candles")
+        rows = []
+        for x in data:
+            if isinstance(x, dict):
+                ts = int(x.get("t", 0)) * 1000
+                rows.append([ts, str(x.get("o", 0)), str(x.get("h", 0)), str(x.get("l", 0)), str(x.get("c", 0)), str(x.get("v", 0)), ts + (3600000 if interval == "1h" else 0)])
+        rows.sort(key=lambda x: int(x[0]))
+        if len(rows) < 35:
+            raise ValueError("Gate.io futures candle format unavailable")
+        return rows[:-1]
+    except Exception as e:
+        errors.append("Gate.io Futures: " + str(e)[:140])
+
+    raise RuntimeError("all perpetual futures feeds failed: " + " | ".join(errors))
 
 def ema(values,period):
     k=2/(period+1); out=values[0]
@@ -125,7 +171,7 @@ def main():
       if STATE.get(key)==stamp:
         print(f"{coin}: duplicate suppressed ({stamp})"); continue
       direction=("BUY CALL" if chosen["side"]=="BUY / LONG" else "BUY PUT") if coin in ("BTC","ETH") else chosen["side"]
-      msg=(f"🚨 {coin} {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 1H candle UTC: {chosen['candle']}\nSignal only; no orders." + budget_warning)
+      msg=(f"🚨 {coin} PERPETUAL FUTURES {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 1H candle UTC: {chosen['candle']}\nSignal only; no orders." + budget_warning)
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
