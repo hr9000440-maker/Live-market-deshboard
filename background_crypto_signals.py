@@ -117,8 +117,10 @@ def analyze(coin,interval):
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
     tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(max(1,len(rows)-14),len(rows))]
     atr=sum(tr)/max(1,len(tr)); side="WAIT"
-    if entry>e9 and e9>e21 and 45<=rv<=75 and entry>o[-1]: side="BUY / LONG"
-    elif entry<e9 and e9<e21 and 25<=rv<=55 and entry<o[-1]: side="SELL / SHORT"
+    if entry>e9 and e9>e21 and rv>=45 and entry>o[-1]: side="BUY / LONG"
+    # Crash override: do not reject a genuine 1H breakdown just because RSI
+    # has already fallen below 25 or EMA9/21 have not fully crossed yet.
+    elif entry<e9 and rv<50 and entry<o[-1] and (e9<e21 or rv<45): side="SELL / SHORT"
     return {"side":side,"entry":entry,"sl":entry-1.2*atr if side=="BUY / LONG" else entry+1.2*atr if side=="SELL / SHORT" else None,
       "tp1":entry+atr if side=="BUY / LONG" else entry-atr if side=="SELL / SHORT" else None,
       "tp2":entry+2*atr if side=="BUY / LONG" else entry-2*atr if side=="SELL / SHORT" else None,
