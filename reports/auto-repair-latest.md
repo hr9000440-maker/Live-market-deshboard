@@ -1,6 +1,6 @@
 # Dashboard Auto-Repair Report
 
-- Checked (UTC): 2026-12-04T06:14:27.415894+00:00
+- Checked (UTC): 2026-12-04T07:43:25.045785+00:00
 - Mode: safe diagnostics + one-time retry of allowlisted failed workflows
 - Application source changes: NOT performed automatically
 - Real orders/trades: NEVER
@@ -10,7 +10,7 @@
 
 - [PASS] Render backend reachable (HTTP 200)
 - [PASS] GitHub Pages reachable (HTTP 200)
-- [INFO] RERUN REQUESTED: Dashboard Health Monitor run #47277617762
+- [INFO] RERUN REQUESTED: Dashboard Health Monitor run #47287574789
 - [PASS] Local regression checks: success
 
 ## Repair policy
@@ -19,4 +19,4 @@
 - A code repair must be proposed on a separate branch, pass tests, and be reviewed before merge.
 - Telegram delivery status is recorded separately; SENT means Telegram API accepted the message.
 
-- Telegram delivery: SENT: Telegram accepted report (message_id=1597)
+- Telegram delivery: SENT: Telegram accepted report (message_id=1609)
