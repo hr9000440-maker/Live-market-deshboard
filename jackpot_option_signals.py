@@ -41,6 +41,7 @@ def strict_jackpot_signal(coin):
     op, high, low, close, volume = (float(current[i]) for i in (1, 2, 3, 4, 5))
     candle_range = high - low
     if candle_range <= 0 or volume <= 0:
+        print(f"{coin}: 15m signal rejected — invalid candle range/volume (range={candle_range:.6g}, volume={volume:.6g})")
         return None
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
@@ -73,6 +74,11 @@ def strict_jackpot_signal(coin):
     elif early_bear:
         direction, phase = "STRONG BUY PUT", "LIVE EARLY IGNITION"
     else:
+        bull_checks = {"breakout_high": high > base_high, "green_candle": close > op, "close_above_ema9": close > e9, "ema9_near_or_above_ema21": e9 >= e21 * 0.995, "rsi_48_to_78": 48 <= rv <= 78, "body_at_least_30pct": body_ratio >= 0.30, "close_in_top_40pct": close_location >= 0.60, "volume_at_least_0.35x": volume_ratio >= 0.35}
+        bear_checks = {"breakdown_low": low < base_low, "red_candle": close < op, "close_below_ema9": close < e9, "ema9_near_or_below_ema21": e9 <= e21 * 1.005, "rsi_22_to_52": 22 <= rv <= 52, "body_at_least_30pct": body_ratio >= 0.30, "close_in_bottom_40pct": close_location <= 0.40, "volume_at_least_0.35x": volume_ratio >= 0.35}
+        failed_bull = [k for k, v in bull_checks.items() if not v]
+        failed_bear = [k for k, v in bear_checks.items() if not v]
+        print(f"{coin}: 15m ignition not confirmed — CALL failed: {','.join(failed_bull)}; PUT failed: {','.join(failed_bear)}; RSI={rv:.1f}, volume={volume_ratio:.2f}x, body={body_ratio:.2f}, close-location={close_location:.2f}")
         return None
     return {
         "direction": direction, "phase": phase, "price": close, "rsi": rv,
@@ -103,16 +109,21 @@ def best_jackpot_option(coin, direction, underlying, payload):
     wanted_side = "C" if "CALL" in direction else "P"
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     candidates = []
+    rejected = {"malformed_contract": 0, "invalid_expiry": 0, "expired": 0, "wrong_call_put_side": 0, "not_otm": 0, "bad_bid_ask_or_no_liquidity": 0, "spread_over_10pct": 0, "premium_outside_₹1–₹100": 0}
+    scanned = 0
     for row in raw_rows:
+        scanned += 1
         if not isinstance(row, dict):
             continue
         name = str(row.get("instrument_name") or "")
         parts = name.split("-")
         if not name or len(parts) < 4:
+            rejected["malformed_contract"] += 1
             continue
         expiry = str(row.get("expiry") or parts[1])
         expiry_stamp = expiry_ms(expiry)
         if not expiry_stamp:
+            rejected["invalid_expiry"] += 1
             continue
         # Date-only symbols such as 05DEC26 represent the whole expiry date,
         # not midnight UTC. Keep them eligible during that date; live Bid/Ask
@@ -122,6 +133,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
                      and len(expiry_text) <= 10)
         expiry_cutoff = expiry_stamp + (24 * 60 * 60 * 1000 - 1 if date_only else 0)
         if expiry_cutoff < now_ms:
+            rejected["expired"] += 1
             continue
         option_type = str(row.get("option_type") or "").upper()
         is_side = (
@@ -130,6 +142,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
             or name.upper().endswith("-" + ("CALL" if wanted_side == "C" else "PUT"))
         )
         if not is_side:
+            rejected["wrong_call_put_side"] += 1
             continue
         try:
             strike = float(row.get("strike") or parts[2])
@@ -140,16 +153,21 @@ def best_jackpot_option(coin, direction, underlying, payload):
             gamma = abs(float(row.get("gamma") or 0))
             delta = abs(float(row.get("delta") or 0))
         except (TypeError, ValueError):
+            rejected["bad_bid_ask_or_no_liquidity"] += 1
             continue
         if wanted_side == "C" and strike <= underlying:
+            rejected["not_otm"] += 1
             continue
         if wanted_side == "P" and strike >= underlying:
+            rejected["not_otm"] += 1
             continue
         if not (strike > 0 and bid > 0 and ask >= bid and (oi > 0 or volume > 0)):
+            rejected["bad_bid_ask_or_no_liquidity"] += 1
             continue
         midpoint = (bid + ask) / 2.0
         spread = (ask - bid) / midpoint if midpoint > 0 else 999
         if spread > 0.10:
+            rejected["spread_over_10pct"] += 1
             continue
         # Dashboard normalizes most option premiums to underlying-coin units.
         # Bybit DOGE premiums are already USDT, so do not multiply those quotes again.
@@ -158,6 +176,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
         ask_usd = ask if quote_is_usd else ask * underlying
         premium_inr = ask_usd * 95.0
         if not (1.0 <= premium_inr <= 100.0):
+            rejected["premium_outside_₹1–₹100"] += 1
             continue
         candidates.append({
             "name": name, "strike": strike, "expiry": expiry,
@@ -166,10 +185,8 @@ def best_jackpot_option(coin, direction, underlying, payload):
             "gamma": gamma, "delta": delta, "oi": oi, "volume": volume,
         })
     if not candidates:
-        raise RuntimeError(
-            "कोई OTM live-provider contract नहीं मिला जिसमें live Bid/Ask, OI/Volume, "
-            "spread ≤10% और premium ₹1–₹100 हो"
-        )
+        summary = ", ".join(f"{k}={v}" for k, v in rejected.items())
+        raise RuntimeError(f"कोई OTM live-provider contract नहीं मिला; rows={scanned}; rejection counts: {summary}")
     return min(
         candidates,
         key=lambda x: (
@@ -293,7 +310,7 @@ def main():
             # A strict quote/price/liquidity filter finding no matching contract is a normal safe skip,
             # not a failed workflow. Keep genuine provider/API/runtime failures visible as errors.
             if "कोई OTM live-provider contract नहीं मिला" in message:
-                print(coin + ": SKIPPED — no contract met live quote, OTM, liquidity, spread and ₹1–₹100 premium rules; no alert sent")
+                print(coin + ": SKIPPED — " + message + "; no alert sent")
                 continue
             errors += 1
             print(coin + ": JACKPOT ERROR: " + message, file=sys.stderr)
