@@ -2,13 +2,11 @@
   "active_issues": [
     "1H Crypto Telegram signal scanner workflow stale",
     "Independent signal auditor workflow stale",
-    "Option Telegram scanner latest run",
     "Option premium SL/TP monitor workflow stale"
   ],
   "alerted_issues": [
     "1H Crypto Telegram signal scanner workflow stale",
     "Independent signal auditor workflow stale",
-    "Option Telegram scanner latest run",
     "Option premium SL/TP monitor workflow stale"
   ]
 }
