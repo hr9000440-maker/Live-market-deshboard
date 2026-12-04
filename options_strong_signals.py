@@ -586,14 +586,7 @@ def main():
             if state.get(key) == stamp:
                 print(coin + ": duplicate signal already sent for this closed candle")
                 continue
-            # Suppress repeat entries in the same direction for 20 minutes,
-            # even if the option contract/strike changes during one market move.
-            direction_lock_key = "__last_direction__|" + coin
-            previous_lock = state.get(direction_lock_key, {})
-            if (previous_lock.get("direction") == signal["direction"]
-                    and time.time() - float(previous_lock.get("sent_at", 0)) < 20 * 60):
-                print(coin + ": same-direction repeat suppressed within 20-minute move lock")
-                continue
+            # Send at most once for each newly closed 1H candle. Later candles may re-alert.
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             cost_line = (f"Estimated premium value (not margin): ₹{option['cost']:.0f}" if option["cost"] is not None
                          else "Estimated premium value: unavailable (lot metadata missing)")
@@ -629,6 +622,9 @@ def main():
                 f"5m entry + completed 1h direction source: {signal['source']}\n"
                 "LIMIT price is a suggestion at current ASK; quote may change. Signal only — कोई order अपने-आप place नहीं होगा।"
             )
+            one_line = (f"⚡ {coin} OPTIONS {side} | {option['name']} | Entry {option['entry']:.4f} | "
+                        f"SL {option['sl']:.4f} | TP1 {option['tp1']:.4f} | RSI {signal['rsi']:.1f}")
+            telegram(one_line)
             telegram(message)
             # Persist this exact contract for server-side premium / TP / SL monitoring.
             positions_path = "state/option_positions.json"
@@ -674,7 +670,6 @@ def main():
                     json.dump(positions, pf, ensure_ascii=False, indent=2)
                     pf.write("\n")
             state[key] = stamp
-            state[direction_lock_key] = {"direction": signal["direction"], "sent_at": time.time(), "contract": option["name"]}
             save_state(state)
             sent += 1
             print(coin + ": Telegram sent " + signal["direction"] + " " + option["name"])
