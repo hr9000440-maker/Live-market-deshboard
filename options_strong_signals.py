@@ -566,31 +566,6 @@ def main():
                 print(coin + ": no confirmed strong 1H setup; watch-only alerts suppressed")
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
-                underlying = float(payload.get("underlying") or 0)
-                if underlying <= 0:
-                    raise RuntimeError("Options gateway underlying price unavailable")
-                watch = best_option(coin, signal["watch_direction"], underlying, payload, signal_metrics=signal)
-                watch_key = "__early_watch__|" + coin + "|" + signal["watch_direction"]
-                watch_stamp = str(signal["candle_time"])
-                if state.get(watch_key) == watch_stamp:
-                    print(coin + ": early 1H watch already sent for this closed candle")
-                    continue
-                watch_side = "BUY CALL watch" if "CALL" in signal["watch_direction"] else "BUY PUT watch"
-                watch_message = (
-                    "🟡 EARLY 1H OPTION WATCH — TRADE नहीं\n"
-                    f"Coin: {coin} | Direction: {watch_side}\n"
-                    f"Contract: {watch['name']} | Strike: {watch['strike']:,.2f} | Expiry: {watch['expiry']}\n"
-                    f"Live Bid: {watch['bid']:.4f} USD | Ask: {watch['ask']:.4f} USD | Spread: {watch['spread']*100:.2f}%\n"
-                    f"1H RSI: {signal['rsi']:.1f} | ADX: {signal['adx']:.1f} (strong confirmation needs >25)\n"
-                    f"EMA9/21/50/200 and MACD + Supertrend direction aligned; ADX is still building.\n"
-                    "यह केवल शुरुआती चेतावनी है — STRONG BUY नहीं, entry आदेश नहीं, कोई order नहीं लगाया गया।"
-                )
-                telegram(watch_message)
-                state[watch_key] = watch_stamp
-                save_state(state)
-                print(coin + ": Telegram sent early 1H WATCH " + signal["watch_direction"] + " " + watch["name"])
-                continue
-            payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             source = str(payload.get("source") or "")
             if "coinswitch" not in source.lower():
                 print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed")
