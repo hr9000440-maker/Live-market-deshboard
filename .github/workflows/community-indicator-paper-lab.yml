@@ -1,0 +1,31 @@
+name: Community Indicator Paper Lab
+on:
+  pull_request:
+    paths:
+      - "scripts/community_indicator_paper_lab.py"
+      - ".github/workflows/community-indicator-paper-lab.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */6 * * *"
+permissions:
+  contents: write
+jobs:
+  paper-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python
+        run: python -m py_compile scripts/community_indicator_paper_lab.py
+      - name: Run read-only paper evaluation
+        run: python scripts/community_indicator_paper_lab.py
+      - name: Commit paper report
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/community-indicator-paper-latest.json reports/community-indicator-paper-latest.md
+          git diff --cached --quiet || (git commit -m "Update community indicator paper report" && git push)
