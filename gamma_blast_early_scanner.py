@@ -19,7 +19,7 @@ MAX_PREMIUM_INR = 100.0
 MAX_SPREAD = 0.10
 MIN_PREMIUM_MOVE = 0.04
 MIN_VOLUME_RATIO = 1.20
-MAX_OTM_PCT = 50.0
+MAX_OTM_PCT = 70.0
 MIN_OTM_PCT = 0.2
 SNAPSHOT_LIMIT = 12
 
@@ -164,7 +164,7 @@ def pick_contract(payload, side, underlying):
         })
     if not candidates:
         print("OPTION FILTER REJECTIONS | "+payload.get("source", "unknown")+" | "+side+" | "+str(rejects))
-        raise RuntimeError("No executable ₹1–₹100 option passed live quotes, OI/volume, 0.2–50% OTM, <=10% spread and Delta/Gamma checks")
+        raise RuntimeError("No executable ₹1–₹100 option passed live quotes, OI/volume, 0.2–70% OTM, <=10% spread and Delta/Gamma checks")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["otm"]-1.0), x["spread"]))
 
 def load_state():
