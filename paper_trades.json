@@ -3,6 +3,29 @@
   "budget_inr": 500,
   "open_trades": [
     {
+      "id": "ZEC:BUY:1796379300000",
+      "coin": "ZEC",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 939.18,
+      "sl": 915.1217142857142,
+      "tp1": 959.2285714285714,
+      "tp2": 979.2771428571428,
+      "tp3": 999.3257142857143,
+      "qty": 0.005603992732742225,
+      "budget_inr": 500,
+      "rsi": 61.86,
+      "ema9": 906.8353166821121,
+      "ema21": 905.8008636925664,
+      "opened_at": "2026-12-04T10:37:44.011347+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796379300000
+    },
+    {
       "id": "BNB:SELL:1796371200000",
       "coin": "BNB",
       "side": "SELL",
@@ -25,6 +48,36 @@
       "tp3_hit": false,
       "signal_candle": 1796371200000,
       "tp1_hit_at": "2026-12-04T09:39:50.787079+00:00"
+    }
+  ],
+  "closed_trades": [
+    {
+      "id": "ZEC:SELL:1796355000000",
+      "coin": "ZEC",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 917.64,
+      "sl": 937.9234285714285,
+      "tp1": 900.7371428571429,
+      "tp2": 883.8342857142857,
+      "tp3": 866.9314285714286,
+      "qty": 0.005735536697110896,
+      "budget_inr": 500,
+      "rsi": 42.2,
+      "ema9": 932.24779726692,
+      "ema21": 937.2409765944941,
+      "opened_at": "2026-12-04T03:50:30.992580+00:00",
+      "status": "CLOSED",
+      "tp1_hit": true,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796355000000,
+      "tp1_hit_at": "2026-12-04T05:53:49.546147+00:00",
+      "exit": 937.9234285714285,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-04T10:37:44.011347+00:00",
+      "pnl_inr": -11.05
     },
     {
       "id": "ETH:SELL:1796371200000",
@@ -43,11 +96,15 @@
       "ema9": 1553.6631088863155,
       "ema21": 1566.7951220800644,
       "opened_at": "2026-12-04T08:23:12.789500+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796371200000
+      "signal_candle": 1796371200000,
+      "exit": 1560.8788571428572,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-04T10:37:44.011347+00:00",
+      "pnl_inr": -5.71
     },
     {
       "id": "BTC:SELL:1796371200000",
@@ -66,38 +123,16 @@
       "ema9": 51185.21784985824,
       "ema21": 51612.86309809121,
       "opened_at": "2026-12-04T08:23:12.789500+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796371200000
+      "signal_candle": 1796371200000,
+      "exit": 51262.57714285714,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-04T10:37:44.011347+00:00",
+      "pnl_inr": -6.99
     },
-    {
-      "id": "ZEC:SELL:1796355000000",
-      "coin": "ZEC",
-      "side": "SELL",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "OKX USDT swap",
-      "entry": 917.64,
-      "sl": 937.9234285714285,
-      "tp1": 900.7371428571429,
-      "tp2": 883.8342857142857,
-      "tp3": 866.9314285714286,
-      "qty": 0.005735536697110896,
-      "budget_inr": 500,
-      "rsi": 42.2,
-      "ema9": 932.24779726692,
-      "ema21": 937.2409765944941,
-      "opened_at": "2026-12-04T03:50:30.992580+00:00",
-      "status": "OPEN",
-      "tp1_hit": true,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796355000000,
-      "tp1_hit_at": "2026-12-04T05:53:49.546147+00:00"
-    }
-  ],
-  "closed_trades": [
     {
       "id": "BNB:SELL:1796355000000",
       "coin": "BNB",
@@ -625,10 +660,10 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-04T09:39:57.985641+00:00",
+  "last_update": "2026-12-04T10:37:53.854081+00:00",
   "errors": {},
   "last_signal": {
-    "ZEC": "ZEC:SELL:1796355000000",
+    "ZEC": "ZEC:BUY:1796379300000",
     "BTC": "BTC:SELL:1796371200000",
     "ETH": "ETH:SELL:1796371200000",
     "BNB": "BNB:SELL:1796371200000"
