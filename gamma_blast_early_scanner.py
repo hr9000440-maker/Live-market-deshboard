@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Independent Gamma Blast early detector. Alert-only; never places orders.
 
-Uses 1m underlying breakout + 5m directional bias, live option bid/ask,
-OI/volume and premium expansion. Snapshots are persisted between scheduled runs
-so OI/volume/premium changes can be measured instead of guessed.
+Uses completed 15m underlying candles exclusively for direction and ATR, plus live option bid/ask, OI/volume and premium expansion. No 1m/5m/1h candle data is used.
 """
 import json, os, time
 from datetime import datetime, timezone
@@ -23,82 +21,80 @@ MAX_OTM_PCT = 70.0
 MIN_OTM_PCT = 0.2
 SNAPSHOT_LIMIT = 12
 
-def klines(coin, interval, limit=80):
+def klines(coin, limit=300):
+    """Fetch spot 15m candles only and return completed rows."""
     symbol = coin + "USDT"
-    kucoin_interval = {"1min":"1min", "5min":"5min", "1hour":"1hour"}[interval]
-    binance_interval = {"1min":"1m", "5min":"5m", "1hour":"1h"}[interval]
-    duration_ms = {"1min":60000, "5min":300000, "1hour":3600000}[interval]
-    stale_minutes = {"1min":5, "5min":15, "1hour":120}[interval]
+    duration_ms = 900000
     urls = [
-        f"https://api.kucoin.com/api/v1/market/candles?symbol={coin}-USDT&type={kucoin_interval}",
-        f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval={binance_interval}&limit={limit}",
-        f"https://data-api.binance.vision/api/v3/klines?symbol={symbol}&interval={binance_interval}&limit={limit}",
+        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?symbol=" + coin + "-USDT&type=15min", True),
+        ("Binance", "https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=15m&limit=" + str(limit), False),
+        ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?symbol=" + symbol + "&interval=15m&limit=" + str(limit), False),
     ]
     errors = []
-    for i, url in enumerate(urls):
+    now_ms = int(time.time() * 1000)
+    for name, url, kucoin in urls:
         try:
-            p = get_json(url, timeout=12)
-            raw = p.get("data") if i == 0 else p
-            if i == 0 and (p.get("code") != "200000" or not isinstance(raw, list)):
+            payload = get_json(url, timeout=15)
+            raw = payload.get("data") if kucoin and isinstance(payload, dict) else payload
+            if kucoin and (payload.get("code") != "200000" or not isinstance(raw, list)):
                 raise RuntimeError("KuCoin candle response unavailable")
             rows = []
             for x in raw:
-                if not isinstance(x, list) or len(x) < 6: continue
-                if i == 0:
+                if not isinstance(x, list) or len(x) < 6:
+                    continue
+                if kucoin:
                     ts = int(float(x[0])) * 1000
-                    op, close, high, low, vol = map(float, (x[1], x[2], x[3], x[4], x[5]))
+                    op, close, high, low, vol = map(float, (x[1],x[2],x[3],x[4],x[5]))
                 else:
                     ts = int(x[0])
-                    op, high, low, close, vol = map(float, (x[1], x[2], x[3], x[4], x[5]))
-                if min(op, close, high, low) <= 0 or vol < 0: continue
-                rows.append([ts, op, high, low, close, vol, ts + duration_ms - 1])
-            rows.sort(key=lambda x: x[0])
-            if len(rows) >= 30 and int(time.time()*1000) - rows[-1][0] < stale_minutes*60000:
-                return rows, "KuCoin" if i == 0 else "Binance"
-            errors.append("stale/insufficient candles")
-        except Exception as e:
-            errors.append(str(e)[:90])
-    raise RuntimeError(interval + " candles unavailable: " + " | ".join(errors[-3:]))
+                    op, high, low, close, vol = map(float, (x[1],x[2],x[3],x[4],x[5]))
+                if min(op,close,high,low) <= 0 or vol < 0:
+                    continue
+                rows.append([ts,op,high,low,close,vol,ts+duration_ms-1])
+            rows.sort(key=lambda row: row[0])
+            closed = [row for row in rows if row[0]+duration_ms <= now_ms]
+            if len(closed) >= 220 and now_ms-(closed[-1][0]+duration_ms) <= 30*60*1000:
+                return closed, name + " completed 15m"
+            errors.append(name + ": insufficient/stale completed 15m candles")
+        except Exception as exc:
+            errors.append(name + ": " + str(exc)[:100])
+    raise RuntimeError("15m candles unavailable: " + " | ".join(errors))
+
 
 def market_trigger(coin):
-    m1, src1 = klines(coin, "1min")
-    m5, src5 = klines(coin, "5min")
-    h1, srch1 = klines(coin, "1hour")
-    # Ignore every currently forming candle. 1m/5m detect early movement;
-    # the final CALL/PUT direction must agree with the latest completed 1H candle.
-    a, b, h = m1[:-1], m5[:-1], h1[:-1]
-    if len(a) < 25 or len(b) < 25 or len(h) < 25: return None
-    last = a[-1]
+    """Gamma Blast directional trigger and ATR use completed 15m candles only."""
+    rows, source = klines(coin)
+    if len(rows) < 30:
+        return None
+    closes = [x[4] for x in rows]
+    highs = [x[2] for x in rows]
+    lows = [x[3] for x in rows]
+    volumes = [x[5] for x in rows]
+    last = rows[-1]
     op, high, low, close, vol = last[1:6]
-    prior_high = max(x[2] for x in a[-6:-1])
-    prior_low = min(x[3] for x in a[-6:-1])
-    avg_vol = sum(x[5] for x in a[-21:-1]) / 20
-    vol_ratio = vol / avg_vol if avg_vol else 0
-    e9 = ema([x[4] for x in b[-30:]], 9)
-    e21 = ema([x[4] for x in b[-50:]], 21)
-    e9_prev = ema([x[4] for x in b[-31:-1]], 9)
-    rv = rsi([x[4] for x in b], 14)
-    hclose = h[-1][4]
-    hcloses = [x[4] for x in h]
-    h9 = ema(hcloses[-30:], 9)
-    h21 = ema(hcloses[-50:], 21)
-    h_rsi = rsi(hcloses, 14)
-    h1_bull = hclose > h9 and h9 > h21 and h_rsi >= 40
-    h1_bear = hclose < h9 and h9 < h21 and h_rsi <= 60
-    bull = close > prior_high and close > op and close > e9 and e9 >= e9_prev and e9 >= e21 * 0.997 and vol_ratio >= MIN_VOLUME_RATIO and h1_bull
-    bear = close < prior_low and close < op and close < e9 and e9 <= e9_prev and e9 <= e21 * 1.003 and vol_ratio >= MIN_VOLUME_RATIO and h1_bear
-    if not bull and not bear: return None
-    tr = []
-    for i in range(max(1, len(b)-15), len(b)):
-        tr.append(max(b[i][2]-b[i][3], abs(b[i][2]-b[i-1][4]), abs(b[i][3]-b[i-1][4])))
-    atr_5m = sum(tr)/len(tr) if tr else 0
-    return {
-        "side": "C" if bull else "P", "direction": "BUY CALL" if bull else "BUY PUT",
-        "price": close, "rsi": rv, "ema9": e9, "ema21": e21,
-        "h1_close": hclose, "h1_ema9": h9, "h1_ema21": h21, "h1_rsi": h_rsi,
-        "atr": atr_5m, "volume_ratio": vol_ratio, "candle_time": int(last[0]),
-        "sources": src1 + "/" + src5 + "/" + srch1
-    }
+    candle_range = high-low
+    if candle_range <= 0 or vol <= 0:
+        return None
+    body = abs(close-op)/candle_range
+    location = (close-low)/candle_range
+    prior_high, prior_low = max(highs[-6:-1]), min(lows[-6:-1])
+    avg_vol = sum(volumes[-21:-1])/20 if len(volumes)>=21 else 0
+    vol_ratio = vol/avg_vol if avg_vol else 0
+    e9 = ema(closes[-50:],9)
+    e21 = ema(closes[-50:],21)
+    e9_prev = ema(closes[-51:-1],9)
+    rv = rsi(closes,14)
+    bull = close>prior_high and close>op and close>e9 and e9>=e9_prev and e9>=e21*0.997 and vol_ratio>=MIN_VOLUME_RATIO and body>=0.45 and location>=0.60
+    bear = close<prior_low and close<op and close<e9 and e9<=e9_prev and e9<=e21*1.003 and vol_ratio>=MIN_VOLUME_RATIO and body>=0.45 and location<=0.40
+    if not bull and not bear:
+        return None
+    tr = [max(highs[i]-lows[i],abs(highs[i]-closes[i-1]),abs(lows[i]-closes[i-1])) for i in range(max(1,len(rows)-15),len(rows))]
+    atr = sum(tr)/len(tr) if tr else 0
+    return {"side":"C" if bull else "P","direction":"BUY CALL" if bull else "BUY PUT",
+        "price":close,"rsi":rv,"ema9":e9,"ema21":e21,"atr":atr,
+        "volume_ratio":vol_ratio,"candle_time":int(last[0]),"sources":source,
+        "body_ratio":body}
+
 
 def pick_contract(payload, side, underlying):
     rows = payload.get("rows") or []
@@ -241,10 +237,10 @@ def main():
                     f"Premium momentum: +{prem_change*100:.1f}% in {age:.1f} min | OTM: {opt['otm']:.2f}%\n"
                     f"OI: {opt['oi']:.0f} | OI change since snapshot: {oi_delta*100:+.2f}% | Volume: {opt['volume']:.4g} | Volume change: +{vol_delta:.4g}\n"
                     f"Delta: {opt['delta']:.4f} ({opt['delta_source']}) | Gamma: {opt['gamma']:.6g}\n"
-                    f"1m breakout volume: {trig['volume_ratio']:.2f}x | 5m RSI: {trig['rsi']:.1f} | 1H RSI: {trig['h1_rsi']:.1f}\n"
-                    f"Risk: 1R = 5m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n"
+                    f"15m breakout volume: {trig['volume_ratio']:.2f}x | 5m RSI: {trig['rsi']:.1f} | 1H RSI: {trig['h1_rsi']:.1f}\n"
+                    f"Risk: 1R = 15m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n"
                     f"Sources: {trig['sources']} + {payload.get('source','unknown')}\n"
-                    "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 1H closed-candle direction confirmed; no order is placed."
+                    "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m closed-candle trigger; no order is placed."
                 )
                 telegram(message)
                 state["alerts"][alert_key]=candle_stamp
