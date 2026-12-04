@@ -308,7 +308,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 
 <section class="panel" id="crypto-signals">
 <h2>🚦 CRYPTO 15 MIN SIGNALS — BTC / ETH OPTIONS + BNB / ZEC FUTURES</h2>
-<p class="note">LIVE MARKET TRADE SIGNAL MODE — BTC/ETH/BNB/ZEC के public market data पर signals refresh होंगे। Signal के लिए एक पूरी बंद 1H candle में EMA9/EMA21 की दिशा, EMA21 slope, RSI और candle close की position जाँची जाती है। Volume और candle-body quality जानकारी हैं, signal रोकने वाली अनिवार्य शर्तें नहीं। अधूरी 1H candle से signal नहीं बनेगा। Bullish नियम: Close > EMA9 > EMA21, EMA21 ऊपर/स्थिर, RSI 42–78 और candle close range के ऊपरी 45% में। Bearish नियम: Close < EMA9 < EMA21, EMA21 नीचे/स्थिर, RSI 22–58 और candle close range के निचले 45% में। BTC/ETH के लिए BUY CALL / BUY PUT option direction; BNB/ZEC के लिए BUY/LONG या SELL/SHORT। अब 1m शुरुआती trigger + 5m entry confirmation + 1H trend alignment लागू है। Underlying Entry/SL/TP ATR-based हैं; option premium के SL/TP live Delta × 5m ATR से निकलेंगे। यह signal-only dashboard है; अपने-आप order place नहीं होगा।</p>
+<p class="note">LIVE MARKET TRADE SIGNAL MODE — BTC/ETH/BNB/ZEC के public market data पर signals refresh होंगे। Signal के लिए एक पूरी बंद 1H candle में EMA9/EMA21 की दिशा, EMA21 slope, RSI और candle close की position जाँची जाती है। Volume और candle-body quality जानकारी हैं, signal रोकने वाली अनिवार्य शर्तें नहीं। अधूरी 1H candle से signal नहीं बनेगा। Bullish नियम: Close > EMA9 > EMA21, EMA21 ऊपर/स्थिर, RSI 42–78 और candle close range के ऊपरी 45% में। Bearish नियम: Close < EMA9 < EMA21, EMA21 नीचे/स्थिर, RSI 22–58 और candle close range के निचले 45% में। BTC/ETH के लिए BUY CALL / BUY PUT option direction; BNB/ZEC के लिए BUY/LONG या SELL/SHORT। अब PRO नियम के अनुसार केवल बंद 1H candle पर EMA9/21/50/200, RSI, MACD, ADX>25 और Supertrend की सभी शर्तें अनिवार्य हैं; 1m/5m entry gate नहीं है। Underlying Entry/SL/TP ATR-based हैं; option premium के SL/TP live Delta × 5m ATR से निकलेंगे। यह signal-only dashboard है; अपने-आप order place नहीं होगा।</p>
 <div class="grid">
 <div class="result"><small>BTCUSDT • 1H OPTION SIGNAL</small><strong id="sig-BTC">लोड हो रहा है…</strong><p class="note" id="siginfo-BTC">कैंडल डेटा जाँचा जा रहा है</p></div>
 <div class="result"><small>ETHUSDT • 1H OPTION SIGNAL</small><strong id="sig-ETH">लोड हो रहा है…</strong><p class="note" id="siginfo-ETH">कैंडल डेटा जाँचा जा रहा है</p></div>
@@ -836,6 +836,7 @@ function calculateSupertrend(highs,lows,closes,period=10,multiplier=3){
  return {direction:trend[i]===1?'BUY':'SELL',value:trend[i]===1?finalLower[i]:finalUpper[i]};
 }
 function ema(values,period){let k=2/(period+1),v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
+function emaSeries(values,period){const out=[];let k=2/(period+1),v=values[0];for(let i=0;i<values.length;i++){v=i===0?values[i]:values[i]*k+v*(1-k);out.push(v)}return out}
 function rsi(values,period=14){
  // Wilder's RSI (RMA): standard RSI calculation, seeded from the first period.
  if(!Array.isArray(values)||values.length<period+1||!Number.isFinite(period)||period<2)return NaN;
@@ -895,12 +896,12 @@ function saveSignalLock(coin,obj){try{localStorage.setItem('signalLock_'+coin,JS
 async function analyzeCryptoCoin(coin){
  const symbol=coin+'USDT';
  const feeds=[
-  {name:'Binance Spot',group:'spot',url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval=1h&limit=60',parse:j=>j},
-  {name:'Binance Spot Backup',group:'spot',url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval=1h&limit=60',parse:j=>j},
-  {name:'Binance Futures',group:'futures',url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval=1h&limit=60',parse:j=>j},
-  {name:'Bybit Futures',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=60&limit=60',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),x[1],x[2],x[3],x[4],x[5],Number(x[0])+3600000-1])},
+  {name:'Binance Spot',group:'spot',url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval=1h&limit=300',parse:j=>j},
+  {name:'Binance Spot Backup',group:'spot',url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval=1h&limit=300',parse:j=>j},
+  {name:'Binance Futures',group:'futures',url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval=1h&limit=300',parse:j=>j},
+  {name:'Bybit Futures',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=60&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),x[1],x[2],x[3],x[4],x[5],Number(x[0])+3600000-1])},
   // Independent public spot fallback for all four coins when Binance/Bybit are blocked or unavailable.
-  {name:'Gate.io Spot Backup',group:'spot',url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval=1h&limit=60',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,String(x[5]),String(x[3]),String(x[4]),String(x[2]),String(x[1]),Number(x[0])*1000+3600000-1]).sort((a,b)=>a[0]-b[0])}
+  {name:'Gate.io Spot Backup',group:'spot',url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval=1h&limit=300',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,String(x[5]),String(x[3]),String(x[4]),String(x[2]),String(x[1]),Number(x[0])*1000+3600000-1]).sort((a,b)=>a[0]-b[0])}
  ];
  let raw=null,lastFeedError='',usedFeed='';
  const feedControllers=[];
@@ -953,7 +954,7 @@ async function analyzeCryptoCoin(coin){
  const closedCloses=closedCandles.map(x=>Number(x[4]));
  const closedVolumes=closedCandles.map(x=>Number(x[5]));
  const closedHighs=closedCandles.map(x=>Number(x[2])),closedLows=closedCandles.map(x=>Number(x[3]));
- const confirmedClose=closedCloses.at(-1),confirmedE9=ema(closedCloses.slice(-30),9),confirmedE21=ema(closedCloses.slice(-50),21),confirmedRsi=rsi(closedCloses,14);
+ const confirmedClose=closedCloses.at(-1),confirmedE9=ema(closedCloses.slice(-220),9),confirmedE21=ema(closedCloses.slice(-220),21),confirmedE50=ema(closedCloses.slice(-220),50),confirmedE200=ema(closedCloses.slice(-220),200),confirmedRsi=rsi(closedCloses,14),macdLineSeries=emaSeries(closedCloses,12).map((v,i)=>v-emaSeries(closedCloses,26)[i]),macdSignalSeries=emaSeries(macdLineSeries,9),confirmedMacd=macdLineSeries.at(-1),confirmedMacdSignal=macdSignalSeries.at(-1);
  const confirmedAdx=calculateAdx(closedHighs,closedLows,closedCloses,14),confirmedSupertrend=calculateSupertrend(closedHighs,closedLows,closedCloses,10,3);
  const previousClose=closedCloses.at(-2),previousE9=ema(closedCloses.slice(0,-1).slice(-30),9),previousE21=ema(closedCloses.slice(0,-1).slice(-50),21);
  const confirmedOpen=Number(closedCandles.at(-1)[1]),confirmedHigh=Number(closedCandles.at(-1)[2]),confirmedLow=Number(closedCandles.at(-1)[3]),confirmedVolume=closedVolumes.at(-1);
@@ -961,9 +962,9 @@ async function analyzeCryptoCoin(coin){
  const confirmedAvgVolume=closedVolumes.slice(-21,-1).reduce((a,b)=>a+b,0)/20,confirmedVolumeRatio=confirmedAvgVolume>0?confirmedVolume/confirmedAvgVolume:0;
  // Earlier-entry gate: accept either a fresh EMA9 reclaim/breakdown or an already aligned EMA9/EMA21 trend.
  // Volume and candle-body remain quality diagnostics, not hard blockers; avoid waiting for two fully stacked candles.
- const adxStrong=Number.isFinite(confirmedAdx)&&confirmedAdx>=18;
- const bullishQuality=confirmedClose>confirmedE9&&confirmedClose>confirmedE21&&confirmedE9>confirmedE21&&confirmedE21>=previousE21&&confirmedRsi>=42&&confirmedRsi<=78&&confirmedLocation>=0.55&&adxStrong&&confirmedSupertrend?.direction==='BUY';
- const bearishQuality=confirmedClose<confirmedE9&&confirmedClose<confirmedE21&&confirmedE9<confirmedE21&&confirmedE21<=previousE21&&confirmedRsi>=22&&confirmedRsi<=58&&confirmedLocation<=0.45&&adxStrong&&confirmedSupertrend?.direction==='SELL';
+ const adxStrong=Number.isFinite(confirmedAdx)&&confirmedAdx>25;
+ const bullishQuality=closedCloses.length>=220&&confirmedClose>confirmedE9&&confirmedE9>confirmedE21&&confirmedE21>confirmedE50&&confirmedE50>confirmedE200&&confirmedRsi>50&&confirmedMacd>confirmedMacdSignal&&adxStrong&&confirmedSupertrend?.direction==='BUY';
+ const bearishQuality=closedCloses.length>=220&&confirmedClose<confirmedE9&&confirmedE9<confirmedE21&&confirmedE21<confirmedE50&&confirmedE50<confirmedE200&&confirmedRsi<50&&confirmedMacd<confirmedMacdSignal&&adxStrong&&confirmedSupertrend?.direction==='SELL';
  let confirmedSide='WAIT',confirmationReason='बंद 1H EMA9/EMA21, RSI, ADX और Supertrend की पुष्टि अधूरी';
  if(bullishQuality){confirmedSide='BUY / LONG';confirmationReason='CONFIRMED: बंद 1H candle EMA9 और EMA21 के ऊपर, EMA9>EMA21, EMA21 ऊपर/स्थिर, RSI '+confirmedRsi.toFixed(1)+', ADX '+confirmedAdx.toFixed(1)+' और Supertrend BUY';}
  else if(bearishQuality){confirmedSide='SELL / SHORT';confirmationReason='CONFIRMED: बंद 1H candle EMA9 और EMA21 के नीचे, EMA9<EMA21, EMA21 नीचे/स्थिर, RSI '+confirmedRsi.toFixed(1)+', ADX '+confirmedAdx.toFixed(1)+' और Supertrend SELL';}
@@ -1021,7 +1022,10 @@ async function analyzeCryptoCoin(coin){
   entrySide='WAIT';entryReason='1H अंतिम पुष्टि/entry data उपलब्ध नहीं — सुरक्षित रूप से signal रोका गया';fiveEntry=confirmedClose;fastEntryUsed=false;
   multiReason='Higher-timeframe/entry data unavailable; signal suppressed: '+(e.message||'feed error');
  }
- const closes=candles.map(x=>Number(x[4])),highs=candles.map(x=>Number(x[2])),lows=candles.map(x=>Number(x[3])),volumes=candles.map(x=>Number(x[5]));
+ // PRO 1H mode: no 1m/5m entry gate. The completed 1H strategy alone controls the final signal.
+ entrySide=confirmedSide;entryReason=confirmedSide==='WAIT'?'PRO 1H की सभी शर्तें पूरी नहीं हुईं':'PRO 1H confirmed: EMA9/21/50/200 + RSI + MACD + ADX>25 + Supertrend';
+ fiveEntry=confirmedClose;fiveAtr=NaN;fastEntryUsed=false;earlyEntryUsed=false;
+  const closes=candles.map(x=>Number(x[4])),highs=candles.map(x=>Number(x[2])),lows=candles.map(x=>Number(x[3])),volumes=candles.map(x=>Number(x[5]));
  const close=closes.at(-1),open=Number(candles.at(-1)[1]),high=highs.at(-1),low=lows.at(-1),volume=volumes.at(-1);
  const e9=ema(closes.slice(-30),9),e21=ema(closes.slice(-50),21),rv=rsi(closes,14);
  const avgVol=volumes.slice(-21,-1).reduce((a,b)=>a+b,0)/20,volOk=volume>avgVol;
@@ -1043,14 +1047,20 @@ async function analyzeCryptoCoin(coin){
   const buyFailed=[];
   if(!(confirmedClose>confirmedE9))buyFailed.push('बंद candle EMA9 के ऊपर नहीं');
   if(!(confirmedE9>confirmedE21))buyFailed.push('EMA9, EMA21 के ऊपर नहीं');
+  if(!(confirmedE21>confirmedE50))buyFailed.push('EMA21, EMA50 के ऊपर नहीं');
+  if(!(confirmedE50>confirmedE200))buyFailed.push('EMA50, EMA200 के ऊपर नहीं');
+  if(!(confirmedMacd>confirmedMacdSignal))buyFailed.push('MACD bullish नहीं');
   if(!(confirmedE21>=previousE21))buyFailed.push('EMA21 ऊपर/स्थिर नहीं');
   if(!(confirmedRsi>=42&&confirmedRsi<=78))buyFailed.push('RSI 42–78 के बाहर');
   if(!(confirmedLocation>=0.55))buyFailed.push('close candle के ऊपरी 45% में नहीं');
-  if(!adxStrong)buyFailed.push('ADX 18 से कम/डेटा उपलब्ध नहीं');
+  if(!adxStrong)buyFailed.push('ADX 25 से अधिक नहीं/डेटा उपलब्ध नहीं');
   if(confirmedSupertrend?.direction!=='BUY')buyFailed.push('Supertrend BUY नहीं');
   const sellFailed=[];
   if(!(confirmedClose<confirmedE9))sellFailed.push('बंद candle EMA9 के नीचे नहीं');
   if(!(confirmedE9<confirmedE21))sellFailed.push('EMA9, EMA21 के नीचे नहीं');
+  if(!(confirmedE21<confirmedE50))sellFailed.push('EMA21, EMA50 के नीचे नहीं');
+  if(!(confirmedE50<confirmedE200))sellFailed.push('EMA50, EMA200 के नीचे नहीं');
+  if(!(confirmedMacd<confirmedMacdSignal))sellFailed.push('MACD bearish नहीं');
   if(!(confirmedE21<=previousE21))sellFailed.push('EMA21 नीचे/स्थिर नहीं');
   if(!(confirmedRsi>=22&&confirmedRsi<=58))sellFailed.push('RSI 22–58 के बाहर');
   if(!(confirmedLocation<=0.45))sellFailed.push('close candle के निचले 45% में नहीं');
@@ -1067,7 +1077,7 @@ async function analyzeCryptoCoin(coin){
  const sl=side==='BUY / LONG'?entry-1.2*riskAtr:side==='SELL / SHORT'?entry+1.2*riskAtr:null;
  const risk=sl===null?null:Math.abs(entry-sl),t1=sl===null?null:(side==='BUY / LONG'?entry+risk:entry-risk),t2=sl===null?null:(side==='BUY / LONG'?entry+2*risk:entry-2*risk),t3=sl===null?null:(side==='BUY / LONG'?entry+3*risk:entry-3*risk);
  const previous=prevSide||'कोई पिछला सिग्नल नहीं',changeReason=previous===side?'सिग्नल वही रहा':('सिग्नल बदला: '+previous+' → '+side);
- const quality='DATA: '+usedFeed+' • 1H final direction • 5m entry • ADX≥20 • 1H/5m volume≥1.20x • 1H/5m candle body≥55% • 1m RSI '+(Number.isFinite(oneRsi)?oneRsi.toFixed(1):'N/A')+' • 1H ADX '+(Number.isFinite(confirmedAdx)?confirmedAdx.toFixed(1):'N/A')+' • Supertrend '+(confirmedSupertrend?.direction||'N/A')+' • 1m early context • 5m RSI '+(Number.isFinite(fiveRsi)?fiveRsi.toFixed(1):'N/A')+' • Strict quality gate: 1H/5m ADX, volume≥1.20x और candle body≥55%';
+ const quality='DATA: '+usedFeed+' • PRO completed 1H only • EMA9/21/50/200 • RSI • MACD • ADX>25 • Supertrend • 1m RSI '+(Number.isFinite(oneRsi)?oneRsi.toFixed(1):'N/A')+' • 1H ADX '+(Number.isFinite(confirmedAdx)?confirmedAdx.toFixed(1):'N/A')+' • Supertrend '+(confirmedSupertrend?.direction||'N/A')+' • 1m early context • 5m RSI '+(Number.isFinite(fiveRsi)?fiveRsi.toFixed(1):'N/A')+' • Strict quality gate: 1H/5m ADX, volume≥1.20x और candle body≥55%';
  const signal={coin,side,strong,baseSide:side,signalType,reason,diagnostic,quality,changeReason,previous,entry,sl,t1,t2,t3,atr:riskAtr,rv:Number.isFinite(fiveRsi)?fiveRsi:confirmedRsi,e9:Number.isFinite(fiveE9)?fiveE9:confirmedE9,e21:Number.isFinite(fiveE21)?fiveE21:confirmedE21,volume,avgVol,open,high,low,confirmedSide,confirmedClose,confirmedE9,confirmedE21,confirmedRsi,confirmedAdx,confirmedSupertrend,confirmationReason,fiveRsi,oneClose,multiReason,time:new Date(Number(closedCandles.at(-1)[0])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),candleTime:thisCandle};
  cryptoSignalLock[coin]={candleTime:thisCandle,signal};
  return signal;
