@@ -1,19 +1,10 @@
 {
   "active_issues": [
-    "Early option premium movement watcher workflow stale",
-    "Gamma Blast early option scanner workflow stale",
-    "Independent signal auditor workflow stale",
-    "Jackpot option scanner workflow stale",
-    "Option Telegram scanner workflow stale",
-    "Option market SL/TP validation failed",
-    "Zero Hero early option scanner workflow stale"
+    "Jackpot option scanner latest run",
+    "Master health monitor latest run",
+    "Option market SL/TP validation failed"
   ],
   "alerted_issues": [
-    "Early option premium movement watcher workflow stale",
-    "Independent signal auditor workflow stale",
-    "Jackpot option scanner workflow stale",
-    "Option Telegram scanner workflow stale",
-    "Option market SL/TP validation failed",
-    "Zero Hero early option scanner workflow stale"
+    "Option market SL/TP validation failed"
   ]
 }
