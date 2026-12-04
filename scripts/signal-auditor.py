@@ -211,19 +211,21 @@ def main():
             }
             added+=1
 
+    fast_pass = os.getenv("AUDIT_FAST_PASS", "").strip().lower() in ("1", "true", "yes")
     market={}
     errors=[]
+    intervals = ("1m",) if fast_pass else ("1m","5m","15m","1h")
     for coin in COINS:
         market[coin]={}
-        for iv in ("1m","5m","15m","1h"):
+        for iv in intervals:
             try:
                 market[coin][iv]=candles(coin,iv)
             except Exception as exc:
                 errors.append(str(exc))
                 print("DATA ERROR:",exc)
 
-    # Independent missed-move detector runs on every 5-minute audit cycle.
-    missed_move_alerts = detect_missed_moves(state, market)
+    # Expensive 15m missed-move scan runs on full passes only.
+    missed_move_alerts = [] if fast_pass else detect_missed_moves(state, market)
     for alert in missed_move_alerts:
         print(alert)
         send_telegram(alert)
@@ -256,7 +258,7 @@ def main():
 
         # Record 15/30/60 minute directional closes from each candle timeframe.
         for horizon in HORIZONS:
-            for iv in ("1m","5m","15m"):
+            for iv in (("1m",) if fast_pass else ("1m","5m","15m")):
                 label=str(horizon)+"m_"+iv
                 if label in event["checks"]: continue
                 due=start+horizon*60000
@@ -299,7 +301,7 @@ def main():
     save_json(STATE_PATH,state)
     if errors:
         print("Some coin feeds unavailable; those audits remain pending.")
-    print("Signal auditor run complete.")
+    print("Signal auditor run complete; mode:", "fast 1m monitor" if fast_pass else "full audit")
 
 def send_telegram(message):
     names=("TELEGRAM_BOT_TOKEN","TELEGRAMBOTTOKAN","TELEGRAM_BOT_TOKAN","TELEGRAM_BOT_FATHER")
