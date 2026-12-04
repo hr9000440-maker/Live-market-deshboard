@@ -170,7 +170,7 @@ def main():
       key=f"signal_{coin}"
       if STATE.get(key)==stamp:
         print(f"{coin}: duplicate suppressed ({stamp})"); continue
-      direction=("BUY CALL" if chosen["side"]=="BUY / LONG" else "BUY PUT") if coin in ("BTC","ETH") else chosen["side"]
+      direction=chosen["side"]  # Futures alerts must never use CALL/PUT option labels.
       msg=(f"🚨 {coin} PERPETUAL FUTURES {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 1H candle UTC: {chosen['candle']}\nSignal only; no orders." + budget_warning)
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
