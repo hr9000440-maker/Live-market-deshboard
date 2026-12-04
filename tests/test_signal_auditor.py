@@ -1,0 +1,62 @@
+import importlib.util
+import unittest
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "signal-auditor.py"
+SPEC = importlib.util.spec_from_file_location("signal_auditor", MODULE_PATH)
+AUDITOR = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(AUDITOR)
+
+
+class MissedMoveAuditRegressionTests(unittest.TestCase):
+    def test_large_wick_with_tiny_body_is_not_directional_missed_move(self):
+        state = {}
+        captured = []
+        original_diag = AUDITOR.pro_1h_diagnostics
+        original_read = AUDITOR.read_json
+        try:
+            AUDITOR.pro_1h_diagnostics = lambda rows: captured.append(rows) or {}
+            AUDITOR.read_json = lambda path, default: {"trades": []}
+            hourly = [{"t": i * 3600000, "o": 100, "h": 101, "l": 99, "c": 100, "v": 1}
+                      for i in range(230)]
+            market = {"BTC": {"1h": hourly, "15m": [
+                {"t": 230 * 3600000, "o": 100, "h": 102, "l": 98, "c": 100.1, "v": 1}
+            ]}}
+            alerts = AUDITOR.detect_missed_moves(state, market)
+            self.assertEqual(alerts, [])
+            self.assertEqual(captured, [])
+        finally:
+            AUDITOR.pro_1h_diagnostics = original_diag
+            AUDITOR.read_json = original_read
+
+    def test_historical_move_uses_only_hourly_candles_closed_by_its_close(self):
+        state = {}
+        seen = []
+        original_diag = AUDITOR.pro_1h_diagnostics
+        original_read = AUDITOR.read_json
+        try:
+            def capture(rows):
+                seen.append(rows[-1]["t"] if rows else None)
+                return {"ready": True, "buy_core": False, "sell_core": False,
+                        "observable_failures": ["test"], "note": ""}
+            AUDITOR.pro_1h_diagnostics = capture
+            AUDITOR.read_json = lambda path, default: {"trades": []}
+            hourly = [{"t": i * 3600000, "o": 100, "h": 101, "l": 99, "c": 100, "v": 1}
+                      for i in range(232)]
+            candle_time = 230 * 3600000
+            market = {"BTC": {"1h": hourly, "15m": [
+                {"t": candle_time, "o": 100, "h": 101, "l": 98.5, "c": 99, "v": 1}
+            ]}}
+            alerts = AUDITOR.detect_missed_moves(state, market)
+            self.assertEqual(len(alerts), 1)
+            self.assertEqual(seen, [229 * 3600000])
+            self.assertIn("15m move: -1.00%", alerts[0])
+            self.assertEqual(state["market_moves"]["BTC:" + str(candle_time)]["pro_1h"]["hourly_candle_close_utc"],
+                             "1970-01-10T14:00:00+00:00")
+        finally:
+            AUDITOR.pro_1h_diagnostics = original_diag
+            AUDITOR.read_json = original_read
+
+
+if __name__ == "__main__":
+    unittest.main()
