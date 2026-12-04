@@ -1109,9 +1109,9 @@
     "entry_confirmed_at": "2026-12-04T12:55:28.471745+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 988.1788799999999,
-    "last_premium": 988.1788799999999,
-    "last_checked": "2026-12-04T16:42:18.307033+00:00",
+    "last_alerted_premium": 1107.10622,
+    "last_premium": 1107.10622,
+    "last_checked": "2026-12-04T17:43:34.799755+00:00",
     "last_data_warning_at": "2026-12-04T13:03:44.293804+00:00",
     "market_levels_rebuilt_at": "2026-12-04T13:04:56.746896+00:00"
   },
@@ -1160,10 +1160,11 @@
     "entry_confirmed_at": "2026-12-04T12:55:29.589499+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 988.1788799999999,
-    "last_premium": 988.1788799999999,
-    "last_checked": "2026-12-04T16:42:19.356676+00:00",
-    "market_levels_rebuilt_at": "2026-12-04T13:03:50.187042+00:00"
+    "last_alerted_premium": 1107.10622,
+    "last_premium": 1107.10622,
+    "last_checked": "2026-12-04T17:43:35.783075+00:00",
+    "market_levels_rebuilt_at": "2026-12-04T13:03:50.187042+00:00",
+    "pending_telegram": "📊 OPTION PREMIUM MOVE — बढ़ा\nBTC BTC-5DEC26-51000-P\nLast alert: 988.1789 USD\nCurrent bid/mark: 1107.1062 USD\nChange: +118.9273 USD (11 × $10 movement levels)\nEntry से बदलाव: -18.27%\nTracking alert only — no order placed.\n\n⚡ SUDDEN PREMIUM MOVE — तेजी से उछला\nBTC BTC-5DEC26-51000-P\nPrevious: 988.1789 USD\nCurrent: 1107.1062 USD\nMove: +118.9273 USD\nPlease review manually; no order placed.\n\n📋 PAPER TRACKING REPORT — ACTIVE\nBTC BTC-5DEC26-51000-P\nSimulated Entry: 958.9353 USD | Current Bid/Mark: 1107.1062 USD\nP/L: +15.45% | SL: 719.2015 | TP1: 1545.8994 | TP2: 1937.2088 | TP3: 2524.1730 USD\nTarget stage: TP0 | Checked: 2026-12-04T17:43:35.783075+00:00\nPaper simulation only — no real order placed."
   },
   {
     "key": "BTC|BTC-5DEC26-52000-P|EARLY BUY PUT|1796382000000",
@@ -1197,7 +1198,7 @@
     "delta_source": "LIVE_GREEKS",
     "risk_unit": 513.5092482428573,
     "risk_model": "DELTA_ATR_V1",
-    "peak": 1570.95104,
+    "peak": 1736.1438450000003,
     "stage": 0,
     "status": "ACTIVE",
     "monitor_state": "DELTA_ATR_LEVELS_REBUILT",
@@ -1210,9 +1211,9 @@
     "entry_confirmed_at": "2026-12-04T12:55:30.703668+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 1570.95104,
-    "last_premium": 1570.95104,
-    "last_checked": "2026-12-04T16:42:20.398722+00:00",
+    "last_alerted_premium": 1736.1438450000003,
+    "last_premium": 1736.1438450000003,
+    "last_checked": "2026-12-04T17:43:38.547304+00:00",
     "market_levels_rebuilt_at": "2026-12-04T13:03:50.187101+00:00"
   }
 ]
