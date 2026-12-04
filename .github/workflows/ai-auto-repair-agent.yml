@@ -1,7 +1,6 @@
 name: AI Auto-Repair Agent
+# Paid AI mode is manual-only; free diagnostics run every 15 minutes in the supervisor workflow.
 on:
-  schedule:
-    - cron: "17,47 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
