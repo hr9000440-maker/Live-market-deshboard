@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
-Uses fresh completed 1m impulse candles for earlier movement capture; scans run on the GitHub schedule. Option ask premium
-has no fixed premium-price limit; it still requires live bid/ask, OI/volume and <=10% spread.
+Uses fresh completed 1m impulse candles for earlier movement capture; scans run on the GitHub schedule. Hero Zero contracts must have an estimated INR ask premium of ₹1–₹100 plus live bid/ask, OI/volume and <=10% spread.
 """
 import json
 import os
@@ -258,7 +257,7 @@ def five_minute_signal(coin, early=None):
         bear_breakout = close < op and body >= 0.50 and location <= 0.35 and close < prior_low
         # Continuation path: a fresh 1m impulse may qualify when the 5m candle
         # continues an already-established EMA trend, even without a new 3-bar
-        # breakout. It still requires 15m confirmation later in the pipeline.
+        # breakout. It still requires the user's final completed 1h direction confirmation later in the pipeline.
         early_call = bool(early and "CALL" in str(early.get("direction", "")))
         early_put = bool(early and "PUT" in str(early.get("direction", "")))
         e9_pre = ema(closes[max(0, idx - 29):idx + 1], 9)
@@ -765,7 +764,7 @@ def main():
                             + f"गलत साबित होने का स्तर (SL): {stop:.4f} USD\\n"
                             + "कॉइन के संभावित लक्ष्य: " + " / ".join(f"{x:.4f}" for x in tps) + " USD\\n"
                             + f"1m में भाव की चाल: {sig['move_pct']:.3f}% | RSI14: {sig['rsi']:.1f} | ATR: {sig['atr']:.4f}\\n"
-                            + f"⚠️ अभी ऑप्शन खरीदने का संकेत नहीं: कोई ऐसा कॉन्ट्रैक्ट नहीं मिला जिसका Spread 10% या कम हो और Liquidity की शर्त पूरी हो। प्रीमियम की कोई तय कीमत सीमा नहीं है। यह केवल कॉइन की शुरुआती हलचल है, ऑप्शन खरीदने की सलाह नहीं।"
+                            + f"⚠️ अभी ऑप्शन खरीदने का संकेत नहीं: कोई ऐसा कॉन्ट्रैक्ट नहीं मिला जिसका Spread 10% या कम हो और Liquidity की शर्त पूरी हो। Hero Zero ASK premium filter ₹1–₹100 है; valid live Bid/Ask, OI/Volume और Spread जरूरी हैं। यह केवल कॉइन की शुरुआती हलचल है, ऑप्शन खरीदने का संकेत नहीं।"
                         )
                         telegram(movement_msg)
                         state[movement_key] = movement_stamp
