@@ -183,8 +183,8 @@ def candles_1h(coin):
     symbol = coin + "USDT"
     urls = (
         ("https://api.binance.com/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 300}), False),
-        ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 60}), False),
-        (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "1h", "limit": 60}), True),
+        ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1h", "limit": 300}), False),
+        (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "1h", "limit": 300}), True),
     )
     errors = []
     for url, gate in urls:
