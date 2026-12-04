@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
-Uses completed 15m candles exclusively for signal, confirmation and risk; no 1m/5m/1h market candles are used. Hero Zero contracts must have an estimated INR ask premium of ₹1–₹100 plus live bid/ask, OI/volume and <=10% spread.
+Uses completed 15m candles exclusively for signal, confirmation and risk; no 1m/5m/1h market candles are used. Hero Zero contracts must have an estimated INR ask premium of ₹1–₹2 plus live bid/ask, OI/volume and <=10% spread.
 """
 import json
 import os
@@ -78,7 +78,7 @@ BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
 MIN_PREMIUM_INR = 1.0
-MAX_PREMIUM_INR = 100.0
+MAX_PREMIUM_INR = 2.0
 MAX_SPREAD = 0.10
 
 
@@ -218,7 +218,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | filter rejects: " + ", ".join(f"{k}={v}" for k, v in rejects.items())
-    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–70% OTM, positive OI+Volume और <=10% spread के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract ₹1–₹2 ASK premium, 0.2–70% OTM, positive OI+Volume और <=10% spread के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
@@ -386,7 +386,7 @@ def main():
                 + f"15m RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f} | ATR: {sig['atr']:.4f}\\n"
                 + f"15m confirmation RSI: {confirm['rsi']:.1f} | close: {confirm['close']:.4f} | Supertrend: {confirm['supertrend']}\\n"
                 + f"Volume: {sig['volume_ratio']:.2f}x | Data: {sig['source']} | Options: {payload.get('source','unknown')}\\n"
-                + "Hero Zero ASK premium ₹1–₹100; live Bid/Ask, OI/Volume and <=10% spread required. Signal only; no order is placed."
+                + "Hero Zero ASK premium ₹1–₹2; live Bid/Ask, OI/Volume and <=10% spread required. Signal only; no order is placed."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
