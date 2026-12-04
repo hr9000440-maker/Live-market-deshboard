@@ -171,7 +171,7 @@ def main():
       one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
                 f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP2 {chosen['tp2']:.8g} | "
                 f"1H RSI {chosen['rsi']:.1f}")
-      print(one_line); send(one_line)
+      print(one_line)
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
