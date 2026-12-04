@@ -107,9 +107,9 @@ def candles(coin):
         errors.append("KuCoin: " + str(exc)[:160])
 
     for url, gate in (
-        (BINANCE + "?" + urllib.parse.urlencode({"symbol": symbol, "interval": "15m", "limit": 60}), False),
-        ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "15m", "limit": 60}), False),
-        (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "15m", "limit": 60}), True),
+        (BINANCE + "?" + urllib.parse.urlencode({"symbol": symbol, "interval": "15m", "limit": 300}), False),
+        ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "15m", "limit": 300}), False),
+        (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "15m", "limit": 300}), True),
     ):
         try:
             rows = get_json(url, timeout=15)
@@ -117,7 +117,7 @@ def candles(coin):
                 rows = [[int(float(x[0]) * 1000), x[5], x[3], x[4], x[2], x[1], int(float(x[0]) * 1000 + 899999)] for x in rows]
                 rows.sort(key=lambda x: int(x[0]))
             rows = [x for x in rows if isinstance(x, list) and len(x) >= 7 and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
-            if len(rows) >= 31:
+            if len(rows) >= 220:
                 return rows, "Gate.io Spot" if gate else "Binance Spot"
             errors.append("candles कम")
         except Exception as exc:
