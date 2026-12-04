@@ -12,7 +12,7 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   actions: read
 concurrency:
   group: dashboard-health-monitor
@@ -23,6 +23,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Restore health monitor deduplication state
+        uses: actions/cache/restore@v4
+        with:
+          path: state/health_alerts.json
+          key: health-alert-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: health-alert-state-
       - name: Check dashboard services and alert on failure
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -32,56 +38,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/dashboard-health-check.py
-      - name: Save health alert deduplication state
+      - name: Save health monitor deduplication state
+        uses: actions/cache/save@v4
         if: always()
-        run: |
-          if [[ -n "$(git status --porcelain state/health_alerts.json)" ]]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            cp state/health_alerts.json /tmp/health_alerts.local.json
-            for attempt in 1 2 3 4 5; do
-              # Rebuild the tiny state commit on the latest main instead of
-              # rebasing a stale JSON blob, which can conflict with another run.
-              git fetch origin main
-              git reset --hard origin/main
-              python3 - <<'PY'
-          import json
-          from pathlib import Path
-          path = Path("state/health_alerts.json")
-          def load_state(file_path):
-              raw = Path(file_path).read_text(encoding="utf-8").lstrip(chr(65279)).strip()
-              if not raw:
-                  return {}
-              state, _ = json.JSONDecoder().raw_decode(raw)
-              if not isinstance(state, dict):
-                  raise ValueError("health state must be a JSON object")
-              active = state.get("active_issues", [])
-              alerted = state.get("alerted_issues", [])
-              if not isinstance(active, list) or not isinstance(alerted, list):
-                  raise ValueError("health state issue fields must be lists")
-              return {"active_issues": active, "alerted_issues": alerted}
-          local = load_state("/tmp/health_alerts.local.json")
-          remote = load_state(path) if path.exists() else {}
-          active = set(local.get("active_issues", []))
-          alerted = set(local.get("alerted_issues", [])) | set(remote.get("alerted_issues", []))
-          state = {
-              "active_issues": sorted(active),
-              "alerted_issues": sorted(active & alerted),
-          }
-          path.parent.mkdir(parents=True, exist_ok=True)
-          path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n")
-          PY
-              git add state/health_alerts.json
-              if git diff --cached --quiet; then
-                echo "Health alert state already current"
-                exit 0
-              fi
-              git commit -m "Update dashboard health alert state"
-              if git push origin HEAD:main; then
-                exit 0
-              fi
-              sleep $((attempt * 2))
-            done
-            echo "Could not publish health alert state after 5 retries"
-            exit 1
-          fi
+        with:
+          path: state/health_alerts.json
+          key: health-alert-state-${{ github.run_id }}-${{ github.run_attempt }}
