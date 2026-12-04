@@ -1,0 +1,62 @@
+name: Safe Auto-Repair Supervisor
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: safe-auto-repair-supervisor
+  cancel-in-progress: false
+jobs:
+  supervise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run existing dashboard regression checks
+        id: tests
+        continue-on-error: true
+        run: |
+          python -m py_compile option_risk.py options_strong_signals.py track_option_positions.py scripts/dashboard-health-check.py scripts/check_inline_js.py scripts/safe_auto_repair.py
+          python -m unittest discover -s tests -p "test_*.py" -v
+          python scripts/check_inline_js.py
+      - name: Diagnose, retry transient workflow failures, and report
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+        run: python scripts/safe_auto_repair.py
+      - name: Publish latest repair report to main
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/auto-repair-latest.md state/auto_repair_state.json
+          if git diff --cached --quiet; then
+            echo "No report/state change to publish"
+            exit 0
+          fi
+          git commit -m "Update safe auto-repair report"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep $((attempt * 2))
+          done
+          echo "Could not publish auto-repair report after retries"
+          exit 1
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-auto-repair-report-${{ github.run_id }}
+          path: reports/auto-repair-latest.md
+          retention-days: 30
