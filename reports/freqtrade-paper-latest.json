@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-04T05:06:19.986674+00:00",
+  "generated_at_utc": "2026-12-04T06:08:48.830501+00:00",
   "strategy": "Freqtrade-inspired trend-following breakout (paper only)",
   "timeframes": {
     "direction": "1h completed",
@@ -36,11 +36,11 @@
       "candle_body_ratio": 0.592,
       "macd_hist": -55.39440991,
       "entry_time": 1796350500000,
-      "last_processed_candle": 1796360400000,
+      "last_processed_candle": 1796364000000,
       "stage": 0,
       "remaining_weight": 1.0,
       "net_pnl_pct": 0.0,
-      "best_price": 51630.01,
+      "best_price": 51450.0,
       "status": "ACTIVE",
       "strategy": "Freqtrade-inspired 1h EMA21/50 + 5m Donchian20/ADX/Volume/ATR",
       "market_data": "Binance Spot 1h + Binance Spot"
@@ -50,7 +50,7 @@
       "side": -1,
       "direction": "SHORT",
       "entry": 515.85,
-      "stop": 508.9535714285714,
+      "stop": 508.2225,
       "tp1": 508.60285714,
       "tp2": 504.97928571,
       "atr": 2.41571429,
@@ -60,11 +60,11 @@
       "candle_body_ratio": 0.644,
       "macd_hist": -0.44422029,
       "entry_time": 1796350500000,
-      "last_processed_candle": 1796360400000,
+      "last_processed_candle": 1796364000000,
       "stage": 1,
       "remaining_weight": 0.5,
       "net_pnl_pct": 0.5531,
-      "best_price": 506.59,
+      "best_price": 505.68,
       "status": "ACTIVE",
       "strategy": "Freqtrade-inspired 1h EMA21/50 + 5m Donchian20/ADX/Volume/ATR",
       "market_data": "Binance Spot 1h + Binance Spot"
