@@ -124,7 +124,7 @@ def analyze(coin,interval):
     return {"side":side,"entry":entry,"sl":entry-1.2*atr if side=="BUY / LONG" else entry+1.2*atr if side=="SELL / SHORT" else None,
       "tp1":entry+atr if side=="BUY / LONG" else entry-atr if side=="SELL / SHORT" else None,
       "tp2":entry+2*atr if side=="BUY / LONG" else entry-2*atr if side=="SELL / SHORT" else None,
-      "rsi":rv,"ema9":e9,"ema21":e21,"candle":int(rows[-1][0]),"interval":interval}
+      "rsi":rv,"ema9":e9,"ema21":e21,"open":o[-1],"previous_close":c[-2],"candle":int(rows[-1][0]),"interval":interval}
 
 def send(msg):
     names = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN", "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
@@ -153,7 +153,7 @@ def main():
       s1h=analyze(coin,"1h")
       # Direction is determined only from the latest CLOSED 1H candle.
       if s1h["side"] == "WAIT":
-        print(f"{coin}: NO CONFIRMED 1H SIGNAL | 1h={s1h['side']}")
+        print(f"{coin}: NO CONFIRMED 1H SIGNAL | close={s1h['entry']:.8g} open={s1h['open']:.8g} prev={s1h['previous_close']:.8g} RSI={s1h['rsi']:.1f} EMA9={s1h['ema9']:.8g} EMA21={s1h['ema21']:.8g}")
         continue
       chosen=s1h
       # This workflow is signal-only and never places orders.
