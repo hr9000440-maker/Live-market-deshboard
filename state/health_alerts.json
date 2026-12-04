@@ -1,12 +1,20 @@
 {
   "active_issues": [
     "1H Crypto Telegram signal scanner workflow stale",
+    "Early option premium movement watcher workflow stale",
+    "Gamma Blast early option scanner workflow stale",
     "Independent signal auditor workflow stale",
-    "Jackpot option scanner workflow stale"
+    "Jackpot option scanner workflow stale",
+    "Option Telegram scanner workflow stale",
+    "Zero Hero early option scanner workflow stale"
   ],
   "alerted_issues": [
     "1H Crypto Telegram signal scanner workflow stale",
+    "Early option premium movement watcher workflow stale",
+    "Gamma Blast early option scanner workflow stale",
     "Independent signal auditor workflow stale",
-    "Jackpot option scanner workflow stale"
+    "Jackpot option scanner workflow stale",
+    "Option Telegram scanner workflow stale",
+    "Zero Hero early option scanner workflow stale"
   ]
 }
