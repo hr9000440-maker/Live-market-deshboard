@@ -1,12 +1,5 @@
 name: Independent Gamma Blast Early Detector
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'gamma_blast_early_detector.py'
-      - '.github/workflows/gamma-blast-early-detector.yml'
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
