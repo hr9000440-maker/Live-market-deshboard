@@ -591,6 +591,10 @@ def main():
                 print(coin + ": Telegram sent early 1H WATCH " + signal["watch_direction"] + " " + watch["name"])
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
+            source = str(payload.get("source") or "")
+            if "coinswitch" not in source.lower():
+                print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed")
+                continue
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
                 raise RuntimeError("Options gateway underlying price unavailable")
