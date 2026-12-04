@@ -14,7 +14,7 @@ STATE = "state/gamma_blast_snapshots.json"
 USD_INR = 95.0
 # Executable ASK premium converted to INR; not total lot cost.
 MIN_PREMIUM_INR = 1.0
-MAX_PREMIUM_INR = 100.0
+MAX_PREMIUM_INR = 2.0
 MAX_SPREAD = 0.10
 MIN_PREMIUM_MOVE = 0.04
 MIN_VOLUME_RATIO = 1.20
@@ -161,7 +161,7 @@ def pick_contract(payload, side, underlying):
         })
     if not candidates:
         print("OPTION FILTER REJECTIONS | "+payload.get("source", "unknown")+" | "+side+" | "+str(rejects))
-        raise RuntimeError("No executable ₹1–₹100 option passed live quotes, OI/volume, 0.2–70% OTM, <=10% spread and Delta/Gamma checks")
+        raise RuntimeError("No executable ₹1–₹2 option passed live quotes, OI/volume, 0.2–70% OTM, <=10% spread and Delta/Gamma checks")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["otm"]-1.0), x["spread"]))
 
 def load_state():
@@ -231,7 +231,7 @@ def main():
                 sl=max(0.0,entry-risk_unit)
                 tp1,tp2,tp3=entry+1.5*risk_unit,entry+2.5*risk_unit,entry+4.0*risk_unit
                 message=(
-                    "💎 HERO ZERO / GAMMA BLAST — ₹1–₹100 PREMIUM\n"
+                    "💎 HERO ZERO / GAMMA BLAST — ₹1–₹2 PREMIUM\n"
                     f"Coin: {coin} | {trig['direction']}\nContract: {opt['name']}\n"
                     f"Underlying: {underlying:.2f} USD | Entry reference (ASK): ₹{opt['ask_inr']:.2f} estimated / {entry:.6f} USD\n"
                     f"Premium band: ₹{MIN_PREMIUM_INR:.0f}–₹{MAX_PREMIUM_INR:.0f} | Mark: ₹{opt['mark_inr']:.2f} | Bid: ₹{opt['bid_inr']:.2f} | Spread: {opt['spread']*100:.2f}%\n"
