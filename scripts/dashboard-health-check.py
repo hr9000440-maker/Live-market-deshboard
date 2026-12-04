@@ -461,10 +461,8 @@ def main():
     # Alert promptly when GitHub scheduled runs are delayed instead of waiting 30-50 minutes.
     for workflow, label, age_limit in (
         # The Python background scanner is the active futures signal pipeline.
-        # Keep the older JS spot scanner visible, but don't let its inactivity
-        # mask or falsely represent the live futures scanner.
-        ("crypto-telegram.yml", "Legacy spot 1H Crypto Telegram scanner", 60),
-        ("crypto-background-signals.yml", "1H Futures Telegram background scanner", 15),
+        # The dedicated perpetual-futures workflow is the only active futures runner.
+        ("futures-telegram.yml", "Perpetual Futures Telegram scanner", 15),
         ("options-strong-signals.yml", "Option Telegram scanner", 15),
         ("option-premium-monitor.yml", "Option premium SL/TP monitor", 20),
         ("jackpot-early-option-signals.yml", "Zero Hero early option scanner", 15),
@@ -478,9 +476,9 @@ def main():
     ):
         check_workflow(workflow, label, gh, age_limit)
     try:
-        with open(".github/workflows/crypto-background-signals.yml", "r", encoding="utf-8") as wf:
+        with open(".github/workflows/futures-telegram.yml", "r", encoding="utf-8") as wf:
             workflow_text = wf.read()
-        if "schedule:" not in workflow_text or 'cron: "*/5 * * * *"' not in workflow_text:
+        if "schedule:" not in workflow_text or not any(cron in workflow_text for cron in ('cron: "*/5 * * * *"', "cron: '*/5 * * * *'")):
             issues.append("1H Futures Telegram schedule: expected five-minute background scan is missing")
             print('FAIL 1H Futures Telegram schedule: expected cron */5 * * * *')
     except OSError as e:
@@ -506,32 +504,12 @@ def main():
     previously_alerted.intersection_update(current_keys)
     new_keys = set(current_keys) - previously_alerted
     if findings and new_keys:
-        new_findings = [item for item in findings if item.split(":", 1)[0].strip() in new_keys]
-        tokens = telegram_tokens()
-        chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-        msg = "⚠️ DASHBOARD HEALTH CHECK\n" + "\n".join(new_findings) + "\nChecked: " + stamp
-        if tokens and chat:
-            errors = []
-            for token in tokens:
-                try:
-                    payload = json.dumps({"chat_id": chat, "text": msg}).encode()
-                    req = urllib.request.Request("https://api.telegram.org/bot" + token + "/sendMessage",
-                        data=payload, headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=20) as response:
-                        result = json.loads(response.read().decode())
-                    if result.get("ok"):
-                        previously_alerted.update(new_keys)
-                        print("PASS Telegram new health alert sent")
-                        break
-                    errors.append(str(result.get("description", "Telegram send failed"))[:160])
-                except Exception as e:
-                    errors.append(str(e)[:160])
-            else:
-                print("FAIL Telegram health alert: all configured token aliases failed: " + " / ".join(errors))
-        else:
-            print("FAIL Telegram health alert: bot/chat configuration unavailable")
+        # User-facing Telegram is reserved for strong option and perpetual-futures
+        # trade signals. Health findings stay in Actions logs and never become
+        # noisy trade-channel notifications.
+        print("NOTE " + str(len(new_keys)) + " new health finding(s) logged; health Telegram notifications disabled")
     elif issues:
-        print("NOTE duplicate health alert suppressed for " + str(len(current_keys)) + " ongoing issue(s)")
+        print("NOTE ongoing health findings remain in Actions logs; trade Telegram channel is unaffected")
 
     next_state = {"active_issues": current_keys, "alerted_issues": sorted(previously_alerted)}
     try:
