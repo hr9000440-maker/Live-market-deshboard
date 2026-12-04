@@ -51,6 +51,37 @@ async function getJson(path, authenticated = false) {
   return body;
 }
 
+const hftBaseUrl = 'https://dma.coinswitch.co';
+
+async function checkOptionsAccessOnly() {
+  const path = '/v5/market/instruments-info?category=option&limit=1';
+  try {
+    const response = await fetch(hftBaseUrl + path, {
+      method: 'GET',
+      headers: signedHeaders(path),
+      signal: AbortSignal.timeout(15000),
+    });
+    const body = await response.json().catch(() => ({}));
+    const enabled = response.ok && body.retCode === 0;
+    const rows = body.result && Array.isArray(body.result.list) ? body.result.list : [];
+    console.log(JSON.stringify({
+      enabled,
+      http_status: response.status,
+      contract_count_sample: rows.length,
+      message: enabled ? 'CoinSwitch Options API allowlist verified.' :
+        String(body.retMsg || body.message || ('HTTP ' + response.status)).slice(0, 180),
+      source: 'CoinSwitch HFT Options API',
+      orders_submitted: false,
+    }));
+  } catch (error) {
+    console.log(JSON.stringify({
+      enabled: false, http_status: null, contract_count_sample: 0,
+      message: String(error.message || error).slice(0, 180),
+      source: 'CoinSwitch HFT Options API', orders_submitted: false,
+    }));
+  }
+}
+
 async function main() {
   // Official CoinSwitch Quickstart test 1: public server clock.
   const timeBody = await getJson('/trade/api/v2/time');
@@ -84,4 +115,8 @@ async function main() {
   console.log('CoinSwitch API read-only checks completed. No trades or cancellations were submitted.');
 }
 
-main().catch((error) => fail(error.message || 'request failed'));
+if (process.argv.includes('--options-access')) {
+  checkOptionsAccessOnly();
+} else {
+  main().catch((error) => fail(error.message || 'request failed'));
+}
