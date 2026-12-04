@@ -7,7 +7,7 @@ so OI/volume/premium changes can be measured instead of guessed.
 """
 import json, os, time
 from datetime import datetime, timezone
-from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry
+from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms
 
 COINS = ("BTC", "ETH", "BNB", "ZEC")
 STATE = "state/gamma_blast_snapshots.json"
@@ -18,7 +18,7 @@ MAX_PREMIUM_INR = 100.0
 MAX_SPREAD = 0.08
 MIN_PREMIUM_MOVE = 0.04
 MIN_VOLUME_RATIO = 1.20
-MAX_OTM_PCT = 2.5
+MAX_OTM_PCT = 20.0
 MIN_OTM_PCT = 0.2
 SNAPSHOT_LIMIT = 12
 
@@ -87,9 +87,15 @@ def pick_contract(payload, side, underlying):
     expiry = choose_expiry(rows)
     if not expiry: raise RuntimeError("listed expiry missing")
     candidates = []
+    now_ms = int(time.time() * 1000)
     for x in rows:
         name = str(x.get("instrument_name") or "")
-        if str(x.get("expiry") or "") != expiry: continue
+        parts = name.split("-")
+        row_expiry = str(x.get("expiry") or (parts[1] if len(parts) > 2 else expiry))
+        expiry_rank = expiry_ms(row_expiry)
+        # Scan every listed current/future expiry, not only the nearest one.
+        if not row_expiry or expiry_rank <= now_ms:
+            continue
         typ = str(x.get("option_type") or "").upper()
         if typ not in (side, "CALL" if side == "C" else "PUT") and not name.endswith("-"+side): continue
         try:
@@ -113,13 +119,13 @@ def pick_contract(payload, side, underlying):
                 MIN_PREMIUM_INR <= mark_inr <= MAX_PREMIUM_INR):
             continue
         candidates.append({
-            "name": name, "strike": strike, "expiry": expiry,
+            "name": name, "strike": strike, "expiry": row_expiry, "expiry_rank": expiry_rank,
             "bid": bid_usd, "ask": ask_usd, "mark": mark_usd,
             "bid_inr": bid_inr, "ask_inr": ask_inr, "mark_inr": mark_inr,
             "oi": oi, "volume": volume, "spread": spread, "otm": otm
         })
-    if not candidates: raise RuntimeError("No executable ₹1–₹100 premium near-OTM contract passed live bid/ask, OI, volume and spread filters")
-    return min(candidates, key=lambda x: (abs(x["otm"]-1.0), x["spread"]))
+    if not candidates: raise RuntimeError("No executable ₹1–₹100 premium across listed future expiries and up to 20% OTM passed live bid/ask, OI, volume and spread filters")
+    return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["otm"]-1.0), x["spread"]))
 
 def load_state():
     try:
