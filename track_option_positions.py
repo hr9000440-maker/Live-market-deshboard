@@ -340,30 +340,34 @@ def main():
                     print("WARN consolidated report queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
         except Exception as e:
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
-            # A failed quote check is itself important: never imply that SL monitoring is healthy.
+            # If a legacy record's quote endpoint is temporarily down, its stored
+            # signal ATR and Delta are still enough to migrate risk levels safely.
+            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "DELTA_ATR_V1":
+                try:
+                    signal_atr = float(p.get("signal_atr") or 0)
+                    stored_delta = abs(float(p.get("delta") or 0))
+                    anchor = float(p.get("paper_entry_price") or p.get("entry") or 0)
+                    risk_unit = signal_atr * stored_delta
+                    if anchor > 0 and signal_atr > 0 and 0 < stored_delta <= 1 and 0 < risk_unit < anchor:
+                        old_sl = float(p.get("sl") or 0)
+                        p["risk_unit"] = risk_unit
+                        p["risk_model"] = "DELTA_ATR_V1"
+                        p["sl"] = max(old_sl, anchor-risk_unit) if old_sl > 0 else anchor-risk_unit
+                        p["tp1"] = anchor + 1.5*risk_unit
+                        p["tp2"] = anchor + 2.5*risk_unit
+                        p["tp3"] = anchor + 4.0*risk_unit
+                        p["monitor_state"] = "DELTA_ATR_LEVELS_REBUILT_FROM_STORED_GREEKS"
+                        p["market_levels_rebuilt_at"] = datetime.now(timezone.utc).isoformat()
+                        changed = True
+                        print(coin+" "+str(p.get("contract"))+": legacy risk migrated from stored ATR/Delta despite quote outage")
+                except (TypeError, ValueError):
+                    pass
+            # Keep quote outages in Actions logs; Telegram is reserved for trade signals/results.
             now=datetime.now(timezone.utc)
             warning_key=coin+"|"+str(p.get("contract",""))
-            last_dt=warning_time_by_contract.get(warning_key)
-            if last_dt is None:
-                last_warning=p.get("last_data_warning_at")
-                try:
-                    last_dt=datetime.fromisoformat(str(last_warning).replace("Z","+00:00")) if last_warning else None
-                except ValueError:
-                    last_dt=None
-            if last_dt is None or (now-last_dt).total_seconds()>=3600:
-                warning=("🚨 OPTION MONITOR DATA DELAY\n"+coin+" "+str(p.get("contract"))+
-                         "\nLive premium quote unavailable; automatic SL tracking is temporarily unverified."+
-                         "\nLast known premium: "+str(p.get("last_premium","—"))+
-                         "\nReason: "+str(e)[:220]+
-                         "\nPlease check the contract manually. No order was placed.")
-                try:
-                    telegram(warning)
-                except Exception as notify_error:
-                    p["pending_telegram"]=warning
-                    print("WARN Telegram data-delay alert queued for retry: "+str(notify_error))
-                p["last_data_warning_at"]=now.isoformat()
-                warning_time_by_contract[warning_key]=now
-                changed=True
+            warning_time_by_contract[warning_key]=now
+            p["last_data_warning_at"]=now.isoformat()
+            changed=True
     if changed:
         os.makedirs("state",exist_ok=True)
         with open(PATH,"w",encoding="utf-8") as f:
