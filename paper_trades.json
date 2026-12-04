@@ -71,7 +71,9 @@
       "tp3_hit": false,
       "signal_candle": 1796408100000,
       "tp1_hit_at": "2026-12-04T19:52:02.971665+00:00"
-    },
+    }
+  ],
+  "closed_trades": [
     {
       "id": "ETH:SELL:1796401800000",
       "coin": "ETH",
@@ -89,15 +91,17 @@
       "ema9": 1560.8433543171577,
       "ema21": 1565.506622837468,
       "opened_at": "2026-12-04T16:51:10.777585+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796401800000,
-      "tp1_hit_at": "2026-12-04T20:37:17.226243+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-04T20:37:17.226243+00:00",
+      "exit": 1502.9557142857143,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-04T22:24:47.875896+00:00",
+      "pnl_inr": 15.23
+    },
     {
       "id": "BNB:SELL:1796401800000",
       "coin": "BNB",
@@ -953,7 +957,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-04T21:29:20.948430+00:00",
+  "last_update": "2026-12-04T22:24:59.554579+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1796408100000",
