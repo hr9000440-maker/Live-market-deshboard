@@ -2,7 +2,7 @@
 """Read-only health checks for dashboard, option gateway, Telegram config and signal workflows.
 Accepts verified per-coin futures REST fallback while still reporting unavailable feeds.
 """
-import json, os, sys, time, datetime, urllib.request, urllib.parse, py_compile, subprocess
+import json, os, sys, time, datetime, urllib.request, urllib.error, urllib.parse, py_compile, subprocess
 
 BASE = "https://live-market-deshboard.onrender.com"
 PAGES = "https://hr9000440-maker.github.io/Live-market-deshboard/"
@@ -31,6 +31,32 @@ def request_json_retry(url, headers=None, timeout=20, attempts=3):
             if attempt + 1 < attempts:
                 time.sleep(2 * (attempt + 1))
     raise last_error
+
+def check_coinswitch_options_access():
+    """Read-only check for the account's CoinSwitch Options API allowlist."""
+    url = BASE + "/api/coinswitch/options/access"
+    try:
+        data = request_json(url, timeout=20)
+        if data.get("enabled"):
+            print("PASS CoinSwitch Options API access: allowlisted; sample contracts=" +
+                  str(data.get("contract_count_sample", 0)))
+        else:
+            notes.append("CoinSwitch Options API access not verified: " +
+                         str(data.get("message") or "unknown response")[:180])
+            print("NOTE CoinSwitch Options API access not verified: " +
+                  str(data.get("message") or "unknown response")[:180])
+    except urllib.error.HTTPError as exc:
+        try:
+            data = json.loads(exc.read().decode("utf-8", "replace"))
+            message = str(data.get("message") or data.get("retMsg") or "access not enabled")
+        except Exception:
+            message = "HTTP " + str(exc.code)
+        notes.append("CoinSwitch Options API access not verified: " + message[:180])
+        print("NOTE CoinSwitch Options API access not verified: " + message[:180])
+    except Exception as exc:
+        notes.append("CoinSwitch Options API access probe unavailable: " + str(exc)[:160])
+        print("NOTE CoinSwitch Options API access probe unavailable: " + str(exc)[:160])
+
 
 def check_page(label, url, expected):
     try:
@@ -462,6 +488,7 @@ def main():
         print("FAIL Crypto Telegram JavaScript syntax: " + str(e)[:180])
 
     check_telegram()
+    check_coinswitch_options_access()
     gh = os.getenv("GITHUB_TOKEN", "")
     # These scanners are scheduled every five minutes (or 15 minutes for Jackpot).
     # Alert promptly when GitHub scheduled runs are delayed instead of waiting 30-50 minutes.
