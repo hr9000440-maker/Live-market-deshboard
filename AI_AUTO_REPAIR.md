@@ -22,7 +22,7 @@ In GitHub, open Settings -> Secrets and variables -> Actions -> New repository s
 - Name: OPENAI_API_KEY
 - Value: an OpenAI API key created in the OpenAI API platform.
 
-ChatGPT subscription and API billing are separate. Do not paste the key into a chat, commit it, or put it in a source file. GitHub Actions supplies GITHUB_TOKEN.
+ChatGPT subscription and API billing are separate. Do not paste the key into a chat, commit it, or put it in a source file. GitHub Actions supplies GITHUB_TOKEN. In Settings -> Actions -> General, enable read/write workflow permissions and allow GitHub Actions to create pull requests. The workflow also reuses the repository's existing Telegram token aliases and TELEGRAM_CHAT_ID to notify when a tested draft PR is opened.
 
 ## Schedule and review
 The worker checks every 30 minutes and can also be started from Actions -> AI Auto-Repair Agent -> Run workflow. If the API key is absent, it remains safely idle. Review every draft PR manually; merge only after confirming tests and signal/risk behavior.
