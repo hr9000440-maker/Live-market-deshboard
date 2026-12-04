@@ -1061,20 +1061,6 @@ def algo_validate():
         return jsonify({"valid": False, "message": safe}), 503
 
 
-@app.get("/api/coinswitch/options/access")
-def coinswitch_options_access():
-    """Read-only check that this API key is allowlisted for CoinSwitch Options; no orders."""
-    try:
-        from coinswitch_api import check_options_access
-        result = check_options_access()
-        return jsonify(result), (200 if result.get("enabled") else 503)
-    except Exception as exc:
-        return jsonify({
-            "enabled": False, "source": "CoinSwitch HFT Options API",
-            "message": str(exc)[:180], "orders_submitted": False
-        }), 503
-
-
 @app.get("/api/advisor/big-players")
 def big_player_advisor():
     """Read-only multi-source futures flow analysis for BTC/ETH/BNB/ZEC."""
