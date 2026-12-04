@@ -1109,9 +1109,9 @@
     "entry_confirmed_at": "2026-12-04T12:55:28.471745+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 906.47235,
-    "last_premium": 906.47235,
-    "last_checked": "2026-12-04T13:05:27.486983+00:00",
+    "last_alerted_premium": 880.40637,
+    "last_premium": 880.40637,
+    "last_checked": "2026-12-04T13:15:28.921019+00:00",
     "last_data_warning_at": "2026-12-04T13:03:44.293804+00:00",
     "market_levels_rebuilt_at": "2026-12-04T13:04:56.746896+00:00"
   },
@@ -1160,9 +1160,9 @@
     "entry_confirmed_at": "2026-12-04T12:55:29.589499+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 906.47235,
-    "last_premium": 906.47235,
-    "last_checked": "2026-12-04T13:05:28.468746+00:00",
+    "last_alerted_premium": 880.40637,
+    "last_premium": 880.40637,
+    "last_checked": "2026-12-04T13:15:29.680134+00:00",
     "market_levels_rebuilt_at": "2026-12-04T13:03:50.187042+00:00"
   },
   {
@@ -1210,9 +1210,9 @@
     "entry_confirmed_at": "2026-12-04T12:55:30.703668+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_alerted_premium": 1320.85971,
-    "last_premium": 1320.85971,
-    "last_checked": "2026-12-04T13:05:29.256498+00:00",
+    "last_alerted_premium": 1268.8209450000002,
+    "last_premium": 1268.8209450000002,
+    "last_checked": "2026-12-04T13:15:30.423633+00:00",
     "market_levels_rebuilt_at": "2026-12-04T13:03:50.187101+00:00"
   }
 ]
