@@ -35,7 +35,7 @@ def check_page(label, url, expected):
 def load_health_state(path):
     """Read dedupe state safely, including legacy files with trailing junk."""
     with open(path, "r", encoding="utf-8") as handle:
-        raw = handle.read().lstrip("\\ufeff").strip()
+        raw = handle.read().lstrip(chr(65279)).strip()
     if not raw:
         return {}
     # Decode the first complete JSON value and ignore any legacy trailing bytes.
