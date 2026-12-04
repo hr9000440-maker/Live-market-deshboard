@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Independent Gamma Blast early detector. Alert-only; never places orders.
+# Completed-15m deployment verification trigger: 2026-12-04
 
 Uses completed 15m underlying candles exclusively for direction and ATR, plus live option bid/ask, OI/volume and premium expansion. No 1m/5m/1h candle data is used.
 """
