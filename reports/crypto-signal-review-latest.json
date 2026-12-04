@@ -1,22 +1,24 @@
 {
-  "generated_at_utc": "2026-12-03T19:49:22.086043+00:00",
-  "total_signals": 67,
+  "generated_at_utc": "2026-12-04T02:04:40.204071+00:00",
+  "total_signals": 69,
   "status_counts": {
     "TP2 HIT": 18,
     "SL AFTER TP1": 10,
-    "SL HIT": 32,
-    "BREAKEVEN AFTER TP1": 7
+    "SL HIT": 33,
+    "BREAKEVEN AFTER TP1": 7,
+    "OPEN": 1
   },
   "outcome_counts": {
     "WIN": 18,
     "MIXED_OR_UNRESOLVED": 17,
-    "LOSS": 32
+    "LOSS": 33,
+    "OPEN": 1
   },
-  "decisive_tp2_vs_sl": 50,
+  "decisive_tp2_vs_sl": 51,
   "tp2_wins": 18,
-  "sl_losses": 32,
-  "tp2_rate_pct_among_decisive": 36.0,
-  "open_signals": 0,
+  "sl_losses": 33,
+  "tp2_rate_pct_among_decisive": 35.3,
+  "open_signals": 1,
   "mixed_or_unresolved": 17,
   "by_coin": {
     "BNB": {
@@ -42,12 +44,13 @@
     "SOL": {
       "MIXED_OR_UNRESOLVED": 2,
       "WIN": 1,
-      "LOSS": 3
+      "LOSS": 4
     },
     "XRP": {
       "WIN": 4,
       "MIXED_OR_UNRESOLVED": 2,
-      "LOSS": 9
+      "LOSS": 9,
+      "OPEN": 1
     },
     "ZEC": {
       "LOSS": 6,
@@ -64,7 +67,8 @@
     "SELL / SHORT": {
       "WIN": 9,
       "MIXED_OR_UNRESOLVED": 10,
-      "LOSS": 13
+      "LOSS": 14,
+      "OPEN": 1
     }
   },
   "cohort_comparisons": [
@@ -94,6 +98,14 @@
     },
     {
       "type": "coin",
+      "name": "SOL",
+      "decisive": 5,
+      "wins": 1,
+      "losses": 4,
+      "win_rate_pct": 20.0
+    },
+    {
+      "type": "coin",
       "name": "XRP",
       "decisive": 13,
       "wins": 4,
@@ -119,10 +131,10 @@
     {
       "type": "side",
       "name": "SELL / SHORT",
-      "decisive": 22,
+      "decisive": 23,
       "wins": 9,
-      "losses": 13,
-      "win_rate_pct": 40.9
+      "losses": 14,
+      "win_rate_pct": 39.1
     }
   ],
   "indicator_comparisons": [],
@@ -130,8 +142,10 @@
     "समग्र TP2 बनाम SL सफलता दर 40% से कम है। नए फ़िल्टर लागू न करें; पहले 1H trend, candle confirmation और live-entry slippage की अलग-अलग Paper Testing करें।",
     "BNB (coin) समूह में 6 निर्णायक परिणामों पर TP2 दर 33.3% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
     "BTC (coin) समूह में 7 निर्णायक परिणामों पर TP2 दर 28.6% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
+    "SOL (coin) समूह में 5 निर्णायक परिणामों पर TP2 दर 20.0% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
     "XRP (coin) समूह में 13 निर्णायक परिणामों पर TP2 दर 30.8% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
-    "BUY / LONG (side) समूह में 28 निर्णायक परिणामों पर TP2 दर 32.1% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।"
+    "BUY / LONG (side) समूह में 28 निर्णायक परिणामों पर TP2 दर 32.1% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
+    "SELL / SHORT (side) समूह में 23 निर्णायक परिणामों पर TP2 दर 39.1% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।"
   ],
   "limitations": [
     "TP2 vs SL दर केवल निर्णायक TP2 HIT और SL HIT रिकॉर्ड पर आधारित है; mixed/ambiguous/open परिणाम अलग रखे गए हैं।",
