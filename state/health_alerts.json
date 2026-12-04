@@ -1,12 +1,8 @@
 {
   "active_issues": [
-    "Independent signal auditor workflow stale",
-    "Option Telegram scanner latest run",
-    "Render diagnostics endpoint"
+    "Option Telegram scanner latest run"
   ],
   "alerted_issues": [
-    "Independent signal auditor workflow stale",
-    "Option Telegram scanner latest run",
-    "Render diagnostics endpoint"
+    "Option Telegram scanner latest run"
   ]
 }
