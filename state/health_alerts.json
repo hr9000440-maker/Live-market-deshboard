@@ -1,14 +1,18 @@
 {
   "active_issues": [
-    "1H Futures Telegram background scanner workflow stale",
+    "Early option premium movement watcher workflow stale",
+    "Independent signal auditor workflow stale",
     "Jackpot option scanner workflow stale",
+    "Option Telegram scanner workflow stale",
     "Option market SL/TP validation failed",
-    "Option premium SL/TP monitor workflow stale"
+    "Zero Hero early option scanner workflow stale"
   ],
   "alerted_issues": [
-    "1H Futures Telegram background scanner workflow stale",
+    "Early option premium movement watcher workflow stale",
+    "Independent signal auditor workflow stale",
     "Jackpot option scanner workflow stale",
+    "Option Telegram scanner workflow stale",
     "Option market SL/TP validation failed",
-    "Option premium SL/TP monitor workflow stale"
+    "Zero Hero early option scanner workflow stale"
   ]
 }
