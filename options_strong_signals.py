@@ -563,10 +563,9 @@ def main():
         try:
             signal = confirmed_signal(coin)
             if not signal["direction"]:
-                if not signal.get("watch_direction"):
-                    print(coin + ": no confirmed strong setup or aligned early-watch setup; no Telegram alert")
-                    continue
-                payload = get_json(OPTION_API.format(coin=coin), timeout=25)
+                print(coin + ": no confirmed strong 1H setup; watch-only alerts suppressed")
+                continue
+            payload = get_json(OPTION_API.format(coin=coin), timeout=25)
                 underlying = float(payload.get("underlying") or 0)
                 if underlying <= 0:
                     raise RuntimeError("Options gateway underlying price unavailable")
