@@ -394,7 +394,7 @@ def choose_expiry(rows):
 
 
 def market_risk_levels(entry, atr, delta):
-    """Return the configured option-premium risk levels; ATR/Greeks remain eligibility inputs."""
+    """Build option-premium risk levels from underlying ATR multiplied by live/estimated Delta."""
     try:
         entry, atr, delta = float(entry), float(atr), abs(float(delta))
     except (TypeError, ValueError):
@@ -403,17 +403,19 @@ def market_risk_levels(entry, atr, delta):
         return None
     if entry <= 0 or atr <= 0 or not 0 < delta <= 1:
         return None
-    # Risk is measured on the option premium (same contract and USD unit),
-    # not by multiplying underlying ATR by delta.
-    risk_unit = entry * 0.25
+    # Underlying ATR (USD) × option Delta = estimated option-premium risk (USD).
+    # Reject entries where one R consumes the full premium; the separate Zero Hero
+    # scanner handles very-low-premium contracts with its own convexity model.
+    risk_unit = atr * delta
+    if not math.isfinite(risk_unit) or risk_unit <= 0 or risk_unit >= entry:
+        return None
     return {
         "delta": delta, "risk_unit": risk_unit,
-        "sl": entry * 0.75,
-        "tp1": entry * 1.25,
-        "tp2": entry * 1.50,
-        "tp3": entry * 1.75,
+        "sl": entry - risk_unit,
+        "tp1": entry + 1.5 * risk_unit,
+        "tp2": entry + 2.5 * risk_unit,
+        "tp3": entry + 4.0 * risk_unit,
     }
-
 
 def best_option(coin, signal, underlying, payload, signal_metrics=None):
     # 'signal' is the direction label; ATR and other indicators belong to signal_metrics.
@@ -674,7 +676,7 @@ def main():
                     "sl": option["sl"], "tp1": option["tp1"],
                     "tp2": option["tp2"], "tp3": option["tp3"],
                     "delta": option["delta"], "delta_source": option["delta_source"],
-                    "risk_unit": option["risk_unit"], "risk_model": "OPTION_PREMIUM_PERCENT_V1",
+                    "risk_unit": option["risk_unit"], "risk_model": "DELTA_ATR_V1",
                     "peak": option["entry"], "stage": 0,
                     "status": "PENDING_ENTRY", "monitor_state": "WAITING_FOR_ENTRY_LEVEL", "created_at": datetime.now(timezone.utc).isoformat()
                 })
