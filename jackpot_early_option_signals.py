@@ -489,7 +489,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | filter rejects: " + ", ".join(f"{k}={v}" for k, v in rejects.items())
-    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–50% OTM, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–70% OTM, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
