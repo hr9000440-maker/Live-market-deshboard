@@ -1128,7 +1128,8 @@
         "candleBodyRatio": 0.299,
         "closeVsEma9Pct": -0.449,
         "closeVsEma21Pct": -2.258
-      }
+      },
+      "lastEvaluatedCandleTime": 1796389200000
     }
   ]
 }
