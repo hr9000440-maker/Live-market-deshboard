@@ -203,7 +203,7 @@ def candles_1h(coin):
             rows = [x for x in rows if isinstance(x, list) and len(x) >= 7
                     and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
             if len(rows) < 220:
-                errors.append("PRO 1H के EMA200 के लिए 220 candles कम")
+                errors.append("PRO 15m के EMA200 के लिए 220 candles कम")
                 continue
             now_ms = int(time.time() * 1000)
             closed = [x for x in rows if int(float(x[0])) + 3600000 <= now_ms]
@@ -262,18 +262,14 @@ def supertrend_direction(highs, lows, closes, atr_values, multiplier=3.0):
 
 
 def confirmed_signal(coin):
-    """PRO 1H signal: every directional condition is evaluated on completed 1H candles only."""
-    rows, source = candles_1h(coin)
+    """All option direction, indicators and ATR are calculated from completed 15m candles only."""
+    rows, source = candles(coin)
     now_ms = int(time.time() * 1000)
-    if len(rows) < 220:
-        raise RuntimeError("PRO 1H: EMA200 के लिए पर्याप्त बंद 1H candles नहीं")
-    latest_close_ms = int(float(rows[-1][0])) + 3600000
-    if now_ms - latest_close_ms > 75 * 60 * 1000:
-        raise RuntimeError("1H candle stale; signal safely paused")
-
-    closed = [x for x in rows if int(float(x[0])) + 3600000 <= now_ms]
+    closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
     if len(closed) < 220:
-        raise RuntimeError("PRO 1H: 220 completed candles उपलब्ध नहीं")
+        raise RuntimeError("15m signal: EMA200 के लिए 220 completed 15m candles उपलब्ध नहीं")
+    if now_ms - (int(float(closed[-1][0])) + 900000) > 30 * 60 * 1000:
+        raise RuntimeError("15m candle stale; signal safely paused")
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
@@ -284,7 +280,6 @@ def confirmed_signal(coin):
     rv = rsi(closes, 14)
     macd_line, macd_signal, macd_hist = macd(closes)
     adx_value, atr_value = trend_strength(highs, lows, closes)
-    # Wilder ATR series is needed for the Supertrend direction.
     tr_values = []
     for i in range(len(closes)):
         tr_values.append(highs[i] - lows[i] if i == 0 else max(
@@ -311,29 +306,14 @@ def confirmed_signal(coin):
                          and macd_line < macd_signal and st_direction == "SELL")
     bullish = bullish_structure and adx_value > 25
     bearish = bearish_structure and adx_value > 25
-    # Crash-capture path: use the completed 1H candle's actual downside impulse.
-    # Do not let an oversold RSI, lagging Supertrend, ADX or EMA50/200 alignment
-    # suppress the first confirmed breakdown. Live executable option quotes,
-    # spread, liquidity and Greeks remain mandatory before an alert is sent.
     last_open = float(closed[-1][1])
-    one_hour_drop = (last_open - close) / last_open if last_open > 0 else 0.0
-    three_candle_move = (close / closes[-4] - 1.0) if len(closes) >= 4 and closes[-4] > 0 else 0.0
-    fast_bearish = (
-        close < e9 and rv < 55 and
-        (one_hour_drop >= 0.002 or three_candle_move <= -0.005)
-    )
-    # Symmetric early upside path for low-latency CALL opportunities.
-    one_hour_rise = (close - last_open) / last_open if last_open > 0 else 0.0
-    fast_bullish = (
-        close > e9 and rv > 45 and
-        (one_hour_rise >= 0.002 or three_candle_move >= 0.005)
-    )
+    move = (close - last_open) / last_open if last_open > 0 else 0.0
+    fast_bearish = close < e9 and rv < 55 and move <= -0.002
+    fast_bullish = close > e9 and rv > 45 and move >= 0.002
     direction = ("STRONG BUY CALL" if bullish else
                  "STRONG BUY PUT" if bearish else
                  "EARLY BUY PUT" if fast_bearish else
                  "EARLY BUY CALL" if fast_bullish else None)
-    # Separate non-trading early warning: keep the user's strict ADX>25 rule
-    # for strong setups, and surface an aligned 1H structure while ADX builds.
     watch_direction = None
     if direction is None and 15 < adx_value <= 25:
         if bullish_structure:
@@ -341,23 +321,16 @@ def confirmed_signal(coin):
         elif bearish_structure:
             watch_direction = "WATCH BUY PUT"
     if direction is None:
-        failed = []
-        if not (close > e9 > e21 > e50 > e200): failed.append("BUY EMA stack नहीं")
-        if not (close < e9 < e21 < e50 < e200): failed.append("SELL EMA stack नहीं")
-        if not (rv > 50 or rv < 50): failed.append("RSI direction unclear")
-        if not (macd_line > macd_signal or macd_line < macd_signal): failed.append("MACD confirmation नहीं")
-        if adx_value <= 25: failed.append(f"ADX {adx_value:.1f} ≤ 25")
-        if st_direction not in ("BUY", "SELL"): failed.append("Supertrend confirmation नहीं")
-        print(f"{coin}: PRO 1H signal WAIT | close={close:.6g} RSI={rv:.1f} ADX={adx_value:.1f} ST={st_direction} | " + "; ".join(failed))
+        print(f"{coin}: 15m signal WAIT | close={close:.6g} RSI={rv:.1f} ADX={adx_value:.1f} ST={st_direction}")
     return {
         "direction": direction, "watch_direction": watch_direction, "price": close,
-        "rsi": rv, "supertrend": st_direction,
-        "ema9": e9, "ema21": e21, "ema50": e50, "ema200": e200,
-        "volume_ratio": volume_ratio, "body_ratio": body_ratio,
-        "macd": macd_line, "macd_signal": macd_signal, "macd_hist": macd_hist,
-        "adx": adx_value, "atr": atr_value, "atr_pct": (atr_value / close * 100.0) if close else 0.0,
-        "candle_time": int(float(closed[-1][0])), "source": source + " completed 1h PRO",
-        "direction_timeframe": "1h", "entry_timeframe": "1h"
+        "rsi": rv, "supertrend": st_direction, "ema9": e9, "ema21": e21,
+        "ema50": e50, "ema200": e200, "volume_ratio": volume_ratio,
+        "body_ratio": body_ratio, "macd": macd_line, "macd_signal": macd_signal,
+        "macd_hist": macd_hist, "adx": adx_value, "atr": atr_value,
+        "atr_pct": (atr_value / close * 100.0) if close else 0.0,
+        "candle_time": int(float(closed[-1][0])), "source": source + " completed 15m",
+        "direction_timeframe": "15m", "entry_timeframe": "15m"
     }
 
 def expiry_ms(value):
@@ -579,7 +552,7 @@ def main():
             if state.get(key) == stamp:
                 print(coin + ": duplicate signal already sent for this closed candle")
                 continue
-            # Send at most once for each newly closed 1H candle. Later candles may re-alert.
+            # Send at most once for each newly closed 15m candle. Later candles may re-alert.
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             cost_line = (f"Estimated premium value (not margin): ₹{option['cost']:.0f}" if option["cost"] is not None
                          else "Estimated premium value: unavailable (lot metadata missing)")
@@ -594,7 +567,7 @@ def main():
             confirmation = "CAUTION — " + "; ".join(warnings) if warnings else "GOOD — ADX/MACD/Volume aligned"
             message = (
                 ("🚨 STRONG OPTION TRADE SIGNAL\n" if signal["direction"].startswith("STRONG")
-                 else "⚡ EARLY 1H OPTION SIGNAL\n")
+                 else "⚡ EARLY 15m OPTION SIGNAL\n")
                 + f"Coin: {coin}\n{side}\nContract: {option['name']}\n"
                 f"Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\n"
                 f"Underlying: {underlying:,.2f} USD\n"
@@ -612,7 +585,7 @@ def main():
                 f"MACD: {signal['macd']:.4f} | Signal: {signal['macd_signal']:.4f} | Histogram: {signal['macd_hist']:.4f}\\n"
                 f"ADX 14: {signal['adx']:.1f} (trend strength) | ATR 14: {signal['atr']:.4f} ({signal['atr_pct']:.2f}% volatility)\\n"
                 f"Confirmation: {confirmation}\\n"
-                f"5m entry + completed 1h direction source: {signal['source']}\n"
+                f"15m signal source: {signal['source']}\n"
                 "LIMIT price is a suggestion at current ASK; quote may change. Signal only — कोई order अपने-आप place नहीं होगा।"
             )
             one_line = (f"⚡ {coin} OPTIONS {side} | {option['name']} | Entry {option['entry']:.4f} | "
