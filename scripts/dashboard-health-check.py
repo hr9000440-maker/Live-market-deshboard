@@ -20,6 +20,18 @@ def request_json(url, headers=None, timeout=20):
         if response.status != 200: raise RuntimeError("HTTP " + str(response.status))
         return json.loads(body)
 
+def request_json_retry(url, headers=None, timeout=20, attempts=3):
+    """Retry transient gateway/network failures before declaring a feed unhealthy."""
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            return request_json(url, headers=headers, timeout=timeout)
+        except Exception as exc:
+            last_error = exc
+            if attempt + 1 < attempts:
+                time.sleep(2 * (attempt + 1))
+    raise last_error
+
 def check_page(label, url, expected):
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "dashboard-health-monitor/2.0"})
@@ -77,7 +89,7 @@ def check_telegram():
 def check_options():
     for coin in COINS:
         try:
-            data = request_json(BASE + "/api/options/" + coin, timeout=25)
+            data = request_json_retry(BASE + "/api/options/" + coin, timeout=25, attempts=3)
             if data.get("error"): raise RuntimeError(str(data.get("error")) + " " + str(data.get("details", "")))
             rows = data.get("rows")
             if not isinstance(rows, list): raise RuntimeError("option rows missing or invalid")
