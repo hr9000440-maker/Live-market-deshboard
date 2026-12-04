@@ -214,11 +214,13 @@ def main():
     market={}
     errors=[]
     for coin in COINS:
-        try:
-            market[coin]={iv:candles(coin,iv) for iv in ("1m","5m","15m","1h")}
-        except Exception as exc:
-            errors.append(str(exc))
-            print("DATA ERROR:",exc)
+        market[coin]={}
+        for iv in ("1m","5m","15m","1h"):
+            try:
+                market[coin][iv]=candles(coin,iv)
+            except Exception as exc:
+                errors.append(str(exc))
+                print("DATA ERROR:",exc)
 
     # Independent missed-move detector runs on every 5-minute audit cycle.
     missed_move_alerts = detect_missed_moves(state, market)
