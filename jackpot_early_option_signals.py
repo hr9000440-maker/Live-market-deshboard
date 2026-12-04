@@ -653,6 +653,10 @@ def main():
             if not confirm:
                 print(coin + ": entry trigger found but completed 1h direction confirmation failed; no entry")
                 continue
+            source = str(payload.get("source") or "")
+            if "coinswitch" not in source.lower():
+                print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed; no Hero Zero trade alert")
+                continue
             option = best_zero_hero_option(coin, sig["direction"], underlying, payload)
             key = coin + "|" + option["name"] + "|" + sig["direction"]
             stamp = str(sig["candle_time"])
