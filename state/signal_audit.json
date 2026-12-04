@@ -2204,6 +2204,96 @@
       "range_pct": 1.798,
       "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
     },
+    "BNB:1796415300000": {
+      "body_move_pct": -1.565,
+      "candle_time": 1796415300000,
+      "close": 472.39,
+      "close_time": 1796416200000,
+      "coin": "BNB",
+      "detected_at": "2026-12-04T21:23:54.270480+00:00",
+      "direction": "SELL / SHORT",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T20:30:00+00:00",
+        "buy_core": false,
+        "close": 483.14,
+        "ema200": 540.7627935343974,
+        "ema21": 502.1240610618541,
+        "ema50": 518.0781754734008,
+        "ema9": 493.4026466499227,
+        "hourly_candle_close_utc": "2026-12-04T20:00:00+00:00",
+        "macd": -9.399825813858115,
+        "macd_signal": -8.316430406178746,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 29.09,
+        "sell_core": true
+      },
+      "range_pct": 1.703,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "BNB:1796417100000": {
+      "body_move_pct": 0.846,
+      "candle_time": 1796417100000,
+      "close": 479.38,
+      "close_time": 1796418000000,
+      "coin": "BNB",
+      "detected_at": "2026-12-04T21:23:54.304981+00:00",
+      "direction": "BUY / LONG",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T21:00:00+00:00",
+        "buy_core": false,
+        "close": 479.38,
+        "ema200": 541.1503376232812,
+        "ema21": 500.05641915419244,
+        "ema50": 516.5619564766888,
+        "ema9": 490.5981173199382,
+        "hourly_candle_close_utc": "2026-12-04T21:00:00+00:00",
+        "macd": -10.02219299724436,
+        "macd_signal": -8.65758292439187,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 27.21,
+        "sell_core": true
+      },
+      "range_pct": 1.328,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "BNB:1796418000000": {
+      "body_move_pct": -0.866,
+      "candle_time": 1796418000000,
+      "close": 475.24,
+      "close_time": 1796418900000,
+      "coin": "BNB",
+      "detected_at": "2026-12-04T21:23:54.339578+00:00",
+      "direction": "SELL / SHORT",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T21:15:00+00:00",
+        "buy_core": false,
+        "close": 479.38,
+        "ema200": 541.1503376232812,
+        "ema21": 500.05641915419244,
+        "ema50": 516.5619564766888,
+        "ema9": 490.5981173199382,
+        "hourly_candle_close_utc": "2026-12-04T21:00:00+00:00",
+        "macd": -10.02219299724436,
+        "macd_signal": -8.65758292439187,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 27.21,
+        "sell_core": true
+      },
+      "range_pct": 1.129,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
     "BTC:1795490100000": {
       "body_move_pct": 0.968,
       "candle_time": 1795490100000,
@@ -4872,6 +4962,96 @@
       "range_pct": 1.26,
       "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
     },
+    "BTC:1796415300000": {
+      "body_move_pct": -1.489,
+      "candle_time": 1796415300000,
+      "close": 47765.79,
+      "close_time": 1796416200000,
+      "coin": "BTC",
+      "detected_at": "2026-12-04T21:23:54.062412+00:00",
+      "direction": "SELL / SHORT",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T20:30:00+00:00",
+        "buy_core": false,
+        "close": 48786.33,
+        "ema200": 57275.05281059949,
+        "ema21": 51287.358650528666,
+        "ema50": 53425.79635484098,
+        "ema9": 50293.51021634388,
+        "hourly_candle_close_utc": "2026-12-04T20:00:00+00:00",
+        "macd": -1114.7086083081012,
+        "macd_signal": -1030.5193279470486,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 28.27,
+        "sell_core": true
+      },
+      "range_pct": 1.683,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "BTC:1796417100000": {
+      "body_move_pct": 1.404,
+      "candle_time": 1796417100000,
+      "close": 48791.59,
+      "close_time": 1796418000000,
+      "coin": "BTC",
+      "detected_at": "2026-12-04T21:23:54.096655+00:00",
+      "direction": "BUY / LONG",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T21:00:00+00:00",
+        "buy_core": false,
+        "close": 48791.59,
+        "ema200": 57301.28735871266,
+        "ema21": 51060.47059217134,
+        "ema50": 53244.21311930124,
+        "ema9": 49993.12617307511,
+        "hourly_candle_close_utc": "2026-12-04T21:00:00+00:00",
+        "macd": -1174.0619052199836,
+        "macd_signal": -1059.2278434016357,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 28.32,
+        "sell_core": true
+      },
+      "range_pct": 2.072,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "BTC:1796418000000": {
+      "body_move_pct": -0.793,
+      "candle_time": 1796418000000,
+      "close": 48400.19,
+      "close_time": 1796418900000,
+      "coin": "BTC",
+      "detected_at": "2026-12-04T21:23:54.131260+00:00",
+      "direction": "SELL / SHORT",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T21:15:00+00:00",
+        "buy_core": false,
+        "close": 48791.59,
+        "ema200": 57301.28735871266,
+        "ema21": 51060.47059217134,
+        "ema50": 53244.21311930124,
+        "ema9": 49993.12617307511,
+        "hourly_candle_close_utc": "2026-12-04T21:00:00+00:00",
+        "macd": -1174.0619052199836,
+        "macd_signal": -1059.2278434016357,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 28.32,
+        "sell_core": true
+      },
+      "range_pct": 1.252,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
     "ETH:1795462200000": {
       "body_move_pct": -0.85,
       "candle_time": 1795462200000,
@@ -6840,6 +7020,96 @@
         "sell_core": true
       },
       "range_pct": 1.703,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "ETH:1796415300000": {
+      "body_move_pct": -1.538,
+      "candle_time": 1796415300000,
+      "close": 1515.04,
+      "close_time": 1796416200000,
+      "coin": "ETH",
+      "detected_at": "2026-12-04T21:23:54.166065+00:00",
+      "direction": "SELL / SHORT",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T20:30:00+00:00",
+        "buy_core": false,
+        "close": 1548.71,
+        "ema200": 1636.0664720771335,
+        "ema21": 1567.2783096436497,
+        "ema50": 1591.0046700569173,
+        "ema9": 1556.4936189175705,
+        "hourly_candle_close_utc": "2026-12-04T20:00:00+00:00",
+        "macd": -12.186367154007712,
+        "macd_signal": -11.530398183591226,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 41.1,
+        "sell_core": true
+      },
+      "range_pct": 1.808,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "ETH:1796416200000": {
+      "body_move_pct": 0.875,
+      "candle_time": 1796416200000,
+      "close": 1528.43,
+      "close_time": 1796417100000,
+      "coin": "ETH",
+      "detected_at": "2026-12-04T21:23:54.200699+00:00",
+      "direction": "BUY / LONG",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T20:45:00+00:00",
+        "buy_core": false,
+        "close": 1548.71,
+        "ema200": 1636.0664720771335,
+        "ema21": 1567.2783096436497,
+        "ema50": 1591.0046700569173,
+        "ema9": 1556.4936189175705,
+        "hourly_candle_close_utc": "2026-12-04T20:00:00+00:00",
+        "macd": -12.186367154007712,
+        "macd_signal": -11.530398183591226,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 41.1,
+        "sell_core": true
+      },
+      "range_pct": 2.233,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "ETH:1796418000000": {
+      "body_move_pct": -1.026,
+      "candle_time": 1796418000000,
+      "close": 1522.72,
+      "close_time": 1796418900000,
+      "coin": "ETH",
+      "detected_at": "2026-12-04T21:23:54.235593+00:00",
+      "direction": "SELL / SHORT",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T21:15:00+00:00",
+        "buy_core": false,
+        "close": 1538.54,
+        "ema200": 1638.8333814319853,
+        "ema21": 1564.665736066083,
+        "ema50": 1588.9523102786677,
+        "ema9": 1552.9028951340565,
+        "hourly_candle_close_utc": "2026-12-04T21:00:00+00:00",
+        "macd": -12.948012712368381,
+        "macd_signal": -11.813921089346657,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "BUY EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 38.19,
+        "sell_core": true
+      },
+      "range_pct": 1.474,
       "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
     },
     "ZEC:1795460400000": {
@@ -17954,8 +18224,128 @@
       },
       "range_pct": 1.929,
       "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "ZEC:1796415300000": {
+      "body_move_pct": -1.218,
+      "candle_time": 1796415300000,
+      "close": 927.47,
+      "close_time": 1796416200000,
+      "coin": "ZEC",
+      "detected_at": "2026-12-04T21:23:54.374557+00:00",
+      "direction": "SELL / SHORT",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T20:30:00+00:00",
+        "buy_core": false,
+        "close": 945.6,
+        "ema200": 800.9369820902593,
+        "ema21": 906.5318706621983,
+        "ema50": 872.6750347174465,
+        "ema9": 918.9454973502576,
+        "hourly_candle_close_utc": "2026-12-04T20:00:00+00:00",
+        "macd": 16.386739845139687,
+        "macd_signal": 18.36617357899039,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "SELL EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 64.07,
+        "sell_core": false
+      },
+      "range_pct": 2.016,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "ZEC:1796416200000": {
+      "body_move_pct": 1.572,
+      "candle_time": 1796416200000,
+      "close": 942.19,
+      "close_time": 1796417100000,
+      "coin": "ZEC",
+      "detected_at": "2026-12-04T21:23:54.409301+00:00",
+      "direction": "BUY / LONG",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T20:45:00+00:00",
+        "buy_core": false,
+        "close": 945.6,
+        "ema200": 800.9369820902593,
+        "ema21": 906.5318706621983,
+        "ema50": 872.6750347174465,
+        "ema9": 918.9454973502576,
+        "hourly_candle_close_utc": "2026-12-04T20:00:00+00:00",
+        "macd": 16.386739845139687,
+        "macd_signal": 18.36617357899039,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "SELL EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 64.07,
+        "sell_core": false
+      },
+      "range_pct": 4.249,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "ZEC:1796417100000": {
+      "body_move_pct": 3.237,
+      "candle_time": 1796417100000,
+      "close": 972.61,
+      "close_time": 1796418000000,
+      "coin": "ZEC",
+      "detected_at": "2026-12-04T21:23:54.444087+00:00",
+      "direction": "BUY / LONG",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T21:00:00+00:00",
+        "buy_core": true,
+        "close": 972.61,
+        "ema200": 806.9520111280979,
+        "ema21": 912.5389733596957,
+        "ema50": 876.5999050862794,
+        "ema9": 929.6783978802061,
+        "hourly_candle_close_utc": "2026-12-04T21:00:00+00:00",
+        "macd": 19.66204895392434,
+        "macd_signal": 18.625348653977184,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "SELL EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 69.08,
+        "sell_core": false
+      },
+      "range_pct": 3.934,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "ZEC:1796418000000": {
+      "body_move_pct": -0.998,
+      "candle_time": 1796418000000,
+      "close": 962.45,
+      "close_time": 1796418900000,
+      "coin": "ZEC",
+      "detected_at": "2026-12-04T21:23:54.478631+00:00",
+      "direction": "SELL / SHORT",
+      "pro_1h": {
+        "as_of_utc": "2026-12-04T21:15:00+00:00",
+        "buy_core": true,
+        "close": 972.61,
+        "ema200": 806.9520111280979,
+        "ema21": 912.5389733596957,
+        "ema50": 876.5999050862794,
+        "ema9": 929.6783978802061,
+        "hourly_candle_close_utc": "2026-12-04T21:00:00+00:00",
+        "macd": 19.66204895392434,
+        "macd_signal": 18.625348653977184,
+        "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit.",
+        "observable_failures": [
+          "SELL EMA stack fail"
+        ],
+        "ready": true,
+        "rsi14": 69.08,
+        "sell_core": false
+      },
+      "range_pct": 2.412,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
     }
   },
   "reported_batches": 0,
-  "updated_at": "2026-12-04T20:34:12.459444+00:00"
+  "updated_at": "2026-12-04T21:28:25.117827+00:00"
 }
