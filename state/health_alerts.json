@@ -1,4 +1,12 @@
 {
-  "active_issues": [],
-  "alerted_issues": []
+  "active_issues": [
+    "1H Crypto Telegram signal scanner workflow stale",
+    "Independent signal auditor workflow stale",
+    "Jackpot option scanner workflow stale"
+  ],
+  "alerted_issues": [
+    "1H Crypto Telegram signal scanner workflow stale",
+    "Independent signal auditor workflow stale",
+    "Jackpot option scanner workflow stale"
+  ]
 }
