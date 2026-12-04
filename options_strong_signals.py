@@ -311,15 +311,27 @@ def confirmed_signal(coin):
                          and macd_line < macd_signal and st_direction == "SELL")
     bullish = bullish_structure and adx_value > 25
     bearish = bearish_structure and adx_value > 25
-    # Crash-capture path: still uses a CLOSED 1H candle, but does not wait for
-    # EMA50/EMA200 alignment or ADX>25 after a sharp downside impulse.
-    # Live option bid/ask, spread, liquidity and Greeks remain mandatory below.
+    # Crash-capture path: use the completed 1H candle's actual downside impulse.
+    # Do not let an oversold RSI, lagging Supertrend, ADX or EMA50/200 alignment
+    # suppress the first confirmed breakdown. Live executable option quotes,
+    # spread, liquidity and Greeks remain mandatory before an alert is sent.
+    last_open = float(closed[-1][1])
+    one_hour_drop = (last_open - close) / last_open if last_open > 0 else 0.0
+    three_candle_move = (close / closes[-4] - 1.0) if len(closes) >= 4 and closes[-4] > 0 else 0.0
     fast_bearish = (
-        close < e9 and rv < 50 and st_direction == "SELL" and adx_value > 10
+        close < e9 and rv < 55 and
+        (one_hour_drop >= 0.002 or three_candle_move <= -0.005)
+    )
+    # Symmetric early upside path for low-latency CALL opportunities.
+    one_hour_rise = (close - last_open) / last_open if last_open > 0 else 0.0
+    fast_bullish = (
+        close > e9 and rv > 45 and
+        (one_hour_rise >= 0.002 or three_candle_move >= 0.005)
     )
     direction = ("STRONG BUY CALL" if bullish else
                  "STRONG BUY PUT" if bearish else
-                 "EARLY BUY PUT" if fast_bearish else None)
+                 "EARLY BUY PUT" if fast_bearish else
+                 "EARLY BUY CALL" if fast_bullish else None)
     # Separate non-trading early warning: keep the user's strict ADX>25 rule
     # for strong setups, and surface an aligned 1H structure while ADX builds.
     watch_direction = None
@@ -602,7 +614,7 @@ def main():
             confirmation = "CAUTION — " + "; ".join(warnings) if warnings else "GOOD — ADX/MACD/Volume aligned"
             message = (
                 ("🚨 STRONG OPTION TRADE SIGNAL\n" if signal["direction"].startswith("STRONG")
-                 else "⚡ EARLY 1H OPTION SIGNAL — BUY PUT\n")
+                 else "⚡ EARLY 1H OPTION SIGNAL\n")
                 + f"Coin: {coin}\n{side}\nContract: {option['name']}\n"
                 f"Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\n"
                 f"Underlying: {underlying:,.2f} USD\n"
