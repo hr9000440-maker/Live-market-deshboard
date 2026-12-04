@@ -36,22 +36,26 @@ def check_url(label,url):
         return ("WARN",label+" check failed: "+str(e)[:220])
 
 def telegram_report(message):
-    token=os.getenv("TELEGRAM_BOT_TOKEN","").strip()
+    names=("TELEGRAM_BOT_TOKEN","TELEGRAMBOTTOKAN","TELEGRAM_BOT_TOKAN","TELEGRAM_BOT_FATHER")
+    tokens=list(dict.fromkeys(os.getenv(name,"").strip() for name in names if os.getenv(name,"").strip()))
     chat=os.getenv("TELEGRAM_CHAT_ID","").strip()
-    if not token or not chat:
-        return "NOT VERIFIED: Telegram token/chat secret missing"
-    try:
-        import urllib.parse
-        data=urllib.parse.urlencode({"chat_id":chat,"text":message}).encode()
-        req=urllib.request.Request("https://api.telegram.org/bot"+token+"/sendMessage",data=data,
-                                  headers={"User-Agent":"dashboard-safe-auto-repair/1.0"})
-        with urllib.request.urlopen(req,timeout=20) as r:
-            payload=json.loads(r.read().decode())
-        if payload.get("ok"):
-            return "SENT: Telegram accepted report (message_id="+str(payload.get("result",{}).get("message_id"))+")"
-        return "FAILED: "+str(payload.get("description","Telegram rejected message"))
-    except Exception as e:
-        return "FAILED: "+str(e)[:220]
+    if not tokens or not chat:
+        return "NOT VERIFIED: Telegram token alias/chat secret missing"
+    import urllib.parse
+    last_error="no token accepted the message"
+    for token in tokens:
+        try:
+            data=urllib.parse.urlencode({"chat_id":chat,"text":message}).encode()
+            req=urllib.request.Request("https://api.telegram.org/bot"+token+"/sendMessage",data=data,
+                                      headers={"User-Agent":"dashboard-safe-auto-repair/1.0"})
+            with urllib.request.urlopen(req,timeout=20) as r:
+                payload=json.loads(r.read().decode())
+            if payload.get("ok"):
+                return "SENT: Telegram accepted report (message_id="+str(payload.get("result",{}).get("message_id"))+")"
+            last_error=str(payload.get("description","Telegram rejected message"))
+        except Exception as e:
+            last_error=str(e)[:220]
+    return "FAILED: "+last_error
 
 def main():
     os.makedirs("state",exist_ok=True); os.makedirs("reports",exist_ok=True)
