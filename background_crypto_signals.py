@@ -39,7 +39,7 @@ def rsi(values,period=14):
     ag=sum(gains)/period; al=sum(losses)/period
     return 100 if al==0 else 100-100/(1+ag/al)
 
-BUDGET_INR = 500
+BUDGET_INR = 300
 USD_INR_BUFFER = 95
 EXCHANGE_RULES = None
 
@@ -95,22 +95,24 @@ def main():
         print(f"{coin}: NO CONFIRMED 1H SIGNAL | 1h={s1h['side']}")
         continue
       chosen=s1h
-      # ₹500 cap is checked against exchange minimum futures order notional.
-      # If exchange lot rules cannot be fetched, fail closed and send no trade alert.
+      # This workflow sends alerts only and never places orders.
+      # Do not suppress a market-direction alert just because Binance's
+      # exchangeInfo endpoint is geo-blocked (HTTP 451) or min-notional
+      # metadata is unavailable. Show the budget status as a warning instead.
+      budget_warning = ""
       try:
         min_cost=minimum_order_cost_inr(coin,chosen["entry"])
+        if min_cost > BUDGET_INR:
+          budget_warning = f"\n⚠️ Exchange minimum estimate ₹{min_cost:.0f} exceeds your ₹{BUDGET_INR} alert budget; verify before any manual order."
       except Exception as budget_error:
-        print(f"{coin}: budget check failed; alert blocked: {budget_error}"); continue
-      if min_cost > BUDGET_INR:
-        print(f"{coin}: alert blocked; exchange minimum order ≈ ₹{min_cost:.0f} exceeds ₹{BUDGET_INR}")
-        continue
+        budget_warning = f"\n⚠️ Exchange minimum check unavailable ({str(budget_error)[:100]}); signal is informational only."
       typ="CONFIRMED 1H"
       stamp=f"{typ}|{chosen['side']}|{chosen['candle']}"
       key=f"signal_{coin}"
       if STATE.get(key)==stamp:
         print(f"{coin}: duplicate suppressed ({stamp})"); continue
       direction=("BUY CALL" if chosen["side"]=="BUY / LONG" else "BUY PUT") if coin in ("BTC","ETH") else chosen["side"]
-      msg=(f"🚨 {coin} {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 1H candle UTC: {chosen['candle']}\nSignal only; no orders.")
+      msg=(f"🚨 {coin} {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 1H candle UTC: {chosen['candle']}\nSignal only; no orders." + budget_warning)
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
@@ -119,5 +121,7 @@ def main():
       hour=str(int(__import__("time").time()//3600)); key=f"error_{coin}"
       if STATE.get(key)!=hour:
         send(err); STATE[key]=hour; save_state()
+
+  save_state()
 
 if __name__=="__main__": main()
