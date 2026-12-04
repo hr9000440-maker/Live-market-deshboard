@@ -49,10 +49,17 @@ jobs:
           from pathlib import Path
           path = Path("state/health_alerts.json")
           def load_state(file_path):
-              raw = Path(file_path).read_text(encoding="utf-8").strip()
-              if raw.endswith(chr(92) + "n"):
-                  raw = raw[:-2].rstrip()
-              return json.loads(raw)
+              raw = Path(file_path).read_text(encoding="utf-8").lstrip("\\ufeff").strip()
+              if not raw:
+                  return {}
+              state, _ = json.JSONDecoder().raw_decode(raw)
+              if not isinstance(state, dict):
+                  raise ValueError("health state must be a JSON object")
+              active = state.get("active_issues", [])
+              alerted = state.get("alerted_issues", [])
+              if not isinstance(active, list) or not isinstance(alerted, list):
+                  raise ValueError("health state issue fields must be lists")
+              return {"active_issues": active, "alerted_issues": alerted}
           local = load_state("/tmp/health_alerts.local.json")
           remote = load_state(path) if path.exists() else {}
           active = set(local.get("active_issues", []))
