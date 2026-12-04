@@ -1103,6 +1103,32 @@
         "closeVsEma21Pct": -2.794
       },
       "lastEvaluatedCandleTime": 1796375700000
+    },
+    {
+      "key": "BTC:1796382000000:SELL / SHORT",
+      "coin": "BTC",
+      "side": "SELL / SHORT",
+      "signalType": "SPOT_DIRECTION",
+      "timeframe": "1h",
+      "telegramDelivered": true,
+      "telegramMessageAcceptedAt": "2026-12-04T12:06:23.733Z",
+      "candleTime": 1796382000000,
+      "entry": 51206.7,
+      "sl": 52878.888,
+      "tp1": 49534.511999999995,
+      "tp2": 47862.32399999999,
+      "status": "OPEN",
+      "createdAt": "2026-12-04T12:06:23.733Z",
+      "signalMetrics": {
+        "rsi14": 37.79,
+        "ema9": 51349.089961277015,
+        "ema21": 52299.28736423871,
+        "atrPct": 2.181,
+        "volumeRatio": 0.93,
+        "candleBodyRatio": 0.299,
+        "closeVsEma9Pct": -0.449,
+        "closeVsEma21Pct": -2.258
+      }
     }
   ]
 }
