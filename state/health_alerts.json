@@ -1,11 +1,15 @@
 {
   "active_issues": [
     "1H Crypto Telegram signal scanner workflow stale",
+    "Independent signal auditor workflow stale",
+    "Jackpot option scanner latest run",
     "Jackpot option scanner workflow stale",
     "Option premium SL/TP monitor workflow stale"
   ],
   "alerted_issues": [
     "1H Crypto Telegram signal scanner workflow stale",
+    "Independent signal auditor workflow stale",
+    "Jackpot option scanner latest run",
     "Jackpot option scanner workflow stale",
     "Option premium SL/TP monitor workflow stale"
   ]
