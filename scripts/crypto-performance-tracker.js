@@ -98,7 +98,7 @@ async function candles(coin) {
       const closed = unique.filter(x => x.t + 3600000 <= Date.now());
       if (closed.length < 2) throw new Error('not enough completed 1h candles');
       const last = closed[closed.length - 1];
-      const ageMs = Date.now() - (last.t + 900000);
+      const ageMs = Date.now() - (last.t + 3600000);
       if (ageMs < 0 || ageMs > 65 * 60 * 1000) {
         throw new Error('completed 1h candle stale (' + Math.round(ageMs / 60000) + 'm old)');
       }
