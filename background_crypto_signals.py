@@ -44,7 +44,7 @@ def candles(symbol, interval):
         rows = []
         for x in source_rows:
             ts = int(x[0])
-            rows.append([ts, str(x[1]), str(x[2]), str(x[3]), str(x[4]), str(x[5]), ts + (3600000 if interval == '1h' else 0)])
+            rows.append([ts, str(x[1]), str(x[2]), str(x[3]), str(x[4]), str(x[5]), ts + (900000 if interval == "15m" else 3600000 if interval == "1h" else 0)])
         rows.sort(key=lambda x: int(x[0]))
         return rows[:-1]
     except Exception as e:
@@ -63,7 +63,7 @@ def candles(symbol, interval):
         for x in data:
             if isinstance(x, dict):
                 ts = int(x.get("t", 0)) * 1000
-                rows.append([ts, str(x.get("o", 0)), str(x.get("h", 0)), str(x.get("l", 0)), str(x.get("c", 0)), str(x.get("v", 0)), ts + (3600000 if interval == "1h" else 0)])
+                rows.append([ts, str(x.get("o", 0)), str(x.get("h", 0)), str(x.get("l", 0)), str(x.get("c", 0)), str(x.get("v", 0)), ts + (900000 if interval == "15m" else 3600000 if interval == "1h" else 0)])
         rows.sort(key=lambda x: int(x[0]))
         if len(rows) < 35:
             raise ValueError("Gate.io futures candle format unavailable")
@@ -150,10 +150,10 @@ def send(msg):
 def main():
   for coin in COINS:
     try:
-      s1h=analyze(coin,"1h")
-      # Direction is determined only from the latest CLOSED 1H candle.
+      s1h=analyze(coin,"15m")
+      # Direction is determined only from the latest CLOSED 15m candle.
       if s1h["side"] == "WAIT":
-        print(f"{coin}: NO CONFIRMED 1H SIGNAL | close={s1h['entry']:.8g} open={s1h['open']:.8g} prev={s1h['previous_close']:.8g} RSI={s1h['rsi']:.1f} EMA9={s1h['ema9']:.8g} EMA21={s1h['ema21']:.8g}")
+        print(f"{coin}: NO CONFIRMED 15m SIGNAL | close={s1h['entry']:.8g} open={s1h['open']:.8g} prev={s1h['previous_close']:.8g} RSI={s1h['rsi']:.1f} EMA9={s1h['ema9']:.8g} EMA21={s1h['ema21']:.8g}")
         continue
       chosen=s1h
       # This workflow is signal-only and never places orders.
@@ -167,10 +167,10 @@ def main():
       if STATE.get(key)==stamp:
         print(f"{coin}: duplicate suppressed ({stamp})"); continue
       direction=chosen["side"]  # Futures alerts must never use CALL/PUT option labels.
-      msg=(f"🚨 {coin} PERPETUAL FUTURES {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 1H candle UTC: {chosen['candle']}\nSignal only; no orders." + budget_warning)
+      msg=(f"🚨 {coin} PERPETUAL FUTURES {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 15m candle UTC: {chosen['candle']}\nSignal only; no orders." + budget_warning)
       one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
                 f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP2 {chosen['tp2']:.8g} | "
-                f"1H RSI {chosen['rsi']:.1f}")
+                f"15m RSI {chosen['rsi']:.1f}")
       print(one_line)
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
