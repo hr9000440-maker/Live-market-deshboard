@@ -1,4 +1,4 @@
-name: BTC ETH Jackpot 10x Option Signals
+name: All Supported Coins Jackpot 10x Option Signals
 # Scheduled scanner reactivation: keep the main-branch workflow exercised on pushes and cron.
 on:
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
           restore-keys: jackpot-alert-state-
       - name: Validate Jackpot scanner Python syntax
         run: python3 -m py_compile jackpot_option_signals.py options_strong_signals.py
-      - name: Send independent BTC ETH Jackpot alerts
+      - name: Scan BTC ETH BNB ZEC DOGE Jackpot alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
