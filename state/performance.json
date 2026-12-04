@@ -1054,6 +1054,50 @@
         "closeVsEma21Pct": -3.112
       },
       "lastEvaluatedCandleTime": 1796371200000
+    },
+    {
+      "key": "ETH:1796367600000:SELL / SHORT",
+      "coin": "ETH",
+      "side": "SELL / SHORT",
+      "candleTime": 1796367600000,
+      "entry": 1542.4,
+      "sl": 1586.7970000000003,
+      "tp1": 1498.003,
+      "tp2": 1453.6059999999998,
+      "status": "OPEN",
+      "createdAt": "2026-12-04T08:53:32.528Z",
+      "signalMetrics": {
+        "rsi14": 37.85,
+        "ema9": 1573.1619095422661,
+        "ema21": 1586.849560322087,
+        "atrPct": 1.913,
+        "volumeRatio": 1.387,
+        "candleBodyRatio": 0.266,
+        "closeVsEma9Pct": -1.631,
+        "closeVsEma21Pct": -2.479
+      }
+    },
+    {
+      "key": "BNB:1796367600000:SELL / SHORT",
+      "coin": "BNB",
+      "side": "SELL / SHORT",
+      "candleTime": 1796367600000,
+      "entry": 498.2,
+      "sl": 511.658,
+      "tp1": 484.74199999999996,
+      "tp2": 471.28399999999993,
+      "status": "OPEN",
+      "createdAt": "2026-12-04T08:53:33.390Z",
+      "signalMetrics": {
+        "rsi14": 34.32,
+        "ema9": 510.4662060463549,
+        "ema21": 517.4159911922992,
+        "atrPct": 1.784,
+        "volumeRatio": 1.395,
+        "candleBodyRatio": 0.646,
+        "closeVsEma9Pct": -1.47,
+        "closeVsEma21Pct": -2.794
+      }
     }
   ]
 }
