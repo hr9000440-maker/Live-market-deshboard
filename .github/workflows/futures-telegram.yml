@@ -9,7 +9,7 @@ on:
   schedule:
     - cron: '*/5 * * * *'
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: perpetual-futures-telegram
   cancel-in-progress: false
@@ -22,6 +22,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+      - name: Restore futures duplicate-prevention state
+        uses: actions/cache/restore@v4
+        with:
+          path: signal_state.json
+          key: futures-signal-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: futures-signal-state-
       - name: Run closed 1H perpetual futures scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -30,21 +36,9 @@ jobs:
           TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 background_crypto_signals.py
-      - name: Save duplicate-prevention state
+      - name: Save futures duplicate-prevention state
+        uses: actions/cache/save@v4
         if: always()
-        run: |
-          if [[ -f signal_state.json && -n "$(git status --porcelain signal_state.json)" ]]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add signal_state.json
-            git commit -m "Save perpetual futures Telegram signal state"
-            for attempt in 1 2 3 4 5; do
-              git pull --rebase origin main
-              if git push; then
-                exit 0
-              fi
-              sleep $((attempt * 2))
-            done
-            echo "Could not publish futures signal state after 5 retries"
-            exit 1
-          fi
+        with:
+          path: signal_state.json
+          key: futures-signal-state-${{ github.run_id }}-${{ github.run_attempt }}
