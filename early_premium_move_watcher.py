@@ -7,7 +7,7 @@ hide a premium movement: quote quality is reported separately from movement.
 import json, os, time
 from options_strong_signals import OPTION_API, get_json, telegram
 
-COINS = ("BTC", "ETH", "BNB", "ZEC")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 STATE = "state/early_premium_watch.json"
 MAX_AGE_MIN = 20
 LEVELS = (5, 10, 20, 35, 75, 150, 300)
