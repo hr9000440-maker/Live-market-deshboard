@@ -433,9 +433,8 @@ def best_zero_hero_option(coin, direction, underlying, payload):
         if row.get("expiry") or len(str(row.get("instrument_name") or "").split("-")) > 1
     }, key=expiry_ms)
     expiries = [value for value in expiries if expiry_ms(value) >= today_ms]
-    # ETH-only diagnostics: count the exact filter that rejects contracts.
-    # This is logging only; it does not change eligibility or any coin's signals.
-    eth_rejects = {"expiry": 0, "side": 0, "quote_or_liquidity": 0, "otm": 0, "spread": 0, "premium": 0}
+    # Count rejection reasons for every coin so a missing Zero Hero entry is diagnosable.
+    rejects = {"side": 0, "quote_or_liquidity": 0, "otm": 0, "spread": 0, "premium": 0}
     for expiry in expiries:
         candidates = []
         for row in rows:
@@ -449,7 +448,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
                        or name.endswith("-" + wanted)
                        or name.endswith("-" + ("CALL" if wanted == "C" else "PUT")))
             if not is_side:
-                if coin == "ETH": eth_rejects["side"] += 1
+                rejects["side"] += 1
                 continue
             try:
                 strike = float(row.get("strike") or (parts[2] if len(parts) > 2 else 0))
@@ -460,22 +459,22 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             except (TypeError, ValueError):
                 continue
             if strike <= 0 or bid <= 0 or ask < bid or ask <= 0 or (oi <= 0 and vol <= 0):
-                if coin == "ETH": eth_rejects["quote_or_liquidity"] += 1
+                rejects["quote_or_liquidity"] += 1
                 continue
             otm_pct = ((strike - underlying) / underlying * 100) if wanted == "C" else ((underlying - strike) / underlying * 100)
             if not 0.2 <= otm_pct <= 20.0:
-                if coin == "ETH": eth_rejects["otm"] += 1
+                rejects["otm"] += 1
                 continue
             mid = (bid + ask) / 2.0
             spread = (ask - bid) / mid if mid > 0 else 999
             if spread > MAX_SPREAD:
-                if coin == "ETH": eth_rejects["spread"] += 1
+                rejects["spread"] += 1
                 continue
             bid_usd = bid if quote_is_usd else bid * underlying
             ask_usd = ask if quote_is_usd else ask * underlying
             ask_inr = ask_usd * USD_INR
             if not MIN_PREMIUM_INR <= ask_inr <= MAX_PREMIUM_INR:
-                if coin == "ETH": eth_rejects["premium"] += 1
+                rejects["premium"] += 1
                 continue
             liquidity = min(oi + vol, 1000000.0)
             score = abs(otm_pct - 1.5) * 0.001 + spread * 0.01 - min(liquidity, 10000.0) * 1e-9
@@ -490,7 +489,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # Keep the earliest expiry with at least one contract passing every
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
-    detail = " | ETH filter counts: " + ", ".join(f"{k}={v}" for k, v in eth_rejects.items()) if coin == "ETH" else ""
+    detail = " | filter rejects: " + ", ".join(f"{k}={v}" for k, v in rejects.items())
     raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–20% OTM, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
 
 
@@ -747,6 +746,8 @@ def main():
             print(coin + ": Zero Hero alert sent " + option["name"])
         except Exception as exc:
             reason = str(exc)
+            if "contract" in reason.lower() or "eligible" in reason.lower():
+                print(coin + ": Zero Hero option contract rejected: " + reason[:320], file=sys.stderr)
             # Missing eligible contracts are safe skips; quote validity and liquidity checks remain mandatory.
             if sig and underlying > 0 and ("contract" in reason.lower() or "eligible" in reason.lower()):
                 movement_key = "MOVEMENT|" + coin + "|" + sig["direction"]
