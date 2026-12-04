@@ -396,9 +396,17 @@ def market_risk_levels(entry, atr, delta):
 
 
 def best_option(coin, signal, underlying, payload):
-    rows = payload.get("rows")
-    if not isinstance(rows, list):
+    raw_rows = payload.get("rows")
+    if not isinstance(raw_rows, list):
         raise RuntimeError("Options gateway response में rows नहीं हैं")
+    # Some upstream chains can contain malformed string/error rows beside valid contracts.
+    # Ignore malformed rows individually; never let one bad provider row stop BTC scanning.
+    rows = [row for row in raw_rows if isinstance(row, dict)]
+    malformed = len(raw_rows) - len(rows)
+    if malformed:
+        print(f"{coin}: ignored {malformed} malformed option-chain row(s)")
+    if not rows:
+        raise RuntimeError("Options chain में कोई valid contract row नहीं है")
     wanted_side = "C" if "CALL" in signal else "P"
     # Do not let an illiquid nearest expiry suppress a valid later-expiry contract.
     # Live two-sided quote is mandatory; require at least one liquidity measure. Spread cap is 10%.
