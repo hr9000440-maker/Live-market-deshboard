@@ -237,7 +237,7 @@ def main():
                     f"Premium momentum: +{prem_change*100:.1f}% in {age:.1f} min | OTM: {opt['otm']:.2f}%\n"
                     f"OI: {opt['oi']:.0f} | OI change since snapshot: {oi_delta*100:+.2f}% | Volume: {opt['volume']:.4g} | Volume change: +{vol_delta:.4g}\n"
                     f"Delta: {opt['delta']:.4f} ({opt['delta_source']}) | Gamma: {opt['gamma']:.6g}\n"
-                    f"15m breakout volume: {trig['volume_ratio']:.2f}x | 5m RSI: {trig['rsi']:.1f} | 1H RSI: {trig['h1_rsi']:.1f}\n"
+                    f"15m breakout volume: {trig['volume_ratio']:.2f}x | 15m RSI: {trig['rsi']:.1f} | 15m EMA9/21: {trig['ema9']:.4f}/{trig['ema21']:.4f}\n"
                     f"Risk: 1R = 15m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n"
                     f"Sources: {trig['sources']} + {payload.get('source','unknown')}\n"
                     "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m closed-candle trigger; no order is placed."
@@ -247,7 +247,7 @@ def main():
                 sent+=1
             if trig and side not in available_sides:
                 print(coin+": "+trig["direction"]+" trigger found, but matching option side failed liquidity/quote filters")
-            print(coin+": snapshot saved"+(" / trigger "+trig["direction"] if trig else " / no 1m breakout"))
+            print(coin+": snapshot saved"+(" / trigger "+trig["direction"] if trig else " / no qualified 15m breakout"))
         except Exception as e:
             print(coin+": GAMMA BLAST ERROR: "+str(e)[:220])
     save_state(state)
