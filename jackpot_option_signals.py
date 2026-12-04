@@ -101,7 +101,16 @@ def best_jackpot_option(coin, direction, underlying, payload):
             continue
         expiry = str(row.get("expiry") or parts[1])
         expiry_stamp = expiry_ms(expiry)
-        if not expiry_stamp or expiry_stamp < now_ms:
+        if not expiry_stamp:
+            continue
+        # Date-only symbols such as 05DEC26 represent the whole expiry date,
+        # not midnight UTC. Keep them eligible during that date; live Bid/Ask
+        # validation below still rejects contracts whose market has expired.
+        expiry_text = str(expiry).strip()
+        date_only = ("T" not in expiry_text and not expiry_text.isdigit()
+                     and len(expiry_text) <= 10)
+        expiry_cutoff = expiry_stamp + (24 * 60 * 60 * 1000 - 1 if date_only else 0)
+        if expiry_cutoff < now_ms:
             continue
         option_type = str(row.get("option_type") or "").upper()
         is_side = (
