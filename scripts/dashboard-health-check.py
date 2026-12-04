@@ -315,8 +315,10 @@ def check_render_diagnostics(futures_fallback_coins=None):
                 notes.append("Browser diagnostics contains an error with an unreadable timestamp")
         print("PASS Render diagnostics endpoint: checked " + str(len(data["coin_checks"])) + " coins and browser/stream status")
     except Exception as exc:
-        issues.append("Render diagnostics endpoint: " + str(exc)[:220])
-        print("FAIL Render diagnostics endpoint: " + str(exc)[:220])
+        # Optional diagnostics JSON can transiently 502 during Render restarts.
+        # Core feeds are checked independently below.
+        warnings.append("Render diagnostics endpoint temporarily unavailable: " + str(exc)[:180])
+        print("WARN Render diagnostics endpoint temporarily unavailable: " + str(exc)[:180])
 
 
 def check_workflow(name, label, gh_token, max_age_minutes=45):
@@ -471,6 +473,8 @@ def main():
         ("track_option_positions.py", "Option premium monitor"),
         ("jackpot_option_signals.py", "Jackpot option scanner"),
         ("jackpot_early_option_signals.py", "Zero Hero early scanner"),
+        ("gamma_blast_early_scanner.py", "Gamma Blast scanner"),
+        ("coinswitch_api.py", "CoinSwitch API client"),
         ("scripts/signal-auditor.py", "Independent signal auditor"),
         ("signal_audit_checker.py", "Option signal audit checker"),
     ):
