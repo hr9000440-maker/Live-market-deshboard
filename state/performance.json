@@ -1117,7 +1117,7 @@
       "sl": 52878.888,
       "tp1": 49534.511999999995,
       "tp2": 47862.32399999999,
-      "status": "OPEN",
+      "status": "TP1 HIT",
       "createdAt": "2026-12-04T12:06:23.733Z",
       "signalMetrics": {
         "rsi14": 37.79,
@@ -1129,7 +1129,10 @@
         "closeVsEma9Pct": -0.449,
         "closeVsEma21Pct": -2.258
       },
-      "lastEvaluatedCandleTime": 1796403600000
+      "lastEvaluatedCandleTime": 1796410800000,
+      "tp1At": "2026-12-04T19:00:00.000Z",
+      "trackingSl": 51206.7,
+      "trackingSlMode": "BREAK_EVEN_AFTER_TP1"
     }
   ]
 }
