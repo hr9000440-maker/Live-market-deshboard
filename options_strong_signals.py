@@ -402,7 +402,9 @@ def market_risk_levels(entry, atr, delta):
     }
 
 
-def best_option(coin, signal, underlying, payload):
+def best_option(coin, signal, underlying, payload, signal_metrics=None):
+    # 'signal' is the direction label; ATR and other indicators belong to signal_metrics.
+    signal_metrics = signal_metrics if isinstance(signal_metrics, dict) else {}
     raw_rows = payload.get("rows")
     if not isinstance(raw_rows, list):
         raise RuntimeError("Options gateway response में rows नहीं हैं")
@@ -462,7 +464,7 @@ def best_option(coin, signal, underlying, payload):
         delta_info = resolve_option_delta(row, underlying)
         if delta_info is None:
             continue
-        levels = market_risk_levels(limit_usd, signal.get("atr"), delta_info["delta"])
+        levels = market_risk_levels(limit_usd, signal_metrics.get("atr"), delta_info["delta"])
         if levels is None:
             continue
         levels["delta_source"] = delta_info["source"]
@@ -553,7 +555,7 @@ def main():
                 underlying = float(payload.get("underlying") or 0)
                 if underlying <= 0:
                     raise RuntimeError("Options gateway underlying price unavailable")
-                watch = best_option(coin, signal["watch_direction"], underlying, payload)
+                watch = best_option(coin, signal["watch_direction"], underlying, payload, signal_metrics=signal)
                 watch_key = "__early_watch__|" + coin + "|" + signal["watch_direction"]
                 watch_stamp = str(signal["candle_time"])
                 if state.get(watch_key) == watch_stamp:
@@ -578,7 +580,7 @@ def main():
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
                 raise RuntimeError("Options gateway underlying price unavailable")
-            option = best_option(coin, signal["direction"], underlying, payload)
+            option = best_option(coin, signal["direction"], underlying, payload, signal_metrics=signal)
             key = coin + "|" + option["name"] + "|" + signal["direction"]
             stamp = str(signal["candle_time"])
             if state.get(key) == stamp:
