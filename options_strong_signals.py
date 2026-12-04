@@ -2,7 +2,7 @@
 """Server-side Telegram delivery for confirmed BTC/ETH/BNB/ZEC/DOGE option signals.
 
 Signal rules, option quote filters, and budget gate mirror index.html.
-Completed 5m candles trigger entries; completed 15m candles filter the broader trend. No order is ever placed.
+Completed 15m candles exclusively determine direction, entry timing and risk metrics. No 1m/5m data is used. No order is ever placed.
 """
 import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -100,7 +100,7 @@ def candles(coin):
                 continue
             rows.append([ts, str(op), str(high), str(low), str(close), str(volume), ts + 899999])
         rows.sort(key=lambda x: int(x[0]))
-        if len(rows) >= 31:
+        if len(rows) >= 220:
             return rows, "KuCoin Spot"
         errors.append("KuCoin: 15m candles कम")
     except Exception as exc:
