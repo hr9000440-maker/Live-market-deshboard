@@ -49,29 +49,6 @@
       "signal_candle": 1796335200000
     },
     {
-      "id": "ETH:BUY:1796335200000",
-      "coin": "ETH",
-      "side": "BUY",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "OKX USDT swap",
-      "entry": 1640.66,
-      "sl": 1615.7308571428573,
-      "tp1": 1661.4342857142858,
-      "tp2": 1682.2085714285715,
-      "tp3": 1702.9828571428573,
-      "qty": 0.0032079516138242186,
-      "budget_inr": 500,
-      "rsi": 67.91,
-      "ema9": 1623.165138803857,
-      "ema21": 1606.5219206377062,
-      "opened_at": "2026-12-03T22:19:43.021518+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796335200000
-    },
-    {
       "id": "BTC:BUY:1796335200000",
       "coin": "BTC",
       "side": "BUY",
@@ -96,6 +73,33 @@
     }
   ],
   "closed_trades": [
+    {
+      "id": "ETH:BUY:1796335200000",
+      "coin": "ETH",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 1640.66,
+      "sl": 1615.7308571428573,
+      "tp1": 1661.4342857142858,
+      "tp2": 1682.2085714285715,
+      "tp3": 1702.9828571428573,
+      "qty": 0.0032079516138242186,
+      "budget_inr": 500,
+      "rsi": 67.91,
+      "ema9": 1623.165138803857,
+      "ema21": 1606.5219206377062,
+      "opened_at": "2026-12-03T22:19:43.021518+00:00",
+      "status": "CLOSED",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796335200000,
+      "exit": 1615.7308571428573,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-04T00:06:03.237197+00:00",
+      "pnl_inr": -7.6
+    },
     {
       "id": "BTC:SELL:1796321700000",
       "coin": "BTC",
@@ -431,7 +435,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-03T22:19:51.355702+00:00",
+  "last_update": "2026-12-04T00:06:14.879750+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1796335200000",
