@@ -9,7 +9,7 @@ from options_strong_signals import (
     OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram
 )
 
-JACKPOT_COINS = ("BTC", "ETH")
+JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 STATE_PATH = "state/jackpot_option_signals.json"
 SL_MULTIPLIER = 0.75
 TP1_MULTIPLIER = 2.0
@@ -86,8 +86,17 @@ def strict_jackpot_signal(coin):
 def best_jackpot_option(coin, direction, underlying, payload):
     """Choose liquid, live-quoted OTM contracts in the ₹1–₹100 premium band."""
     source = str(payload.get("source") or "")
-    if "coinswitch" not in source.lower():
-        raise RuntimeError("CoinSwitch PRO live option quotes verified नहीं हैं; external source पर Jackpot alert रोका गया")
+    # Use only the dashboard's known public option providers for each supported asset.
+    # A contract still needs a valid live bid/ask and OI or volume below.
+    allowed_sources = {
+        "BTC": ("deribit",),
+        "ETH": ("deribit",),
+        "BNB": ("gate.io",),
+        "ZEC": ("paradex", "derive"),
+        "DOGE": ("bybit", "binance", "gate.io"),
+    }
+    if not any(provider in source.lower() for provider in allowed_sources.get(coin, ())):
+        raise RuntimeError(f"{coin} के लिए अनुमत live option provider नहीं मिला: {source or 'unknown'}")
     raw_rows = payload.get("rows")
     if not isinstance(raw_rows, list):
         raise RuntimeError("Options gateway response में rows नहीं हैं")
@@ -142,8 +151,11 @@ def best_jackpot_option(coin, direction, underlying, payload):
         spread = (ask - bid) / midpoint if midpoint > 0 else 999
         if spread > 0.10:
             continue
-        bid_usd = bid * underlying
-        ask_usd = ask * underlying
+        # Dashboard normalizes most option premiums to underlying-coin units.
+        # Bybit DOGE premiums are already USDT, so do not multiply those quotes again.
+        quote_is_usd = coin == "DOGE" and "bybit" in source.lower()
+        bid_usd = bid if quote_is_usd else bid * underlying
+        ask_usd = ask if quote_is_usd else ask * underlying
         premium_inr = ask_usd * 95.0
         if not (1.0 <= premium_inr <= 100.0):
             continue
@@ -155,7 +167,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
         })
     if not candidates:
         raise RuntimeError(
-            "कोई OTM CoinSwitch contract नहीं मिला जिसमें live Bid/Ask, OI/Volume, "
+            "कोई OTM live-provider contract नहीं मिला जिसमें live Bid/Ask, OI/Volume, "
             "spread ≤10% और premium ₹1–₹100 हो"
         )
     return min(
