@@ -1,31 +1,6 @@
 {
   "version": 1,
-  "active": {
-    "BTC": {
-      "coin": "BTC",
-      "side": -1,
-      "direction": "SHORT",
-      "entry": 52085.09,
-      "stop": 51332.96214285715,
-      "tp1": 51098.30642857,
-      "tp2": 50604.91464286,
-      "atr": 328.92785714,
-      "rsi": 36.0,
-      "adx": 28.05,
-      "volume_ratio": 1.516,
-      "candle_body_ratio": 0.592,
-      "macd_hist": -55.39440991,
-      "entry_time": 1796350500000,
-      "last_processed_candle": 1796373900000,
-      "stage": 1,
-      "remaining_weight": 0.5,
-      "net_pnl_pct": 0.7982,
-      "best_price": 50577.8,
-      "status": "ACTIVE",
-      "strategy": "Freqtrade-inspired 1h EMA21/50 + 5m Donchian20/ADX/Volume/ATR",
-      "market_data": "Binance Spot 1h + Binance Spot"
-    }
-  },
+  "active": {},
   "history": [
     {
       "coin": "BNB",
@@ -53,13 +28,40 @@
       "exit_price": 508.2225,
       "exit_time": 1796369400000,
       "closed_at_utc": "2026-12-04T07:38:44.574231+00:00"
+    },
+    {
+      "coin": "BTC",
+      "side": -1,
+      "direction": "SHORT",
+      "entry": 52085.09,
+      "stop": 51332.96214285715,
+      "tp1": 51098.30642857,
+      "tp2": 50604.91464286,
+      "atr": 328.92785714,
+      "rsi": 36.0,
+      "adx": 28.05,
+      "volume_ratio": 1.516,
+      "candle_body_ratio": 0.592,
+      "macd_hist": -55.39440991,
+      "entry_time": 1796350500000,
+      "last_processed_candle": 1796373900000,
+      "stage": 1,
+      "remaining_weight": 0.0,
+      "net_pnl_pct": 2.0705,
+      "best_price": 50577.8,
+      "status": "TP2_HIT",
+      "strategy": "Freqtrade-inspired 1h EMA21/50 + 5m Donchian20/ADX/Volume/ATR",
+      "market_data": "Binance Spot 1h + Binance Spot",
+      "exit_price": 50604.91464286,
+      "exit_time": 1796378100000,
+      "closed_at_utc": "2026-12-04T10:00:29.524479+00:00"
     }
   ],
   "last_candle": {
-    "BTC": 1796350500000,
-    "ETH": 1796373900000,
-    "BNB": 1796373900000,
-    "ZEC": 1796373900000,
-    "DOGE": 1796373900000
+    "BTC": 1796378100000,
+    "ETH": 1796378100000,
+    "BNB": 1796378100000,
+    "ZEC": 1796378100000,
+    "DOGE": 1796378100000
   }
 }
