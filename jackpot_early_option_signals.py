@@ -383,15 +383,17 @@ def confirm_1h(coin, direction):
     macd_line, macd_signal, macd_hist = macd(closes)
     adx = adx_value(highs, lows, closes)
     st_direction = supertrend_direction(highs, lows, closes)
-    # Completed 1h candle is the final direction filter.
+    # The last CLOSED 1h candle is the final direction filter.
+    # Do not require it to close above/below the prior candle as well:
+    # that redundant one-candle momentum gate rejected otherwise aligned
+    # EMA9 + RSI + Supertrend trends and suppressed valid early option setups.
     if "CALL" in direction:
-        ok = close > e9 and close >= previous_close and rv >= 40 and st_direction == "BULLISH"
+        ok = close > e9 and rv >= 40 and st_direction == "BULLISH"
     else:
-        ok = close < e9 and close <= previous_close and rv <= 60 and st_direction == "BEARISH"
+        ok = close < e9 and rv <= 60 and st_direction == "BEARISH"
     if not ok:
         checks = {
             "close_vs_ema9": close > e9 if "CALL" in direction else close < e9,
-            "close_vs_previous": close >= previous_close if "CALL" in direction else close <= previous_close,
             "rsi_gate": rv >= 40 if "CALL" in direction else rv <= 60,
             "supertrend": st_direction == ("BULLISH" if "CALL" in direction else "BEARISH"),
         }
