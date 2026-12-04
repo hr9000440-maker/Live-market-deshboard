@@ -1,5 +1,5 @@
 name: Seven Coin 1h Direction 5m Entry CALL PUT Signals
-# Scheduled scanner reactivation: keep the main-branch workflow exercised on pushes and cron.
+# Scheduled scanner: run every five minutes; 1H closed candles decide direction, not the polling interval.
 on:
   push:
     branches: [main]
