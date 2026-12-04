@@ -1,0 +1,46 @@
+name: Early Option Premium Move Capture
+on:
+  push:
+    branches: [main]
+    paths:
+      - early_premium_move_watcher.py
+      - .github/workflows/early-option-premium-watcher.yml
+      - options_strong_signals.py
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: early-option-premium-watcher
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Watch all live option premiums
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
+          TELEGRAM_BOT_TOKAN: ${{ secrets.TELEGRAM_BOT_TOKAN }}
+          TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 early_premium_move_watcher.py
+      - name: Save contract baselines
+        if: always()
+        run: |
+          if [[ -n "$(git status --porcelain state/early_premium_watch.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/early_premium_watch.json
+            git commit -m "Save early option premium snapshots"
+            git pull --rebase origin main
+            git push
+          fi
