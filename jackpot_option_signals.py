@@ -109,7 +109,8 @@ def best_jackpot_option(coin, direction, underlying, payload):
     wanted_side = "C" if "CALL" in direction else "P"
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     candidates = []
-    rejected = {"malformed_contract": 0, "invalid_expiry": 0, "expired": 0, "wrong_call_put_side": 0, "not_otm": 0, "bad_bid_ask_or_no_liquidity": 0, "spread_over_10pct": 0, "premium_outside_₹1–₹100": 0}
+    rejected = {"malformed_contract": 0, "invalid_expiry": 0, "expired": 0, "wrong_call_put_side": 0, "not_otm": 0, "bad_bid_ask_or_no_liquidity": 0, "spread_over_10pct": 0, "premium_below_₹1": 0, "premium_above_₹100": 0}
+    premium_1_to_2_candidates = 0
     scanned = 0
     for row in raw_rows:
         scanned += 1
@@ -175,8 +176,13 @@ def best_jackpot_option(coin, direction, underlying, payload):
         bid_usd = bid if quote_is_usd else bid * underlying
         ask_usd = ask if quote_is_usd else ask * underlying
         premium_inr = ask_usd * 95.0
-        if not (1.0 <= premium_inr <= 100.0):
-            rejected["premium_outside_₹1–₹100"] += 1
+        if 1.0 <= premium_inr <= 2.0:
+            premium_1_to_2_candidates += 1
+        if premium_inr < 1.0:
+            rejected["premium_below_₹1"] += 1
+            continue
+        if premium_inr > 100.0:
+            rejected["premium_above_₹100"] += 1
             continue
         candidates.append({
             "name": name, "strike": strike, "expiry": expiry,
@@ -186,14 +192,36 @@ def best_jackpot_option(coin, direction, underlying, payload):
         })
     if not candidates:
         summary = ", ".join(f"{k}={v}" for k, v in rejected.items())
-        raise RuntimeError(f"कोई OTM live-provider contract नहीं मिला; rows={scanned}; rejection counts: {summary}")
-    return min(
+        raise RuntimeError(f"कोई OTM live-provider contract नहीं मिला; rows={scanned}; ₹1–₹2 योग्य live candidates={premium_1_to_2_candidates}; rejection counts: {summary}")
+    selected = min(
         candidates,
         key=lambda x: (
             x["expiry_rank"], x["premium_inr"], x["spread"],
             -x["gamma"], -(x["oi"] + x["volume"]),
         ),
     )
+    selected["premium_1_to_2_candidates"] = premium_1_to_2_candidates
+    # Advisory label only; it does not bypass the strict signal or quote filters.
+    risk_points = 0
+    risk_notes = []
+    if selected["spread"] > 0.05:
+        risk_points += 1
+        risk_notes.append("spread 5% से अधिक")
+    if selected["gamma"] <= 0:
+        risk_points += 1
+        risk_notes.append("Gamma डेटा उपलब्ध/सकारात्मक नहीं")
+    if selected["delta"] <= 0 or selected["delta"] >= 1:
+        risk_points += 1
+        risk_notes.append("Delta असामान्य/अनुपलब्ध")
+    if selected["oi"] <= 0:
+        risk_points += 1
+        risk_notes.append("Open Interest शून्य; केवल volume उपलब्ध")
+    if selected["volume"] <= 0:
+        risk_points += 1
+        risk_notes.append("Volume शून्य; केवल Open Interest उपलब्ध")
+    selected["risk_level"] = "HIGH" if risk_points >= 3 else ("CAUTION" if risk_points >= 1 else "CHECKED")
+    selected["risk_notes"] = risk_notes
+    return selected
 
 def main():
     state = {}
@@ -249,6 +277,8 @@ def main():
                 + f"🎯 TP2 (5x premium): {option['tp2']:.4f} USD\n"
                 + f"🚀 JACKPOT TP3 (10x premium): {option['tp3']:.4f} USD\n"
                 + f"Spread: {option['spread']*100:.2f}% (max 10%) | OTM | Gamma: {option['gamma']:.6g} | Delta: {option['delta']:.4f}\n"
+                + f"🧾 Risk Advisor Check: {option['risk_level']} | ₹1–₹2 eligible contracts in scan: {option['premium_1_to_2_candidates']}\n"
+                + ("Risk notes: " + ", ".join(option["risk_notes"]) + "\n" if option["risk_notes"] else "Risk notes: कोई अतिरिक्त quote/Gamma/Delta चेतावनी नहीं; नुकसान का जोखिम बना रहता है।\n")
                 + f"RSI14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 + f"Volume: {signal['volume_ratio']:.2f}x 20-candle average | EMA gap: {signal['spread_pct']:.2f}%\n"
                 + f"15m live-candle source: {signal['source']} | Option source: {quote_source}\n"
