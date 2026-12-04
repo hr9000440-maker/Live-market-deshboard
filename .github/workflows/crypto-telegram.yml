@@ -2,14 +2,6 @@ name: Eight Coin 15m Telegram Signals
 
 # Signals use completed 15m Spot candles only. The five-minute cron is polling cadence, not a signal timeframe.
 on:
-  push:
-    branches: [main]
-    paths:
-      - scripts/crypto-telegram.js
-      - index.html
-      - .github/workflows/crypto-telegram.yml
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
