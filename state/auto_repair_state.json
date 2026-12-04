@@ -1,8 +1,12 @@
 {
-  "last_checked_at": "2026-12-04T07:43:23.714556+00:00",
-  "last_telegram_delivery": "SENT: Telegram accepted report (message_id=1609)",
+  "last_checked_at": "2026-12-04T08:54:43.392867+00:00",
+  "last_telegram_delivery": "SENT: Telegram accepted report (message_id=1635)",
   "retried_run_ids": [
     "47277617762",
-    "47287574789"
+    "47287574789",
+    "47297360941",
+    "47297981452",
+    "47298029956",
+    "47298127581"
   ]
 }
