@@ -1,6 +1,15 @@
 {
-  "generated_at_utc": "2026-12-04T02:04:40.204071+00:00",
+  "generated_at_utc": "2026-12-04T04:42:43.525077+00:00",
   "total_signals": 69,
+  "missed_move_audit": {
+    "detected_large_moves": 0,
+    "missed_moves_without_matching_signal": 0,
+    "by_coin": {},
+    "thresholds": {
+      "15m_body_move_pct": 0.75,
+      "15m_high_low_range_pct": 1.2
+    }
+  },
   "status_counts": {
     "TP2 HIT": 18,
     "SL AFTER TP1": 10,
@@ -152,6 +161,8 @@
     "यह paper tracker का underlying spot outcome है, CoinSwitch option premium का वास्तविक P&L नहीं।",
     "Fees, spread, slippage और partial exits शामिल नहीं हैं; TP1 के बाद break-even रिकॉर्ड को जीत नहीं गिना गया।",
     "Indicator cohort में केवल नए signals शामिल होंगे जिनमें signalMetrics रिकॉर्ड है; पुराने records में यह डेटा नहीं है।",
-    "कम-से-कम 5 परिणाम वाले समूह भी केवल समीक्षा संकेत हैं, प्रमाणित trading edge नहीं।"
+    "कम-से-कम 5 परिणाम वाले समूह भी केवल समीक्षा संकेत हैं, प्रमाणित trading edge नहीं।",
+    "Missed-move audit uses large completed 15m underlying candles and matching recorded paper signals; it may flag moves that were not realistically tradable after spread/slippage.",
+    "The independent PRO diagnostic reports EMA/RSI/MACD blockers only; ADX and Supertrend remain unverified there and are never guessed."
   ]
 }

@@ -1,6 +1,6 @@
 # Crypto 1H Signal Success / Failure Review
 
-Generated UTC: 2026-12-04T02:04:40.204071+00:00
+Generated UTC: 2026-12-04T04:42:43.525077+00:00
 
 ## मुख्य परिणाम
 - कुल सिग्नल: **69**
@@ -10,6 +10,12 @@ Generated UTC: 2026-12-04T02:04:40.204071+00:00
 - TP2 दर (केवल निर्णायक परिणाम): **35.3%**
 - अभी खुले: **1**
 - Mixed / ambiguous / unresolved: **17**
+
+## Missed market movement audit
+- Detected large completed 15m moves: **0**
+- No matching same-direction signal: **0**
+- Detection threshold: 15m body move ≥0.75% or high-low range ≥1.20%.
+- These are missed-movement review flags, not proof that every move was safely tradable.
 
 ## Coin के अनुसार परिणाम
 
@@ -53,5 +59,7 @@ Generated UTC: 2026-12-04T02:04:40.204071+00:00
 - Fees, spread, slippage और partial exits शामिल नहीं हैं; TP1 के बाद break-even रिकॉर्ड को जीत नहीं गिना गया।
 - Indicator cohort में केवल नए signals शामिल होंगे जिनमें signalMetrics रिकॉर्ड है; पुराने records में यह डेटा नहीं है।
 - कम-से-कम 5 परिणाम वाले समूह भी केवल समीक्षा संकेत हैं, प्रमाणित trading edge नहीं।
+- Missed-move audit uses large completed 15m underlying candles and matching recorded paper signals; it may flag moves that were not realistically tradable after spread/slippage.
+- The independent PRO diagnostic reports EMA/RSI/MACD blockers only; ADX and Supertrend remain unverified there and are never guessed.
 
 **सुरक्षा नियम:** यह रिपोर्ट केवल विश्लेषण करती है। यह BUY/SELL thresholds, SL/TP, timeframe, expiry या exchange source अपने आप नहीं बदलती और कोई order नहीं लगाती।
