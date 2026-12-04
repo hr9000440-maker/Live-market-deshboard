@@ -78,6 +78,8 @@ STATE_PATH = "state/jackpot_early_signals.json"
 BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
+MIN_PREMIUM_INR = 1.0
+MAX_PREMIUM_INR = 100.0
 MAX_SPREAD = 0.10
 
 
@@ -459,7 +461,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
                 if coin == "ETH": eth_rejects["quote_or_liquidity"] += 1
                 continue
             otm_pct = ((strike - underlying) / underlying * 100) if wanted == "C" else ((underlying - strike) / underlying * 100)
-            if not 0.5 <= otm_pct <= 3.0:
+            if not 0.2 <= otm_pct <= 20.0:
                 if coin == "ETH": eth_rejects["otm"] += 1
                 continue
             mid = (bid + ask) / 2.0
@@ -470,7 +472,8 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             bid_usd = bid if quote_is_usd else bid * underlying
             ask_usd = ask if quote_is_usd else ask * underlying
             ask_inr = ask_usd * USD_INR
-            if ask_inr <= 0:
+            if not MIN_PREMIUM_INR <= ask_inr <= MAX_PREMIUM_INR:
+                if coin == "ETH": eth_rejects["premium"] += 1
                 continue
             liquidity = min(oi + vol, 1000000.0)
             score = abs(otm_pct - 1.5) * 0.001 + spread * 0.01 - min(liquidity, 10000.0) * 1e-9
@@ -486,7 +489,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | ETH filter counts: " + ", ".join(f"{k}={v}" for k, v in eth_rejects.items()) if coin == "ETH" else ""
-    raise RuntimeError(f"live {wanted} contract positive premium, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–20% OTM, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
@@ -694,7 +697,7 @@ def main():
                 + f"5m चाल: {sig['move_pct']:.3f}% | ATR: {sig['atr']:.4f} | ADX: {sig['adx']:.1f} | Supertrend: {sig['supertrend']}\\n"
                 + f"MACD: {sig['macd']:.5f} | Signal: {sig['macd_signal']:.5f} | Histogram: {sig['macd_hist']:.5f} | Volume: {sig['volume_ratio']:.2f}x\\n"
                 + f"डेटा स्रोत: {sig['source']} | ऑप्शन डेटा स्रोत: {payload.get('source', 'unknown')}\\n"
-                + target_method + f". लक्ष्य और Trailing SL कॉइन के भाव के साथ बदलेंगे; SL केवल सुरक्षित दिशा में आगे बढ़ेगा। ऑप्शन प्रीमियम पर कोई तय कीमत सीमा नहीं है; Spread 10% या कम और Liquidity की जाँच जरूरी है। यह केवल संकेत है; कोई ऑर्डर अपने-आप नहीं लगेगा."
+                + target_method + f". लक्ष्य और Trailing SL कॉइन के भाव के साथ बदलेंगे; SL केवल सुरक्षित दिशा में आगे बढ़ेगा। Hero Zero ASK premium filter ₹1–₹100 है; 0.2–20% OTM, Spread 10% या कम और live Bid/Ask + OI/Volume जरूरी हैं। INR premium USD-to-INR estimate है, CoinSwitch execution price सत्यापित नहीं। यह केवल संकेत है; कोई ऑर्डर अपने-आप नहीं लगेगा."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
