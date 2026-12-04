@@ -1,6 +1,6 @@
-name: BTC ETH BNB ZEC Zero Hero 1h Direction 5m Entry
+name: BTC ETH BNB ZEC Zero Hero 15m-only Signals
 # Manual push-triggered verification: 2026-12-04T11:00:47.299Z
-# Scheduled scanner reactivation: keep the main-branch workflow exercised on pushes and cron.
+# Signal logic uses completed 15m candles only; five-minute cron is polling cadence only.
 on:
   push:
     branches:
