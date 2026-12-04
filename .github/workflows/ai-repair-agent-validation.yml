@@ -1,0 +1,30 @@
+name: AI Repair Agent Validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/ai_repair_agent.py"
+      - ".github/workflows/ai-auto-repair-agent.yml"
+      - ".github/workflows/ai-repair-agent-validation.yml"
+      - "tests/**"
+      - "app.py"
+      - "option_risk.py"
+      - "options_strong_signals.py"
+      - "track_option_positions.py"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile repair agent and changed Python modules
+        run: python -m py_compile scripts/ai_repair_agent.py app.py option_risk.py options_strong_signals.py track_option_positions.py
+      - name: Run repository unit tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Check dashboard inline JavaScript
+        run: python scripts/check_inline_js.py
