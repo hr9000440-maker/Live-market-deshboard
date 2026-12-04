@@ -1,6 +1,6 @@
 # Crypto 1H Signal Success / Failure Review
 
-Generated UTC: 2026-12-04T04:42:43.525077+00:00
+Generated UTC: 2026-12-04T07:10:23.699059+00:00
 
 ## मुख्य परिणाम
 - कुल सिग्नल: **69**
@@ -12,8 +12,8 @@ Generated UTC: 2026-12-04T04:42:43.525077+00:00
 - Mixed / ambiguous / unresolved: **17**
 
 ## Missed market movement audit
-- Detected large completed 15m moves: **0**
-- No matching same-direction signal: **0**
+- Detected large completed 15m moves: **538**
+- No matching same-direction signal: **503**
 - Detection threshold: 15m body move ≥0.75% or high-low range ≥1.20%.
 - These are missed-movement review flags, not proof that every move was safely tradable.
 
