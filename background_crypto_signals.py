@@ -168,6 +168,10 @@ def main():
         print(f"{coin}: duplicate suppressed ({stamp})"); continue
       direction=chosen["side"]  # Futures alerts must never use CALL/PUT option labels.
       msg=(f"🚨 {coin} PERPETUAL FUTURES {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 1H candle UTC: {chosen['candle']}\nSignal only; no orders." + budget_warning)
+      one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
+                f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP2 {chosen['tp2']:.8g} | "
+                f"1H RSI {chosen['rsi']:.1f}")
+      print(one_line); send(one_line)
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
