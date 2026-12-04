@@ -160,6 +160,45 @@
         59608.59285714286
       ]
     },
+    "BTC|BTC-4DEC26-52000-P|STRONG BUY PUT|1796342100000": {
+      "checks": {
+        "15m_15m": {
+          "candle_time": 1796342400000,
+          "close": 52617.53,
+          "direction_correct": true,
+          "move_pct": -0.44582007963195336
+        },
+        "15m_1m": {
+          "candle_time": 1796342940000,
+          "close": 52855.17,
+          "direction_correct": false,
+          "move_pct": 0.003802989263079759
+        },
+        "15m_5m": {
+          "candle_time": 1796342700000,
+          "close": 52855.17,
+          "direction_correct": false,
+          "move_pct": 0.003802989263079759
+        }
+      },
+      "coin": "BTC",
+      "contract": "BTC-4DEC26-52000-P",
+      "created_at": "2026-12-04T00:22:58.514752+00:00",
+      "direction": "BUY PUT",
+      "entry": 52853.16,
+      "option_entry": 396.44534999999996,
+      "option_sl": null,
+      "option_targets": [],
+      "signal_time": 1796342100000,
+      "source": "ZERO_HERO",
+      "status": "TRACKING",
+      "underlying_sl": 53282.32,
+      "underlying_targets": [
+        52405.942500000005,
+        51958.725000000006,
+        51362.435
+      ]
+    },
     "ETH|ETH-1DEC26-1600-P|STRONG BUY PUT|1796040000000": {
       "checks": {
         "15m_15m": {
@@ -403,5 +442,5 @@
   },
   "last_data_errors": [],
   "reported_batches": 0,
-  "updated_at": "2026-12-03T22:37:16.786002+00:00"
+  "updated_at": "2026-12-04T00:23:10.981405+00:00"
 }
