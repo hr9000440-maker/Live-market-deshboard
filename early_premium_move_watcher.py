@@ -149,7 +149,7 @@ def main():
                     quote_status += " | WIDE SPREAD: liquidity risk"
 
                 message = (
-                    "🚨 OPTION PREMIUM MOVEMENT — " + direction + " WATCH\n"
+                    "🟡 WATCH ALERT — PREMIUM " + direction + " (TRADE नहीं)\n"
                     + f"Coin: {coin} | {side_of(row, name)}\n"
                     + f"Contract: {name}\n"
                     + f"Premium: {old_premium:.8g} → {premium:.8g} ({change:+.1f}% in {age_minutes:.1f} min)\n"

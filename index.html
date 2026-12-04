@@ -23,7 +23,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 .result{background:#09192b;border:1px solid var(--line);border-radius:9px;padding:12px}
 .result small{display:block;color:var(--muted);margin-bottom:6px}.result strong{font-size:18px;overflow-wrap:anywhere}
 .ticker{min-height:75px;overflow:hidden}
-.option-table-wrap{overflow-x:auto;margin-top:12px}.option-table{width:100%;border-collapse:collapse;min-width:760px;font-size:12px}.option-table th,.option-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.option-table th{color:var(--cyan);background:#09192b;position:sticky;top:0}.option-table th:first-child,.option-table td:first-child{text-align:left}.option-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.signal-neutral{color:#ffd166}.call-text{color:#42e6a4}.put-text{color:#ff8d8d}
+.option-table-wrap{overflow-x:auto;margin-top:12px}.option-table{width:100%;border-collapse:collapse;min-width:760px;font-size:12px}.option-table th,.option-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.option-table th{color:var(--cyan);background:#09192b;position:sticky;top:0}.option-table th:first-child,.option-table td:first-child{text-align:left}.option-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.signal-neutral{color:#ffd166}.call-text{color:#42e6a4}.put-text{color:#ff8d8d}.trade-ready{display:inline-block;background:#073d2b;color:#55f0a7;border:1px solid #20b978;border-radius:7px;padding:5px 8px;font-weight:800}.watch-alert{display:inline-block;background:#49370b;color:#ffe08a;border:1px solid #b88a22;border-radius:7px;padding:5px 8px;font-weight:700}
 .ticker-group{margin:14px 0 20px}.ticker-group h2{font-size:16px;margin:0 0 8px}.tradingview-widget-container{width:100%;min-height:68px}.tv-info{min-height:115px;width:100%}
 @media(max-width:600px){.chart{height:390px}main{padding:10px}}
 .history-status{font-weight:bold}.history-hit{color:#42e6a4}.history-stop{color:#ff8d8d}.history-open{color:#ffd166}</style>
@@ -796,7 +796,7 @@ function renderCryptoOptions(){
   if(optionRisk&&((coin==='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'))||(coin!=='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'||signal==='EARLY BUY CALL'||signal==='EARLY BUY PUT'))))notifyTelegramStrongOption(coin,x.instrument_name,signal,entryUsd,spread,slUsd,tp1Usd,tp2Usd,tp3Usd,optionUsd(bid,underlying),optionUsd(ask,underlying),side,strike,contractExpiry,underlying,why);
   const fmtGreek=v=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?'—':Number(v).toFixed(4);
   const bidSize=Number(x.bid_size||0),askSize=Number(x.ask_size||0);
-  return '<tr><td>'+x.instrument_name+'</td><td>'+strike.toLocaleString('en-US')+'</td><td class="'+(side==='CALL'?'call-text':'put-text')+'">'+side+'</td><td class="'+(itm?'call-text':'')+'">'+moneynessLabel+'</td><td>'+optionMoney(optionUsd(bid,underlying))+'</td><td>'+optionMoney(optionUsd(ask,underlying))+'</td><td>'+optionMoney(markUsd)+'</td><td>'+(spread===null?'—':(spread*100).toFixed(2)+'%')+'</td><td>'+optionMoney(entryUsd)+'</td><td>'+optionMoney(slUsd)+'</td><td>'+optionMoney(tp1Usd)+'</td><td>'+optionMoney(tp2Usd)+'</td><td>'+optionMoney(tp3Usd)+'</td><td>'+fmtGreek(bidSize)+'</td><td>'+fmtGreek(askSize)+'</td><td>'+fmtGreek(x.delta)+'</td><td>'+fmtGreek(x.gamma)+'</td><td>'+fmtGreek(x.vega)+'</td><td>'+fmtGreek(x.theta)+'</td><td>'+fmtGreek(x.mark_iv)+'</td><td>'+oi.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td>'+vol.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td class="'+(signal==='WAIT'?'signal-neutral':side==='CALL'?'call-text':'put-text')+'">'+signal+(why?' ('+why+')':'')+'</td></tr>';
+  return '<tr><td>'+x.instrument_name+'</td><td>'+strike.toLocaleString('en-US')+'</td><td class="'+(side==='CALL'?'call-text':'put-text')+'">'+side+'</td><td class="'+(itm?'call-text':'')+'">'+moneynessLabel+'</td><td>'+optionMoney(optionUsd(bid,underlying))+'</td><td>'+optionMoney(optionUsd(ask,underlying))+'</td><td>'+optionMoney(markUsd)+'</td><td>'+(spread===null?'—':(spread*100).toFixed(2)+'%')+'</td><td>'+optionMoney(entryUsd)+'</td><td>'+optionMoney(slUsd)+'</td><td>'+optionMoney(tp1Usd)+'</td><td>'+optionMoney(tp2Usd)+'</td><td>'+optionMoney(tp3Usd)+'</td><td>'+fmtGreek(bidSize)+'</td><td>'+fmtGreek(askSize)+'</td><td>'+fmtGreek(x.delta)+'</td><td>'+fmtGreek(x.gamma)+'</td><td>'+fmtGreek(x.vega)+'</td><td>'+fmtGreek(x.theta)+'</td><td>'+fmtGreek(x.mark_iv)+'</td><td>'+oi.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td>'+vol.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td>'+(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'?'<span class="trade-ready">🟢 TRADE BUY — '+(side==='CALL'?'BUY CALL':'BUY PUT')+'</span>':signal==='EARLY BUY CALL'||signal==='EARLY BUY PUT'?'<span class="watch-alert">🟡 WATCH ALERT — TRADE नहीं</span>':'<span class="signal-neutral">⚪ WAIT</span>')+(why?' <span class="note">('+why+')</span>':'')+'</td></tr>';
  }).join(''):'<tr><td colspan="23">इस expiry/type/strike filter में कोई contract नहीं मिला।</td></tr>';
 }
 function calculateAdx(highs,lows,closes,period=14){
@@ -1206,13 +1206,14 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
  const candle=Number(window.cryptoLastGoodSignals?.[coin]?.candleTime||cryptoSignalLock[coin]?.candleTime||0);
  const stamp=String(candle||Math.floor(Date.now()/900000))+'_'+signal+'_'+contract;
  const key='tgDashboardOptionSignal_'+coin;
- const direction=side==='CALL'?'🟢 BUY CALL':'🔴 BUY PUT';
+ const isTradeSignal=signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT';
+ const direction=isTradeSignal?(side==='CALL'?'🟢 BUY CALL':'🟢 BUY PUT'):(side==='CALL'?'🟡 WATCH CALL':'🟡 WATCH PUT');
  const askUsd=optionUsd(Number(best.ask_price),Number(underlying));
  const bidUsd=optionUsd(Number(best.bid_price),Number(underlying));
  if(!(askUsd>0)||!(bidUsd>0))return;
  const levels=calculateOptionPremiumRisk(askUsd,window.cryptoLastGoodSignals?.[coin]?.atr,best,underlying);
  if(!levels)return;
- const message='🚨 DASHBOARD OPTION SIGNAL\n'+
+ const message=(isTradeSignal?'🟢 TRADE BUY ALERT — '+(side==='CALL'?'BUY CALL':'BUY PUT')+'\n':'🟡 WATCH ALERT — TRADE नहीं\n')+
   'Coin: '+coin+'\n'+direction+'\nContract: '+best.instrument_name+'\n'+
   'Strike: '+cryptoOptionStrike(best)+' | Expiry: '+expiryValue+'\n'+
   'Underlying: '+Number(underlying).toFixed(4)+' USD\n'+
@@ -1225,7 +1226,7 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
   'Spread: '+(((Number(best.ask_price)-Number(best.bid_price))/((Number(best.ask_price)+Number(best.bid_price))/2))*100).toFixed(2)+'% (max 10%)\n'+
   'RSI: '+fmt(window.cryptoLastGoodSignals?.[coin]?.rv)+' | EMA9: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e9)+' | EMA21: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e21)+'\n'+
   'Signal: '+signal+' | '+(why||'Dashboard confirmed direction')+'\n'+
-  'Dashboard signal only — कोई automatic order नहीं।';
+  (isTradeSignal?'🟢 TRADE BUY: 1H दिशा + live option quote + liquidity checks पास। Broker में BUY order से पहले contract/price फिर जाँचें।':'🟡 WATCH ONLY: अभी BUY order न लें; 1H/option trade conditions पूरी नहीं हुईं।')+'\nकोई automatic order नहीं।';
  sendTelegramDeduped(key,stamp,message,e=>telegramStatus('Dashboard option Telegram alert failed: '+e.message));
 }
 function notifyCryptoDataError(coin,message){
