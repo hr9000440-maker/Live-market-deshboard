@@ -79,12 +79,25 @@ def analyze(coin,interval):
       "rsi":rv,"ema9":e9,"ema21":e21,"candle":int(rows[-1][0]),"interval":interval}
 
 def send(msg):
-    if not TOKEN or not CHAT:
-      print("Telegram secrets missing; signal printed to Actions log only."); return
+    names = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN", "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
+    tokens = list(dict.fromkeys(os.getenv(name, "").strip() for name in names if os.getenv(name, "").strip()))
+    if not tokens or not CHAT:
+      raise RuntimeError("Telegram token/chat ID secrets missing")
     body=json.dumps({"chat_id":CHAT,"text":msg}).encode()
-    req=urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/sendMessage",data=body,headers={"Content-Type":"application/json"})
-    with urllib.request.urlopen(req,timeout=15) as r: result=json.loads(r.read())
-    if not result.get("ok"): raise RuntimeError(result.get("description","Telegram send failed"))
+    errors=[]
+    for token in tokens:
+      req=urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",data=body,headers={"Content-Type":"application/json"})
+      try:
+        with urllib.request.urlopen(req,timeout=15) as r: result=json.loads(r.read())
+        if result.get("ok"): return True
+        errors.append(str(result.get("description","Telegram send failed")))
+      except urllib.error.HTTPError as e:
+        detail=e.read().decode("utf-8","replace")
+        errors.append(f"HTTP {e.code}: {detail[:120]}")
+        if e.code == 401: continue
+      except Exception as e:
+        errors.append(type(e).__name__+": "+str(e)[:120])
+    raise RuntimeError("Telegram delivery failed for all configured aliases: "+" | ".join(errors))
 
 def main():
   for coin in COINS:
@@ -120,7 +133,10 @@ def main():
       # Rate-limit repeated errors to one per coin per hour.
       hour=str(int(__import__("time").time()//3600)); key=f"error_{coin}"
       if STATE.get(key)!=hour:
-        send(err); STATE[key]=hour; save_state()
+        try:
+          send(err); STATE[key]=hour; save_state()
+        except Exception as delivery_error:
+          print(f"{coin}: Telegram error-alert delivery failed: {delivery_error}")
 
   save_state()
 
