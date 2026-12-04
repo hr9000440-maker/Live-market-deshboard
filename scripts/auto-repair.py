@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Conservative self-healing: restore damaged generated JSON from git history and retry transient failed jobs."""
-import datetime as dt, json, os, subprocess, sys, urllib.request, urllib.parse, urllib.error
+import datetime as dt, io, json, os, subprocess, sys, urllib.request, urllib.parse, urllib.error, zipfile
 
 REPO = "hr9000440-maker/Live-market-deshboard"
 API = "https://api.github.com"
@@ -62,7 +62,12 @@ def retry_failed(token):
           try:
             req=urllib.request.Request(API+"/repos/"+REPO+"/actions/jobs/"+str(job["id"])+"/logs",headers={
               "Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","User-Agent":"dashboard-safe-auto-repair"})
-            with urllib.request.urlopen(req,timeout=25) as r: logs=r.read(1500000).decode("utf-8","replace").lower()
+            with urllib.request.urlopen(req,timeout=25) as r: raw_logs=r.read(5000000)
+            try:
+              with zipfile.ZipFile(io.BytesIO(raw_logs)) as archive:
+                logs="\\n".join(archive.read(name).decode("utf-8","replace") for name in archive.namelist() if not name.endswith("/")).lower()
+            except zipfile.BadZipFile:
+              logs=raw_logs.decode("utf-8","replace").lower()
             if any(marker in logs for marker in TRANSIENT): evidence.append(job.get("name",str(job["id"])))
           except Exception as exc: REPORT["warnings"].append(wf+" log check: "+str(exc)[:100])
         if evidence:
