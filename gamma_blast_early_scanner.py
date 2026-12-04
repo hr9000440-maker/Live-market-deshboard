@@ -12,6 +12,9 @@ from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, cho
 COINS = ("BTC", "ETH", "BNB", "ZEC")
 STATE = "state/gamma_blast_snapshots.json"
 USD_INR = 95.0
+# Executable ASK premium converted to INR; not total lot cost.
+MIN_PREMIUM_INR = 1.0
+MAX_PREMIUM_INR = 100.0
 MAX_SPREAD = 0.08
 MIN_PREMIUM_MOVE = 0.04
 MIN_VOLUME_RATIO = 1.20
@@ -101,14 +104,21 @@ def pick_contract(payload, side, underlying):
         mid = (bid+ask)/2
         spread = (ask-bid)/mid if mid else 999
         if spread > MAX_SPREAD: continue
+        # Normalize USD-quoted and underlying-coin-quoted provider rows.
         is_usd = any(k in str(payload.get("source","")).lower() for k in ("paradex","bybit","binance"))
         factor = 1 if is_usd else underlying
+        bid_usd, ask_usd, mark_usd = bid*factor, ask*factor, mark*factor
+        bid_inr, ask_inr, mark_inr = bid_usd*USD_INR, ask_usd*USD_INR, mark_usd*USD_INR
+        if not (MIN_PREMIUM_INR <= ask_inr <= MAX_PREMIUM_INR and
+                MIN_PREMIUM_INR <= mark_inr <= MAX_PREMIUM_INR):
+            continue
         candidates.append({
             "name": name, "strike": strike, "expiry": expiry,
-            "bid": bid*factor, "ask": ask*factor, "mark": mark*factor,
+            "bid": bid_usd, "ask": ask_usd, "mark": mark_usd,
+            "bid_inr": bid_inr, "ask_inr": ask_inr, "mark_inr": mark_inr,
             "oi": oi, "volume": volume, "spread": spread, "otm": otm
         })
-    if not candidates: raise RuntimeError("No liquid near-OTM contract passed bid/ask, OI, volume and spread filters")
+    if not candidates: raise RuntimeError("No executable ₹1–₹100 premium near-OTM contract passed live bid/ask, OI, volume and spread filters")
     return min(candidates, key=lambda x: (abs(x["otm"]-1.0), x["spread"]))
 
 def load_state():
@@ -168,10 +178,10 @@ def main():
                 if state["alerts"].get(alert_key)==candle_stamp: continue
                 entry=opt["ask"]
                 message=(
-                    "⚡ GAMMA BLAST — EARLY MOVEMENT ALERT\n"
+                    "💎 HERO ZERO / GAMMA BLAST — ₹1–₹100 PREMIUM\n"
                     f"Coin: {coin} | {trig['direction']}\nContract: {opt['name']}\n"
-                    f"Underlying: {underlying:.2f} USD | Entry reference (ASK): {entry:.4f} USD\n"
-                    f"Bid: {opt['bid']:.4f} | Ask: {opt['ask']:.4f} | Spread: {opt['spread']*100:.2f}%\n"
+                    f"Underlying: {underlying:.2f} USD | Entry reference (ASK): ₹{opt['ask_inr']:.2f} estimated / {entry:.6f} USD\n"
+                    f"Premium band: ₹{MIN_PREMIUM_INR:.0f}–₹{MAX_PREMIUM_INR:.0f} | Mark: ₹{opt['mark_inr']:.2f} | Bid: ₹{opt['bid_inr']:.2f} | Spread: {opt['spread']*100:.2f}%\n"
                     f"Premium momentum: +{prem_change*100:.1f}% in {age:.1f} min | OTM: {opt['otm']:.2f}%\n"
                     f"OI: {opt['oi']:.0f} | OI change since snapshot: {oi_delta*100:+.2f}%\n"
                     f"24h option volume: {opt['volume']:.4g} | volume change: +{vol_delta:.4g}\n"
@@ -179,7 +189,7 @@ def main():
                     f"🛑 Indicative SL (-25%): {entry*.75:.4f}\n"
                     f"🎯 TP1 (+25%): {entry*1.25:.4f} | TP2 (+50%): {entry*1.50:.4f} | TP3 (+75%): {entry*1.75:.4f}\n"
                     f"Sources: {trig['sources']} + {payload.get('source','unknown')}\n"
-                    "Early-momentum alert only; quotes/OI may lag, targets are not guaranteed. No order is placed."
+                    "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. Early-momentum signal only; quotes/OI may lag, targets are not guaranteed. No order is placed."
                 )
                 telegram(message)
                 state["alerts"][alert_key]=candle_stamp
