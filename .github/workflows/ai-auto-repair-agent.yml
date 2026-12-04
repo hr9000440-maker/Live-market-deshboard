@@ -24,7 +24,7 @@ jobs:
           python-version: "3.11"
       - name: Run cautious AI repair agent
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          OPENAI_API_KEY: \${{ secrets.OPENAI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_REPAIR_MODEL: gpt-4.1-mini
         run: python scripts/ai_repair_agent.py
