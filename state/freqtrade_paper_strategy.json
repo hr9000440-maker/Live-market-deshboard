@@ -16,16 +16,18 @@
       "candle_body_ratio": 0.592,
       "macd_hist": -55.39440991,
       "entry_time": 1796350500000,
-      "last_processed_candle": 1796364000000,
+      "last_processed_candle": 1796369400000,
       "stage": 0,
       "remaining_weight": 1.0,
       "net_pnl_pct": 0.0,
-      "best_price": 51450.0,
+      "best_price": 51390.16,
       "status": "ACTIVE",
       "strategy": "Freqtrade-inspired 1h EMA21/50 + 5m Donchian20/ADX/Volume/ATR",
       "market_data": "Binance Spot 1h + Binance Spot"
-    },
-    "BNB": {
+    }
+  },
+  "history": [
+    {
       "coin": "BNB",
       "side": -1,
       "direction": "SHORT",
@@ -42,20 +44,22 @@
       "entry_time": 1796350500000,
       "last_processed_candle": 1796364000000,
       "stage": 1,
-      "remaining_weight": 0.5,
-      "net_pnl_pct": 0.5531,
+      "remaining_weight": 0.0,
+      "net_pnl_pct": 1.1431,
       "best_price": 505.68,
-      "status": "ACTIVE",
+      "status": "BREAKEVEN_OR_TRAIL_HIT",
       "strategy": "Freqtrade-inspired 1h EMA21/50 + 5m Donchian20/ADX/Volume/ATR",
-      "market_data": "Binance Spot 1h + Binance Spot"
+      "market_data": "Binance Spot 1h + Binance Spot",
+      "exit_price": 508.2225,
+      "exit_time": 1796369400000,
+      "closed_at_utc": "2026-12-04T07:38:44.574231+00:00"
     }
-  },
-  "history": [],
+  ],
   "last_candle": {
     "BTC": 1796350500000,
-    "ETH": 1796364000000,
-    "BNB": 1796350500000,
-    "ZEC": 1796364000000,
-    "DOGE": 1796364000000
+    "ETH": 1796369400000,
+    "BNB": 1796369400000,
+    "ZEC": 1796369400000,
+    "DOGE": 1796369400000
   }
 }
