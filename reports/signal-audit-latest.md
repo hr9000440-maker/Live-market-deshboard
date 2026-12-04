@@ -1,6 +1,6 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-04T13:23:56.693667+00:00
+Generated (UTC): 2026-12-04T15:08:12.618850+00:00
 
 ## Summary
 - Total tracked signals: **38**
@@ -59,9 +59,9 @@ Generated (UTC): 2026-12-04T13:23:56.693667+00:00
 | ETH | ETH-29NOV26-1620-P | STOPPED | 0 | +0.00% | -31.24% | 25.6 | 2.57 | 55% | 29.0 | -1.11937 | 0.20% | GOOD — ADX/MACD/Volume aligned |
 | DOGE | DOGE_USDT-20261225-0.07-P | STOPPED | 0 | +0.00% | -26.86% | 24.7 | 2.28 | 55% | 29.1 | -0.00004 | 0.18% | GOOD — ADX/MACD/Volume aligned |
 | BTC | BTC-11DEC26-61000-C | STOPPED | 0 | +0.00% | -3.55% | 71.3 | 3.95 | 67% | 48.8 | 19.20682 | 0.11% | GOOD — ADX/MACD/Volume aligned |
-| BTC | BTC-5DEC26-51000-P | ACTIVE | 0 | +0.00% | -40.55% | 38.5 | 0.99 | 51% | 14.1 | 64.03957 | 2.26% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
-| BTC | BTC-5DEC26-51000-P | ACTIVE | 0 | +0.00% | -40.57% | 37.8 | 0.93 | 30% | 15.5 | 91.36963 | 1.98% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
-| BTC | BTC-5DEC26-52000-P | ACTIVE | 0 | +0.00% | -14.68% | 37.8 | 0.93 | 30% | 15.5 | 91.36963 | 1.98% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-5DEC26-51000-P | ACTIVE | 0 | +0.00% | -29.82% | 38.5 | 0.99 | 51% | 14.1 | 64.03957 | 2.26% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-5DEC26-51000-P | ACTIVE | 0 | +0.00% | -29.85% | 37.8 | 0.93 | 30% | 15.5 | 91.36963 | 1.98% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-5DEC26-52000-P | ACTIVE | 0 | +0.00% | -0.94% | 37.8 | 0.93 | 30% | 15.5 | 91.36963 | 1.98% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
 
 ## Audit limitations
 
