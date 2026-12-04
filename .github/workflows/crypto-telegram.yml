@@ -1,7 +1,14 @@
-name: Crypto Telegram Signals
+name: Eight Coin 15m Telegram Signals
 
-# Automated 1H closed-candle underlying direction alerts from public Spot candles; signal-only, no orders.
+# Signals use completed 15m Spot candles only. The five-minute cron is polling cadence, not a signal timeframe.
 on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/crypto-telegram.js
+      - .github/workflows/crypto-telegram.yml
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +31,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Fetch closed candles and send Telegram alerts
+      - name: Fetch completed 15m candles and send Telegram alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
