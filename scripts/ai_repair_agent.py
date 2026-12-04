@@ -17,7 +17,8 @@ ALLOWED_EXACT = {
     "jackpot_option_signals.py", "institutional_1h_advisor.py",
     "hybrid_advisor.py", "big_player_advisor.py",
 }
-ALLOWED_PREFIXES = ("scripts/", "tests/")
+ALLOWED_PREFIXES = ("scripts/",)
+SELF_PATH = "scripts/ai_repair_agent.py"
 
 def redact(text):
     text = re.sub(r"(?i)\b\d{8,12}:[A-Za-z0-9_-]{30,}\b", "[REDACTED_TELEGRAM_TOKEN]", text)
@@ -60,7 +61,7 @@ def get_logs(token,run):
 
 def is_allowed(path):
     if path in ALLOWED_EXACT: return True
-    return any(path.startswith(p) and path.endswith(".py") and ".." not in path.split("/") for p in ALLOWED_PREFIXES)
+    return path != SELF_PATH and any(path.startswith(p) and path.endswith(".py") and ".." not in path.split("/") for p in ALLOWED_PREFIXES)
 
 def source_bundle():
     candidates=list(ALLOWED_EXACT)
