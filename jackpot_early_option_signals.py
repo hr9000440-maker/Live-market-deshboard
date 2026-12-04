@@ -186,11 +186,11 @@ def best_zero_hero_option(coin, direction, underlying, payload):
                 vol = float(row.get("volume") or 0)
             except (TypeError, ValueError):
                 continue
-            if strike <= 0 or bid <= 0 or ask < bid or ask <= 0 or (oi <= 0 and vol <= 0):
+            if strike <= 0 or bid <= 0 or ask < bid or ask <= 0 or oi <= 0 or vol <= 0:
                 rejects["quote_or_liquidity"] += 1
                 continue
             otm_pct = ((strike - underlying) / underlying * 100) if wanted == "C" else ((underlying - strike) / underlying * 100)
-            if not 0.2 <= otm_pct <= 20.0:
+            if not 0.2 <= otm_pct <= 70.0:
                 rejects["otm"] += 1
                 continue
             mid = (bid + ask) / 2.0
@@ -218,7 +218,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | filter rejects: " + ", ".join(f"{k}={v}" for k, v in rejects.items())
-    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–70% OTM, <=10% spread और OI/volume के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–70% OTM, positive OI+Volume और <=10% spread के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
