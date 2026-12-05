@@ -9,7 +9,7 @@ from options_strong_signals import (
     OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram
 )
 
-JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
+JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT")
 STATE_PATH = "state/jackpot_option_signals.json"
 TP1_MULTIPLIER = 2.0
 TP2_MULTIPLIER = 5.0
@@ -92,6 +92,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
         "BNB": ("gate.io",),
         "ZEC": ("paradex", "derive"),
         "DOGE": ("bybit", "binance", "gate.io"),
+        "MNT": ("bybit",),
     }
     if not any(provider in source.lower() for provider in allowed_sources.get(coin, ())):
         raise RuntimeError(f"{coin} के लिए अनुमत live option provider नहीं मिला: {source or 'unknown'}")
@@ -164,7 +165,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
             continue
         # Dashboard normalizes most option premiums to underlying-coin units.
         # Bybit DOGE premiums are already USDT, so do not multiply those quotes again.
-        quote_is_usd = coin == "DOGE" and "bybit" in source.lower()
+        quote_is_usd = coin in ("DOGE", "MNT") and "bybit" in source.lower()
         bid_usd = bid if quote_is_usd else bid * underlying
         ask_usd = ask if quote_is_usd else ask * underlying
         premium_inr = ask_usd * 95.0
