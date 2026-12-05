@@ -299,14 +299,14 @@ def crypto_options(coin):
     underlying = None
     source = None
     if coin in ("DOGE", "MNT"):
-        # Bybit public coin + " options market data. Read-only; no account key or order API.
-        # Discover DOGE contracts robustly, with a fallback to the documented All listing.
+        # Bybit public MNT/DOGE options market data. Read-only; no account key or order API.
+        # Discover requested coin contracts, with a fallback to the documented All listing.
         try:
             base_payload = _fetch_json("https://api.bybit.com/v5/market/option-base-coins?underlyingType=0")
             if base_payload.get("retCode") != 0:
                 raise RuntimeError("Bybit base-coin discovery: " + str(base_payload.get("retMsg", "unknown error")))
             base_rows = (base_payload.get("result") or {}).get("list") or []
-            doge_base = next((x for x in base_rows if str(x.get("baseCoin", "")).upper() == coin), None)
+            listed_base = next((x for x in base_rows if str(x.get("baseCoin", "")).upper() == coin), None)
             # Do not reject solely on hasSymbol: the instrument catalogue is the
             # authoritative source and Bybit's discovery flag can lag listings.
 
@@ -315,13 +315,13 @@ def crypto_options(coin):
                 raise RuntimeError("Bybit instruments API: " + str(instruments_payload.get("retMsg", "unknown error")))
             instruments = (instruments_payload.get("result") or {}).get("list") or []
             # Some API edge nodes may ignore the baseCoin filter; use documented All listing as fallback.
-            if not any(str(x.get("baseCoin", "")).upper() == "DOGE" for x in instruments if isinstance(x, dict)):
+            if not any(str(x.get("baseCoin", "")).upper() == coin for x in instruments if isinstance(x, dict)):
                 all_payload = _fetch_json("https://api.bybit.com/v5/market/instruments-info?category=option&baseCoin=All&status=Trading&limit=1000")
                 if all_payload.get("retCode") != 0:
                     raise RuntimeError("Bybit fallback instruments API: " + str(all_payload.get("retMsg", "unknown error")))
                 instruments = (all_payload.get("result") or {}).get("list") or []
             instruments = [x for x in instruments if isinstance(x, dict)
-                           and str(x.get("baseCoin", "")).upper() == "DOGE"
+                           and str(x.get("baseCoin", "")).upper() == coin
                            and str(x.get("status", "TRADING")).upper() in ("TRADING", "PRELAUNCH", "DELIVERING")]
 
             tickers_payload = _fetch_json("https://api.bybit.com/v5/market/tickers?category=option&baseCoin=" + coin + "")
@@ -382,7 +382,7 @@ def crypto_options(coin):
                 })
             source = "Bybit public options API"
             if not rows:
-                errors.append("Bybit confirms coin + " options, but no active contracts/quotes were returned")
+                errors.append("Bybit confirms " + coin + " options, but no active contracts/quotes were returned")
         except Exception as exc:
             errors.append("Bybit: " + str(exc)[:180])
 
