@@ -160,7 +160,7 @@ def main():
       # it is venue/account-specific and Binance exchangeInfo may return HTTP 451
       # in restricted regions. Such metadata must never add noise or affect signals.
       budget_warning = "\nℹ️ Minimum order rules not checked (signal-only alert; no orders placed).";
-      typ="CONFIRMED 15M"
+      typ="MOVEMENT 5M"
       stamp=f"{typ}|{chosen['side']}|{chosen['candle']}"
       key=f"signal_{coin}"
       if STATE.get(key)==stamp:
