@@ -3,6 +3,29 @@
   "budget_inr": 500,
   "open_trades": [
     {
+      "id": "BNB:BUY:1796458500000",
+      "coin": "BNB",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 445.58,
+      "sl": 441.07914285714287,
+      "tp1": 449.3307142857143,
+      "tp2": 453.08142857142855,
+      "tp3": 456.83214285714286,
+      "qty": 0.0118119257927574,
+      "budget_inr": 500,
+      "rsi": 67.45,
+      "ema9": 442.14717628405356,
+      "ema21": 439.6627426139683,
+      "opened_at": "2026-12-05T08:39:14.831123+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796458500000
+    },
+    {
       "id": "ETH:SELL:1796428800000",
       "coin": "ETH",
       "side": "SELL",
@@ -1074,12 +1097,12 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-05T04:42:49.058078+00:00",
+  "last_update": "2026-12-05T08:39:26.547894+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1796428800000",
     "BTC": "BTC:SELL:1796428800000",
     "ETH": "ETH:SELL:1796428800000",
-    "BNB": "BNB:SELL:1796437800000"
+    "BNB": "BNB:BUY:1796458500000"
   }
 }
