@@ -115,10 +115,11 @@ def analyze(coin):
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
     tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(max(1,len(rows)-14),len(rows))]
     atr=sum(tr)/max(1,len(tr)); side="WAIT"
-    if entry>e9 and e9>e21 and rv>=45 and entry>o[-1]: side="BUY / LONG"
-    # Crash override: do not reject a genuine 5m breakdown just because RSI
-    # has already fallen below 25 or EMA9/21 have not fully crossed yet.
-    elif entry<e9 and rv<50 and entry<o[-1] and (o[-1]-entry)/max(o[-1],1e-12)>=0.002: side="SELL / SHORT"
+    prior_high=max(h[-4:-1]); prior_low=min(l[-4:-1])
+    move_pct=(entry-o[-1])/max(o[-1],1e-12)
+    # Movement-first: volume, RSI and EMA alignment are diagnostic only, not gates.
+    if entry>o[-1] and (entry>prior_high or move_pct>=0.0005): side="BUY / LONG"
+    elif entry<o[-1] and (entry<prior_low or move_pct<=-0.0005): side="SELL / SHORT"
     return {"side":side,"entry":entry,"sl":entry-1.2*atr if side=="BUY / LONG" else entry+1.2*atr if side=="SELL / SHORT" else None,
       "tp1":entry+atr if side=="BUY / LONG" else entry-atr if side=="SELL / SHORT" else None,
       "tp2":entry+2*atr if side=="BUY / LONG" else entry-2*atr if side=="SELL / SHORT" else None,
