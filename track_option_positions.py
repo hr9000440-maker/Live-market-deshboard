@@ -237,11 +237,11 @@ def main():
                     alerted.update(newly_crossed)
                     p["movement_milestones_alerted"] = sorted(alerted)
                     extra_msgs.append(
-                        f"📈 LIVE TRADE MOVEMENT — MILESTONE CROSSED\\n{coin} {p['contract']}\\n"
-                        f"Paper Entry: {movement_entry:.4f} USD\\nCurrent Bid/Mark: {premium:.4f} USD\\n"
-                        f"Peak Premium: {max(float(p.get('peak') or movement_entry), premium):.4f} USD\\n"
-                        f"Entry से बढ़त: {movement_pct:+.2f}% | Peak बढ़त: {peak_pct:+.2f}%\\n"
-                        f"नए पार हुए स्तर: {', '.join('+' + str(x) + '%' for x in newly_crossed)}\\n"
+                        f"📈 LIVE TRADE MOVEMENT — MILESTONE CROSSED\n{coin} {p['contract']}\n"
+                        f"Paper Entry: {movement_entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\n"
+                        f"Peak Premium: {max(float(p.get('peak') or movement_entry), premium):.4f} USD\n"
+                        f"Entry से बढ़त: {movement_pct:+.2f}% | Peak बढ़त: {peak_pct:+.2f}%\n"
+                        f"नए पार हुए स्तर: {', '.join('+' + str(x) + '%' for x in newly_crossed)}\n"
                         "Live quote tracking only — no real order placed."
                     )
             suggested_entry=float(p["entry"])
