@@ -13,63 +13,63 @@ def save_state():
     with open(STATE_FILE,"w") as f: json.dump(STATE,f)
 
 def candles(symbol):
-    """Use completed 5m perpetual futures candles only; never substitute spot prices."""
+    """Use completed 15m perpetual futures candles only; never substitute spot prices."""
     pair = symbol + "USDT"
     errors = []
 
     # Binance USD-M perpetual futures are the primary feed.
     try:
-        url = f"https://fapi.binance.com/fapi/v1/klines?symbol={pair}&interval=5m&limit=100"
+        url = f"https://fapi.binance.com/fapi/v1/klines?symbol={pair}&interval=15m&limit=100"
         req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
         with urllib.request.urlopen(req, timeout=12) as r:
             rows = json.loads(r.read())
         if not isinstance(rows, list) or len(rows) < 35:
-            raise ValueError("Binance Futures returned too few completed 5m candles")
+            raise ValueError("Binance Futures returned too few completed 15m candles")
         rows = sorted(rows, key=lambda x: int(x[0]))
         return rows[:-1]
     except Exception as e:
-        errors.append("Binance Futures 5m: " + str(e)[:140])
+        errors.append("Binance Futures 15m: " + str(e)[:140])
 
     # Bybit linear USDT perpetual fallback. Its response is newest-first.
     try:
-        url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={pair}&interval=5&limit=100"
+        url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={pair}&interval=15&limit=100"
         req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
         with urllib.request.urlopen(req, timeout=12) as r:
             payload = json.loads(r.read())
         result = payload.get("result", {}) if isinstance(payload, dict) else {}
         source_rows = result.get("list", [])
         if payload.get("retCode") != 0 or len(source_rows) < 35:
-            raise ValueError("Bybit linear futures returned too few 5m candles: " + str(payload.get("retMsg", "")))
+            raise ValueError("Bybit linear futures returned too few 15m candles: " + str(payload.get("retMsg", "")))
         rows = []
         for x in source_rows:
             ts = int(x[0])
-            rows.append([ts, str(x[1]), str(x[2]), str(x[3]), str(x[4]), str(x[5]), ts + 299999])
+            rows.append([ts, str(x[1]), str(x[2]), str(x[3]), str(x[4]), str(x[5]), ts + 899999])
         rows.sort(key=lambda x: int(x[0]))
         return rows[:-1]
     except Exception as e:
-        errors.append("Bybit linear Futures 5m: " + str(e)[:140])
+        errors.append("Bybit linear Futures 15m: " + str(e)[:140])
 
     # Gate.io USDT perpetual fallback.
     try:
-        url = f"https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract={symbol}_USDT&interval=5m&limit=100"
+        url = f"https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract={symbol}_USDT&interval=15m&limit=100"
         req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
         with urllib.request.urlopen(req, timeout=12) as r:
             data = json.loads(r.read())
         if not isinstance(data, list) or len(data) < 35:
-            raise ValueError("Gate.io futures returned too few 5m candles")
+            raise ValueError("Gate.io futures returned too few 15m candles")
         rows = []
         for x in data:
             if isinstance(x, dict):
                 ts = int(x.get("t", 0)) * 1000
-                rows.append([ts, str(x.get("o", 0)), str(x.get("h", 0)), str(x.get("l", 0)), str(x.get("c", 0)), str(x.get("v", 0)), ts + 299999])
+                rows.append([ts, str(x.get("o", 0)), str(x.get("h", 0)), str(x.get("l", 0)), str(x.get("c", 0)), str(x.get("v", 0)), ts + 899999])
         rows.sort(key=lambda x: int(x[0]))
         if len(rows) < 35:
-            raise ValueError("Gate.io futures 5m candle format unavailable")
+            raise ValueError("Gate.io futures 15m candle format unavailable")
         return rows[:-1]
     except Exception as e:
-        errors.append("Gate.io Futures 5m: " + str(e)[:140])
+        errors.append("Gate.io Futures 15m: " + str(e)[:140])
 
-    raise RuntimeError("all 5m perpetual futures feeds failed: " + " | ".join(errors))
+    raise RuntimeError("all 15m perpetual futures feeds failed: " + " | ".join(errors))
 
 def ema(values,period):
     k=2/(period+1); out=values[0]
@@ -133,7 +133,7 @@ def analyze(coin):
     return {"side":side,"entry":entry,"sl":sl,"tp1":tp1,"tp2":tp2,"tp3":tp3,"tp4":tp4,
       "atr":atr,"move_pct":((entry-previous_close)/max(previous_close,1e-12))*100,
       "rsi":rv,"ema9":e9,"ema21":e21,"open":o[-1],"previous_close":previous_close,
-      "candle":int(rows[-1][0]),"interval":"5m"}
+      "candle":int(rows[-1][0]),"interval":"15m"}
 
 def send(msg):
     names = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN", "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
@@ -159,12 +159,12 @@ def send(msg):
 def main():
   for coin in COINS:
     try:
-      signal5m=analyze(coin)
-      # Direction is determined only from the latest CLOSED 5m candle.
-      if signal5m["side"] == "WAIT":
-        print(f"{coin}: NO CONFIRMED 5m SIGNAL | close={signal5m['entry']:.8g} open={signal5m['open']:.8g} prev={signal5m['previous_close']:.8g} RSI={signal5m['rsi']:.1f} EMA9={signal5m['ema9']:.8g} EMA21={signal5m['ema21']:.8g}")
+      signal15m=analyze(coin)
+      # Direction is determined only from the latest CLOSED 15m candle.
+      if signal15m["side"] == "WAIT":
+        print(f"{coin}: NO CONFIRMED 15m SIGNAL | close={signal15m['entry']:.8g} open={signal15m['open']:.8g} prev={signal15m['previous_close']:.8g} RSI={signal15m['rsi']:.1f} EMA9={signal15m['ema9']:.8g} EMA21={signal15m['ema21']:.8g}")
         continue
-      chosen=signal5m
+      chosen=signal15m
       # This workflow is signal-only and never places orders.
       # Exchange minimum-order metadata is deliberately not queried here:
       # it is venue/account-specific and Binance exchangeInfo may return HTTP 451
@@ -180,13 +180,13 @@ def main():
            f"Market SL (1.2× ATR): {chosen['sl']:.8g}\n"
            f"TP1 (1.5× ATR): {chosen['tp1']:.8g}\nTP2 (3× ATR): {chosen['tp2']:.8g}\n"
            f"TP3 (5× ATR): {chosen['tp3']:.8g}\nTP4 (8× ATR): {chosen['tp4']:.8g}\n"
-           f"ATR 14: {chosen['atr']:.8g} | 5m move vs previous close: {chosen['move_pct']:.3f}%\n"
+           f"ATR 14: {chosen['atr']:.8g} | 15m move vs previous close: {chosen['move_pct']:.3f}%\n"
            f"RSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\n"
-           f"Closed 5m candle UTC: {chosen['candle']}\n"
-           "Targets are ATR-based projections, not guaranteed; monitor each new 5m close. Signal only; no orders." + budget_warning)
+           f"Closed 15m candle UTC: {chosen['candle']}\n"
+           "Targets are ATR-based projections, not guaranteed; monitor each new 15m close. Signal only; no orders." + budget_warning)
       one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
                 f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP4 {chosen['tp4']:.8g} | "
-                f"5m move {chosen['move_pct']:.2f}%")
+                f"15m move {chosen['move_pct']:.2f}%")
       print(one_line)
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
