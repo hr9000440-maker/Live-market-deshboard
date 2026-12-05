@@ -284,7 +284,7 @@ def _fetch_json(url, timeout=12, retries=3):
 def crypto_options(coin):
     """Read-only public option-chain proxy; keeps browser CORS out of the data path."""
     coin = coin.upper()
-    if coin not in ("BTC", "ETH", "ZEC", "DOGE", "BNB"):
+    if coin not in ("BTC", "ETH", "ZEC", "DOGE", "BNB", "MNT"):
         return jsonify({"error": "unsupported coin", "coin": coin}), 400
     now = time.monotonic()
     with _options_cache_lock:
@@ -298,19 +298,19 @@ def crypto_options(coin):
     rows = []
     underlying = None
     source = None
-    if coin == "DOGE":
-        # Bybit public DOGE options market data. Read-only; no account key or order API.
+    if coin in ("DOGE", "MNT"):
+        # Bybit public coin + " options market data. Read-only; no account key or order API.
         # Discover DOGE contracts robustly, with a fallback to the documented All listing.
         try:
             base_payload = _fetch_json("https://api.bybit.com/v5/market/option-base-coins?underlyingType=0")
             if base_payload.get("retCode") != 0:
                 raise RuntimeError("Bybit base-coin discovery: " + str(base_payload.get("retMsg", "unknown error")))
             base_rows = (base_payload.get("result") or {}).get("list") or []
-            doge_base = next((x for x in base_rows if str(x.get("baseCoin", "")).upper() == "DOGE"), None)
+            doge_base = next((x for x in base_rows if str(x.get("baseCoin", "")).upper() == coin), None)
             # Do not reject solely on hasSymbol: the instrument catalogue is the
             # authoritative source and Bybit's discovery flag can lag listings.
 
-            instruments_payload = _fetch_json("https://api.bybit.com/v5/market/instruments-info?category=option&baseCoin=DOGE&limit=1000")
+            instruments_payload = _fetch_json("https://api.bybit.com/v5/market/instruments-info?category=option&baseCoin=" + coin + "&limit=1000")
             if instruments_payload.get("retCode") != 0:
                 raise RuntimeError("Bybit instruments API: " + str(instruments_payload.get("retMsg", "unknown error")))
             instruments = (instruments_payload.get("result") or {}).get("list") or []
@@ -324,7 +324,7 @@ def crypto_options(coin):
                            and str(x.get("baseCoin", "")).upper() == "DOGE"
                            and str(x.get("status", "TRADING")).upper() in ("TRADING", "PRELAUNCH", "DELIVERING")]
 
-            tickers_payload = _fetch_json("https://api.bybit.com/v5/market/tickers?category=option&baseCoin=DOGE")
+            tickers_payload = _fetch_json("https://api.bybit.com/v5/market/tickers?category=option&baseCoin=" + coin + "")
             if tickers_payload.get("retCode") != 0:
                 raise RuntimeError("Bybit tickers API: " + str(tickers_payload.get("retMsg", "unknown error")))
             tickers = (tickers_payload.get("result") or {}).get("list") or []
@@ -333,7 +333,7 @@ def crypto_options(coin):
             for item in instruments:
                 symbol = str(item.get("symbol") or "").upper()
                 parts = symbol.split("-")
-                if len(parts) < 5 or parts[0] != "DOGE":
+                if len(parts) < 5 or parts[0] != coin:
                     continue
                 try:
                     strike = float(parts[2])
@@ -364,7 +364,7 @@ def crypto_options(coin):
                     underlying = index_price
                 # Bybit USDT-settled option premiums are already USDT values.
                 rows.append({
-                    "instrument_name": "DOGE-" + expiry + "-" + format(strike, "g") + "-" + option_type,
+                    "instrument_name": coin + "-" + expiry + "-" + format(strike, "g") + "-" + option_type,
                     "exchange_symbol": symbol,
                     "strike": strike,
                     "option_type": option_type,
@@ -376,12 +376,18 @@ def crypto_options(coin):
                     "volume": quote.get("volume24h", 0),
                     "underlying_price": index_price,
                     "min_trade_amount": (item.get("lotSizeFilter") or {}).get("minOrderQty", 0),
+                    "delta": quote.get("delta"), "gamma": quote.get("gamma"),
+                    "vega": quote.get("vega"), "theta": quote.get("theta"),
+                    "mark_iv": quote.get("markIv"),
                 })
             source = "Bybit public options API"
             if not rows:
-                errors.append("Bybit confirms DOGE options, but no active contracts/quotes were returned")
+                errors.append("Bybit confirms coin + " options, but no active contracts/quotes were returned")
         except Exception as exc:
             errors.append("Bybit: " + str(exc)[:180])
+
+        if coin == "MNT" and not rows:
+            return jsonify({"error": "MNT options data unavailable from Bybit", "details": errors[-4:], "coin": coin, "source": "Bybit public options API", "rows": [], "underlying": underlying, "updated_at": _utc_now(), "count": 0}), 502
 
         # Binance public European Options API fallback. This is also read-only:
         # it fetches listed DOGE contracts and public quotes only; no order endpoints.
@@ -455,12 +461,12 @@ def crypto_options(coin):
                 errors.append("Binance: " + str(exc)[:180])
             if not rows:
                 # Gate.io public Options API fallback. Read-only market endpoints;
-                # discover DOGE underlying first so unsupported pairs are never fabricated.
+                # discover coin + " underlying first so unsupported pairs are never fabricated.
                 try:
                     gate_underlyings = _fetch_json("https://api.gateio.ws/api/v4/options/underlyings", timeout=6, retries=1)
                     gate_underlying = next(
                         (x for x in gate_underlyings if isinstance(x, dict)
-                         and str(x.get("name", "")).upper() in ("DOGE_USDT", "DOGE_USD")),
+                         and str(x.get("name", "")).upper() in (coin + "_USDT", coin + "_USD")),
                         None,
                     ) if isinstance(gate_underlyings, list) else None
                     if not gate_underlying:
@@ -484,7 +490,7 @@ def crypto_options(coin):
                             continue
                         name = str(item.get("name") or "").upper()
                         parts = name.split("-")
-                        if len(parts) < 4 or not name.startswith("DOGE_"):
+                        if len(parts) < 4 or not name.startswith(coin + "_"):
                             continue
                         try:
                             strike = float(parts[-2])
