@@ -2,10 +2,27 @@ import unittest
 
 from options_strong_signals import market_risk_levels
 from option_risk import resolve_option_delta
+from track_option_positions import runner_trailing_floor
 from datetime import datetime, timezone
 
 
 class MarketRiskLevelsTests(unittest.TestCase):
+    def test_runner_trailing_floor_never_widens_and_tracks_peak(self):
+        # At TP3, retain at least TP2 and 85% of the peak.
+        first = runner_trailing_floor(100, 115, 125, 200, 100, stage=3)
+        self.assertEqual(first, 170)
+        # A later lower peak cannot lower the already-established stop.
+        later = runner_trailing_floor(100, 115, 125, 180, first, stage=3)
+        self.assertEqual(later, first)
+        # A higher peak ratchets the stop upward.
+        higher = runner_trailing_floor(100, 115, 125, 240, later, stage=3)
+        self.assertEqual(higher, 204)
+        self.assertGreaterEqual(higher, later)
+
+    def test_runner_stage_floors(self):
+        self.assertEqual(runner_trailing_floor(100,115,125,120,0,stage=1), 100)
+        self.assertEqual(runner_trailing_floor(100,115,125,140,0,stage=2), 119)
+        self.assertEqual(runner_trailing_floor(100,115,125,140,0,stage=3), 125)
     def test_delta_atr_levels(self):
         levels = market_risk_levels(100.0, 20.0, -0.5)
         self.assertEqual(levels["risk_unit"], 10.0)
