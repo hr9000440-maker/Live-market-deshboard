@@ -1098,11 +1098,14 @@ def algo_options_access():
         # API keys, signatures, secret material, or raw upstream response bodies.
         payload = {
             "enabled": bool(result.get("enabled")),
+            "status": str(result.get("status") or ("enabled" if result.get("enabled") else "unverified")),
+            "verification_available": bool(result.get("verification_available", False)),
             "http_status": result.get("http_status"),
             "contract_count_sample": int(result.get("contract_count_sample") or 0),
-            "message": str(result.get("message") or "Options access could not be verified.")[:180],
-            "source": "CoinSwitch HFT Options API",
+            "message": str(result.get("message") or "Options access could not be verified.")[:300],
+            "source": str(result.get("source") or "CoinSwitch Options API"),
             "orders_submitted": False,
+            "funds_transferred": False,
             "checked_at": _utc_now(),
         }
     except Exception as exc:
@@ -1114,7 +1117,7 @@ def algo_options_access():
     with _options_access_lock:
         _options_access_cache["at"] = time.monotonic()
         _options_access_cache["payload"] = payload
-    return jsonify(payload), (200 if payload["enabled"] else 502)
+    return jsonify(payload), (200 if payload["enabled"] or payload.get("status") == "unverified" else 502)
 
 
 @app.get("/api/advisor/big-players")
