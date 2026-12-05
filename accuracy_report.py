@@ -1,0 +1,118 @@
+"""Daily paper-option accuracy reporting from the shared option position ledger.
+No exchange orders are placed. Unknown/expired-without-settlement records are not guessed.
+"""
+import json
+import os
+from collections import defaultdict
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+IST = ZoneInfo("Asia/Kolkata")
+CLOSED_WIN = {"TRAIL_STOPPED"}
+CLOSED_LOSS = {"STOPPED"}
+EXPIRED = {"EXPIRED", "EXPIRED_BEFORE_ENTRY"}
+
+
+def _date_ist(value):
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(IST).date().isoformat()
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def build_accuracy_report(path="state/option_positions.json", day=None):
+    if not os.path.exists(path):
+        return {
+            "status": "NO_LEDGER", "date": day or datetime.now(IST).date().isoformat(),
+            "message": "अभी पेपर ट्रेड ledger उपलब्ध नहीं है; कोई Accuracy अनुमान से नहीं बनाई गई।",
+            "total_signals": 0, "entry_confirmed": 0, "pending_entry": 0,
+            "resolved": 0, "wins": 0, "losses": 0, "accuracy_pct": None,
+            "tp1_reached": 0, "tp2_reached": 0, "tp3_reached": 0,
+            "unresolved_expiry": 0, "strategies": {},
+        }
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            records = json.load(handle)
+        if not isinstance(records, list):
+            raise ValueError("ledger must be a list")
+    except (OSError, ValueError, TypeError) as exc:
+        return {"status": "LEDGER_ERROR", "message": str(exc)[:180]}
+
+    target_day = day or datetime.now(IST).date().isoformat()
+    rows = []
+    for p in records:
+        if not isinstance(p, dict):
+            continue
+        created_day = _date_ist(p.get("created_at") or p.get("signal_time"))
+        if created_day == target_day:
+            rows.append(p)
+
+    stats = {
+        "total_signals": len(rows), "entry_confirmed": 0, "pending_entry": 0,
+        "resolved": 0, "wins": 0, "losses": 0,
+        "tp1_reached": 0, "tp2_reached": 0, "tp3_reached": 0,
+        "unresolved_expiry": 0, "open_active": 0, "excluded_before_entry": 0,
+    }
+    by_strategy = defaultdict(lambda: {
+        "signals": 0, "entry_confirmed": 0, "resolved": 0, "wins": 0,
+        "losses": 0, "tp1": 0, "tp2": 0, "tp3": 0,
+    })
+    for p in rows:
+        status = str(p.get("status") or "UNKNOWN").upper()
+        strategy = str(p.get("signal_type") or "NORMAL").upper()
+        s = by_strategy[strategy]
+        s["signals"] += 1
+        entered = bool(p.get("paper_entry_price") or p.get("entry_confirmed_at") or status in {
+            "ACTIVE", "STOPPED", "TRAIL_STOPPED", "EXPIRED"
+        })
+        if entered:
+            stats["entry_confirmed"] += 1
+            s["entry_confirmed"] += 1
+        elif status == "PENDING_ENTRY":
+            stats["pending_entry"] += 1
+        elif status == "EXPIRED_BEFORE_ENTRY":
+            stats["excluded_before_entry"] += 1
+
+        stage = max(0, min(3, int(p.get("stage") or 0)))
+        for n, key in ((1, "tp1_reached"), (2, "tp2_reached"), (3, "tp3_reached")):
+            if stage >= n:
+                stats[key] += 1
+                s["tp" + str(n)] += 1
+        if status in CLOSED_WIN:
+            stats["resolved"] += 1
+            stats["wins"] += 1
+            s["resolved"] += 1
+            s["wins"] += 1
+        elif status in CLOSED_LOSS:
+            stats["resolved"] += 1
+            stats["losses"] += 1
+            s["resolved"] += 1
+            s["losses"] += 1
+        elif status in EXPIRED:
+            if status == "EXPIRED_BEFORE_ENTRY":
+                continue
+            if stage >= 1:
+                stats["resolved"] += 1
+                stats["wins"] += 1
+                s["resolved"] += 1
+                s["wins"] += 1
+            else:
+                stats["unresolved_expiry"] += 1
+        elif status in {"ACTIVE", "RISK_LEVELS_UNAVAILABLE"}:
+            stats["open_active"] += 1
+
+    stats["accuracy_pct"] = round(stats["wins"] * 100.0 / stats["resolved"], 2) if stats["resolved"] else None
+    for s in by_strategy.values():
+        s["accuracy_pct"] = round(s["wins"] * 100.0 / s["resolved"], 2) if s["resolved"] else None
+
+    return {
+        "status": "OK", "date": target_day, "timezone": "Asia/Kolkata",
+        **stats, "strategies": dict(by_strategy),
+        "method": "Accuracy = resolved paper trades won / resolved paper trades × 100. STOPPED before TP1 is a loss; TRAIL_STOPPED is a win only after a target stage was reached. Pending, active, and expired-before-entry are excluded. Expired after entry but before TP1 remains unresolved until settlement data is available.",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
