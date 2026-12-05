@@ -160,6 +160,18 @@ def main():
             # New signals remain pending until public ASK reaches the suggested BUY limit.
             # This is a simulated paper entry only; no exchange order or fill is claimed.
             if p.get("status") == "PENDING_ENTRY":
+                # Every BUY option, including Jackpot, must have valid market-derived risk levels.
+                if not (p.get("risk_model") == "DELTA_ATR_V1"
+                        and float(p.get("sl") or 0) > 0
+                        and float(p.get("tp1") or 0) > float(p.get("entry") or 0)
+                        and float(p.get("tp2") or 0) > float(p.get("tp1") or 0)
+                        and float(p.get("tp3") or 0) > float(p.get("tp2") or 0)):
+                    p["status"] = "RISK_LEVELS_UNAVAILABLE"
+                    p["monitor_note"] = "Valid market-derived SL/TP unavailable; paper entry blocked."
+                    p["last_checked"] = datetime.now(timezone.utc).isoformat()
+                    changed = True
+                    print(coin + " " + str(p.get("contract")) + ": pending entry blocked; market risk levels missing/invalid")
+                    continue
                 if ask_premium > 0 and ask_premium <= float(p["entry"]):
                     if p.get("signal_type") != "JACKPOT":
                         delta_info = resolve_option_delta(row, underlying)
