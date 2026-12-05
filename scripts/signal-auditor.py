@@ -81,13 +81,13 @@ def rsi_value(values, period=14):
     return 100.0 - 100.0/(1.0+avg_gain/avg_loss)
 
 
-def pro_1h_diagnostics(rows):
+def pro_1h_diagnostics(rows, expected_side=None):
     """Explain observable PRO 1H gates; do not guess ADX/Supertrend when unavailable."""
     if len(rows) < 220:
         return {"ready": False, "reason": "EMA200 history unavailable"}
     closes = [x["c"] for x in rows]
     close = closes[-1]
-    e9, e21, e50, e200 = [ema_value(closes[-220:], p) for p in (9,21,50,200)]
+    e9, e21, e50, e200 = [ema_value(closes, p) for p in (9,21,50,200)]
     rv = rsi_value(closes,14)
     macd_line = ema_value(closes,12) - ema_value(closes,26)
     # MACD signal is calculated from the full MACD line series.
@@ -99,17 +99,32 @@ def pro_1h_diagnostics(rows):
     signal = ema_value(line,9) if len(line) >= 9 else None
     buy = close > e9 > e21 > e50 > e200 and rv is not None and rv > 50 and signal is not None and macd_line > signal
     sell = close < e9 < e21 < e50 < e200 and rv is not None and rv < 50 and signal is not None and macd_line < signal
+    expected = str(expected_side or "").upper()
     failed=[]
-    if not (close > e9 > e21 > e50 > e200): failed.append("BUY EMA stack fail")
-    if not (close < e9 < e21 < e50 < e200): failed.append("SELL EMA stack fail")
-    if rv is None or rv == 50: failed.append("RSI direction neutral")
-    elif rv <= 50 and rv >= 50: failed.append("RSI direction unclear")
-    if signal is None or macd_line == signal: failed.append("MACD confirmation unavailable/flat")
-    elif not (macd_line > signal or macd_line < signal): failed.append("MACD confirmation fail")
+    if expected in ("BUY", "BUY / LONG", "LONG"):
+        if not (close > e9 > e21 > e50 > e200): failed.append("BUY EMA stack fail")
+        if rv is None or rv <= 50: failed.append("BUY RSI confirmation fail")
+        if signal is None or macd_line <= signal: failed.append("BUY MACD confirmation fail")
+        expected_core = bool(buy)
+        alignment = "BUY"
+    elif expected in ("SELL", "SELL / SHORT", "SHORT"):
+        if not (close < e9 < e21 < e50 < e200): failed.append("SELL EMA stack fail")
+        if rv is None or rv >= 50: failed.append("SELL RSI confirmation fail")
+        if signal is None or macd_line >= signal: failed.append("SELL MACD confirmation fail")
+        expected_core = bool(sell)
+        alignment = "SELL"
+    else:
+        if not (close > e9 > e21 > e50 > e200): failed.append("BUY EMA stack fail")
+        if not (close < e9 < e21 < e50 < e200): failed.append("SELL EMA stack fail")
+        if rv is None or rv == 50: failed.append("RSI direction neutral")
+        if signal is None or macd_line == signal: failed.append("MACD confirmation unavailable/flat")
+        expected_core = None
+        alignment = None
     return {"ready": True, "close": close, "ema9": e9, "ema21": e21, "ema50": e50,
             "ema200": e200, "rsi14": round(rv,2) if rv is not None else None,
             "macd": macd_line, "macd_signal": signal, "buy_core": bool(buy),
-            "sell_core": bool(sell), "observable_failures": failed,
+            "sell_core": bool(sell), "expected_side": alignment,
+            "expected_core_pass": expected_core, "observable_failures": failed,
             "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit."}
 
 
@@ -141,7 +156,7 @@ def detect_missed_moves(state, market):
             # this 15m candle's close. Never reuse today's/latest 1H state for
             # historical 15m moves that happened hours earlier.
             h1_asof = [row for row in hourly_rows if row["t"] + 60*60*1000 <= close_ms]
-            diag = pro_1h_diagnostics(h1_asof)
+            diag = pro_1h_diagnostics(h1_asof, side)
             diag["as_of_utc"] = datetime.fromtimestamp(close_ms/1000, timezone.utc).isoformat()
             diag["hourly_candle_close_utc"] = (
                 datetime.fromtimestamp(h1_asof[-1]["t"]/1000 + 3600, timezone.utc).isoformat()
@@ -170,7 +185,7 @@ def detect_missed_moves(state, market):
                     f"⚠️ MISSED MARKET MOVE — {coin}\n"
                     f"15m move: {body_pct:+.2f}% | range: {range_pct:.2f}%\n"
                     f"Direction: {side} | candle close UTC: {datetime.fromtimestamp(close_ms/1000,timezone.utc).isoformat()}\n"
-                    f"PRO 1H core: {'BUY conditions pass' if diag.get('buy_core') else 'SELL conditions pass' if diag.get('sell_core') else 'not fully aligned'}\n"
+                    f"PRO 1H {side.split(' / ')[0]} check: {'conditions pass' if diag.get('expected_core_pass') else 'conditions not aligned' if diag.get('ready') else '1H history unavailable'}\\n"
                     f"Visible blockers: {fails}\n"
                     f"{diag.get('note','')}\n"
                     "यह missed-move audit है, नया trade signal नहीं। कोई order नहीं लगाया गया।"
