@@ -26,8 +26,22 @@ def signed_request(method, path, base=BASE):
         "X-AUTH-EPOCH": epoch,
     }
     req = urllib.request.Request(base + path, headers=headers, method=method.upper())
-    with urllib.request.urlopen(req, timeout=15) as response:
-        return response.status, json.loads(response.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            raw = response.read().decode(errors="replace")
+            try:
+                payload = json.loads(raw) if raw else {}
+            except json.JSONDecodeError:
+                payload = {"raw_response": raw[:500]}
+            return response.status, payload
+    except urllib.error.HTTPError as exc:
+        # Preserve CoinSwitch's actual error body for safe diagnostics.
+        raw = exc.read().decode(errors="replace")
+        try:
+            payload = json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            payload = {"raw_response": raw[:500]}
+        return exc.code, payload
 
 def validate_keys():
     return signed_request("GET", "/trade/api/v2/validate/keys")
