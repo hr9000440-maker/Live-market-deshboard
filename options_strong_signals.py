@@ -100,9 +100,9 @@ def candles(coin):
                 continue
             rows.append([ts, str(op), str(high), str(low), str(close), str(volume), ts + 299999])
         rows.sort(key=lambda x: int(x[0]))
-        if len(rows) >= 220:
+        if len(rows) >= 35:
             return rows, "KuCoin Spot"
-        errors.append("KuCoin: 5m candles कम")
+        errors.append("KuCoin: 35 completed 5m candles भी कम")
     except Exception as exc:
         errors.append("KuCoin: " + str(exc)[:160])
 
@@ -117,9 +117,9 @@ def candles(coin):
                 rows = [[int(float(x[0]) * 1000), x[5], x[3], x[4], x[2], x[1], int(float(x[0]) * 1000 + 299999)] for x in rows]
                 rows.sort(key=lambda x: int(x[0]))
             rows = [x for x in rows if isinstance(x, list) and len(x) >= 7 and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
-            if len(rows) >= 220:
+            if len(rows) >= 35:
                 return rows, "Gate.io Spot" if gate else "Binance Spot"
-            errors.append("candles कम")
+            errors.append("35 completed 5m candles भी कम")
         except Exception as exc:
             errors.append(str(exc)[:160])
     raise RuntimeError(coin + " 5m SPOT market data unavailable: " + " | ".join(errors))
@@ -185,8 +185,8 @@ def confirmed_signal(coin):
     rows, source = candles(coin)
     now_ms = int(time.time() * 1000)
     closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
-    if len(closed) < 220:
-        raise RuntimeError("5m signal: EMA200 के लिए 220 completed 5m candles उपलब्ध नहीं")
+    if len(closed) < 35:
+        raise RuntimeError("5m signal: कम-से-कम 35 completed 5m candles उपलब्ध नहीं")
     if now_ms - (int(float(closed[-1][0])) + 300000) > 10 * 60 * 1000:
         raise RuntimeError("5m candle stale; signal safely paused")
     closes = [float(x[4]) for x in closed]
@@ -194,8 +194,10 @@ def confirmed_signal(coin):
     lows = [float(x[3]) for x in closed]
     volumes = [float(x[5]) for x in closed]
     close = closes[-1]
-    e9, e21 = ema(closes[-220:], 9), ema(closes[-220:], 21)
-    e50, e200 = ema(closes[-220:], 50), ema(closes[-220:], 200)
+    history = closes[-220:]
+    # EMA/RSI/MACD/ADX are context only; short history must not block a directional 5m alert.
+    e9, e21 = ema(history, 9), ema(history, 21)
+    e50, e200 = ema(history, 50), ema(history, 200)
     rv = rsi(closes, 14)
     macd_line, macd_signal, macd_hist = macd(closes)
     adx_value, atr_value = trend_strength(highs, lows, closes)
