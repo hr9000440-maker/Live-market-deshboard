@@ -82,7 +82,7 @@ MAX_PREMIUM_INR = 100.0
 MAX_SPREAD = 0.10
 
 
-def fifteen_minute_signal(coin):
+def five_minute_signal(coin):
     """Zero Hero signal from the latest completed 5m candle only."""
     rows, source = candles(coin)
     now_ms = int(time.time() * 1000)
@@ -341,7 +341,7 @@ def main():
     for coin in COINS:
         sig = None
         try:
-            sig = fifteen_minute_signal(coin)
+            sig = five_minute_signal(coin)
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
