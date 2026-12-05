@@ -16,19 +16,20 @@ MIN_DELTA_ABS = 0.05
 MIN_VOLUME_RATIO = 1.20
 
 
-def market_movement_sl(entry, underlying_atr, delta, premium_factor=1.0):
-    """Convert underlying ATR × absolute option Delta into option premium quote units."""
+def market_movement_sl(entry_usd, underlying_atr_usd, delta):
+    """Calculate USD option-premium SL from USD underlying ATR × absolute Delta."""
     import math
     try:
-        entry, underlying_atr = float(entry), float(underlying_atr)
-        delta, premium_factor = abs(float(delta)), float(premium_factor)
+        entry_usd, underlying_atr_usd = float(entry_usd), float(underlying_atr_usd)
+        delta = abs(float(delta))
     except (TypeError, ValueError):
         return None
-    if not all(math.isfinite(x) for x in (entry, underlying_atr, delta, premium_factor)):
+    if not all(math.isfinite(x) for x in (entry_usd, underlying_atr_usd, delta)):
         return None
-    if entry <= 0 or underlying_atr <= 0 or not 0 < delta <= 1 or premium_factor <= 0:
+    if entry_usd <= 0 or underlying_atr_usd <= 0 or not 0 < delta <= 1:
         return None
-    risk_unit = underlying_atr * delta * premium_factor
+    # Both entry and ATR are already in USD here; never convert ATR a second time.
+    risk_unit = underlying_atr_usd * delta
     if not math.isfinite(risk_unit) or not 0 < risk_unit < entry:
         return None
     stop = entry - risk_unit
@@ -240,7 +241,7 @@ def main():
                     # Therefore convert BOTH premium and underlying ATR to USD with spot.
                     premium_factor = spot
                     entry = q["ask"] * premium_factor
-                    sl = market_movement_sl(entry, spot_atr, q["delta"], premium_factor)
+                    sl = market_movement_sl(entry, spot_atr, q["delta"])
                     if sl is None:
                         print(coin+": market ATR × Delta SL unavailable/invalid for "+q["name"]+"; alert safely skipped")
                         continue
