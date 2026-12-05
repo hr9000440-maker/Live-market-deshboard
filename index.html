@@ -529,10 +529,11 @@ async function loadCryptoOptions(){
  const coin=document.getElementById('optCurrency').value,status=document.getElementById('optStatus');
  const token=++optionLoadToken,rowsEl=document.getElementById('optRows');
  const expiry=document.getElementById('optExpiry'),expiryStatus=document.getElementById('optExpiryStatus');
+ const requestedExpiry=expiry.value;
  const hasPreviousRows=!!(cryptoOptionData[coin]&&cryptoOptionData[coin].length);
  status.textContent=hasPreviousRows?coin+' का पिछला उपलब्ध डेटा दिख रहा है; नया live data अपडेट हो रहा है।':coin+' option data server से लिया जा रहा है…';
  if(!hasPreviousRows)rowsEl.innerHTML='<tr><td colspan="23">Live option data प्राप्त किया जा रहा है…</td></tr>';
- expiry.innerHTML='<option value="">Expiry लोड हो रही है…</option>';
+ /* Keep current expiry selection while fetching fresh quotes. */
  if(expiryStatus)expiryStatus.textContent='Server से active expiry जाँची जा रही है…';
  const url='https://live-market-deshboard.onrender.com/api/options/'+encodeURIComponent(coin)+'?ts='+Date.now();
  try{
@@ -573,7 +574,7 @@ async function loadCryptoOptions(){
    chainBox.textContent='Call OI: '+fmt(chain.call_open_interest)+' | Put OI: '+fmt(chain.put_open_interest)+' | Put/Call OI: '+fmt(chain.put_call_oi_ratio)+' | Top Call strikes: '+calls+' | Top Put strikes: '+puts+' | '+(chain.interpretation_note||'OI buyer/seller identity नहीं बताता।');
   }
   const expiries=[...new Set(rows.map(x=>x.expiry||optionDate(x.instrument_name)).filter(Boolean))].sort((a,b)=>expiryDateValue(a)-expiryDateValue(b));
-  const previous=expiry.value,today=todayISTExpiryValue();
+  const previous=expiry.value||requestedExpiry,today=todayISTExpiryValue();
   const todayExpiry=expiries.find(x=>expiryDateValue(x)===today);
   const nearestFuture=expiries.find(x=>expiryDateValue(x)>=today);
   const chosen=expiries.includes(previous)?previous:(todayExpiry||nearestFuture||expiries[0]||'');
@@ -592,9 +593,9 @@ async function loadCryptoOptions(){
   if(token!==optionLoadToken)return;
   cryptoOptionDataFresh[coin]=false;
   status.textContent='DATA UNAVAILABLE • '+(e.message||'Options API error')+'। Retry करके दोबारा जाँचें।';
-  rowsEl.innerHTML='<tr><td colspan="23">DATA UNAVAILABLE • Live option quotes अभी नहीं मिले।</td></tr>';
-  expiry.innerHTML='<option value="">Expiry unavailable — Retry करें</option>';
-  if(expiryStatus)expiryStatus.textContent='Expiry API से data नहीं मिला।';
+  if(!hasPreviousRows)rowsEl.innerHTML='<tr><td colspan="23">DATA UNAVAILABLE • Live option quotes अभी नहीं मिले।</td></tr>';
+  /* Temporary API errors must not erase the last good option chain or expiry choice. */
+  if(expiryStatus)expiryStatus.textContent='Expiry API से नया data नहीं मिला; पिछला चयन सुरक्षित रखा है।';
   document.getElementById('optUnderlying').textContent='—';
   document.getElementById('optCount').textContent='0';
   document.getElementById('optUpdated').textContent='—';
@@ -766,6 +767,7 @@ function calculateOptionPremiumRisk(entry,atr,row,underlying){
  return {delta:d,deltaSource:deltaInfo.source,riskUnit:risk,sl:e-risk,tp1:e+1.5*risk,tp2:e+2.5*risk,tp3:e+4*risk};
 }
 function renderCryptoOptions(){
+ const viewportY=window.scrollY||0;
  const coin=document.getElementById('optCurrency').value,expiry=document.getElementById('optExpiry').value,type=document.getElementById('optType').value,search=document.getElementById('optSearch').value.trim(),moneyness=document.getElementById('optMoneyness')?.value||'ALL',underlying=cryptoOptionUnderlying[coin];
  const rows=(cryptoOptionData[coin]||[]).filter(x=>{
   const sideCode=cryptoOptionSide(x),strike=cryptoOptionStrike(x),contractExpiry=cryptoOptionExpiry(x);
@@ -798,6 +800,8 @@ function renderCryptoOptions(){
   const bidSize=Number(x.bid_size||0),askSize=Number(x.ask_size||0);
   return '<tr><td>'+x.instrument_name+'</td><td>'+strike.toLocaleString('en-US')+'</td><td class="'+(side==='CALL'?'call-text':'put-text')+'">'+side+'</td><td class="'+(itm?'call-text':'')+'">'+moneynessLabel+'</td><td>'+optionMoney(optionUsd(bid,underlying))+'</td><td>'+optionMoney(optionUsd(ask,underlying))+'</td><td>'+optionMoney(markUsd)+'</td><td>'+(spread===null?'—':(spread*100).toFixed(2)+'%')+'</td><td>'+optionMoney(entryUsd)+'</td><td>'+optionMoney(slUsd)+'</td><td>'+optionMoney(tp1Usd)+'</td><td>'+optionMoney(tp2Usd)+'</td><td>'+optionMoney(tp3Usd)+'</td><td>'+fmtGreek(bidSize)+'</td><td>'+fmtGreek(askSize)+'</td><td>'+fmtGreek(x.delta)+'</td><td>'+fmtGreek(x.gamma)+'</td><td>'+fmtGreek(x.vega)+'</td><td>'+fmtGreek(x.theta)+'</td><td>'+fmtGreek(x.mark_iv)+'</td><td>'+oi.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td>'+vol.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td>'+(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'?'<span class="trade-ready">🟢 TRADE BUY — '+(side==='CALL'?'BUY CALL':'BUY PUT')+'</span>':signal==='EARLY BUY CALL'||signal==='EARLY BUY PUT'?'<span class="watch-alert">🟡 WATCH ALERT — TRADE नहीं</span>':'<span class="signal-neutral">⚪ WAIT</span>')+(why?' <span class="note">('+why+')</span>':'')+'</td></tr>';
  }).join(''):'<tr><td colspan="23">इस expiry/type/strike filter में कोई contract नहीं मिला।</td></tr>';
+ /* Keep the exact page scroll offset when refreshed rows alter document height. */
+ requestAnimationFrame(()=>{if(Math.abs((window.scrollY||0)-viewportY)>2)window.scrollTo(window.scrollX||0,viewportY);});
 }
 function calculateAdx(highs,lows,closes,period=14){
  if(highs.length<period*2+2||lows.length!==highs.length||closes.length!==highs.length)return NaN;
