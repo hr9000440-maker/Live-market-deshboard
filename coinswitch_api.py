@@ -80,13 +80,45 @@ def fetch_options_market(coin):
 
     def read(path):
         status, payload = signed_request("GET", path, base=HFT_BASE)
-        if status != 200 or not isinstance(payload, dict) or payload.get("retCode") != 0:
-            message = payload.get("retMsg") if isinstance(payload, dict) else str(payload)
-            raise RuntimeError("CoinSwitch Options API rejected read-only market request: " + str(message)[:160])
+        if not isinstance(payload, dict):
+            detail = {"response_type": type(payload).__name__, "body": str(payload)[:240]}
+            raise RuntimeError(
+                "CoinSwitch Options API HTTP " + str(status) +
+                "; non-JSON response: " + json.dumps(detail, ensure_ascii=True)[:360]
+            )
+
+        ret_code = payload.get("retCode")
+        ret_msg = payload.get("retMsg")
+        # Accept numeric and string zero, while still requiring the documented
+        # success code and a successful HTTP response.
+        try:
+            ret_code_ok = int(ret_code) == 0
+        except (TypeError, ValueError):
+            ret_code_ok = False
+
+        if status != 200 or not ret_code_ok:
+            safe_detail = {
+                key: payload.get(key)
+                for key in ("retCode", "retMsg", "code", "message", "msg", "error", "raw_response")
+                if payload.get(key) is not None
+            }
+            if not safe_detail:
+                safe_detail = {"response_keys": sorted(str(key) for key in payload.keys())[:30]}
+            detail_text = json.dumps(safe_detail, ensure_ascii=True, default=str)[:420]
+            raise RuntimeError(
+                "CoinSwitch Options API HTTP " + str(status) +
+                "; retCode=" + repr(ret_code) +
+                "; retMsg=" + repr(ret_msg) +
+                "; response=" + detail_text
+            )
+
         result = payload.get("result") or {}
         rows = result.get("list") if isinstance(result, dict) else None
         if not isinstance(rows, list):
-            raise RuntimeError("CoinSwitch Options API response has no result.list")
+            raise RuntimeError(
+                "CoinSwitch Options API HTTP 200 retCode=0 but result.list is missing; "
+                "response_keys=" + repr(sorted(str(key) for key in payload.keys())[:30])
+            )
         return rows
 
     instruments = read("/v5/market/instruments-info?category=option&limit=1000")
