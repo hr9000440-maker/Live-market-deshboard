@@ -26,7 +26,8 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 .option-table-wrap{overflow-x:auto;margin-top:12px}.option-table{width:100%;border-collapse:collapse;min-width:760px;font-size:12px}.option-table th,.option-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.option-table th{color:var(--cyan);background:#09192b;position:sticky;top:0}.option-table th:first-child,.option-table td:first-child{text-align:left}.option-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.signal-neutral{color:#ffd166}.call-text{color:#42e6a4}.put-text{color:#ff8d8d}.trade-ready{display:inline-block;background:#073d2b;color:#55f0a7;border:1px solid #20b978;border-radius:7px;padding:5px 8px;font-weight:800}.watch-alert{display:inline-block;background:#49370b;color:#ffe08a;border:1px solid #b88a22;border-radius:7px;padding:5px 8px;font-weight:700}
 .ticker-group{margin:14px 0 20px}.ticker-group h2{font-size:16px;margin:0 0 8px}.tradingview-widget-container{width:100%;min-height:68px}.tv-info{min-height:115px;width:100%}
 @media(max-width:600px){.chart{height:390px}main{padding:10px}}
-.history-status{font-weight:bold}.history-hit{color:#42e6a4}.history-stop{color:#ff8d8d}.history-open{color:#ffd166}</style>
+.history-status{font-weight:bold}.history-hit{color:#42e6a4}.history-stop{color:#ff8d8d}.history-open{color:#ffd166}.option-table-wrap{overflow-anchor:none}
+</style>
 </head>
 <body>
 <header><h1>📊 LIVE MARKET DASHBOARD</h1><p>INDEX • FUTURES • OPTIONS • MCX • CRYPTO</p></header>
@@ -767,7 +768,12 @@ function calculateOptionPremiumRisk(entry,atr,row,underlying){
  return {delta:d,deltaSource:deltaInfo.source,riskUnit:risk,sl:e-risk,tp1:e+1.5*risk,tp2:e+2.5*risk,tp3:e+4*risk};
 }
 function renderCryptoOptions(){
- const viewportY=window.scrollY||0;
+ const tbody=document.getElementById('optRows');
+ /* Anchor the first visible contract, not the page's raw scrollY. */
+ const visibleRows=Array.from(tbody.querySelectorAll('tr'));
+ const anchorRow=visibleRows.find(row=>{const r=row.getBoundingClientRect();return r.bottom>0&&r.top<window.innerHeight;});
+ const scrollAnchor=anchorRow?{contract:anchorRow.cells[0]?.textContent?.trim()||'',top:anchorRow.getBoundingClientRect().top}:null;
+ const fallbackAnchor=scrollAnchor?null:(tbody.getBoundingClientRect().top);
  const coin=document.getElementById('optCurrency').value,expiry=document.getElementById('optExpiry').value,type=document.getElementById('optType').value,search=document.getElementById('optSearch').value.trim(),moneyness=document.getElementById('optMoneyness')?.value||'ALL',underlying=cryptoOptionUnderlying[coin];
  const rows=(cryptoOptionData[coin]||[]).filter(x=>{
   const sideCode=cryptoOptionSide(x),strike=cryptoOptionStrike(x),contractExpiry=cryptoOptionExpiry(x);
@@ -776,7 +782,7 @@ function renderCryptoOptions(){
    &&(type==='ALL'||sideCode===type)&&(!search||String(strike).includes(search))
    &&(moneyness!=='ITM'||itm);
  }).sort((a,b)=>cryptoOptionStrike(a)-cryptoOptionStrike(b));
- document.getElementById('optRows').innerHTML=rows.length?rows.slice(0,150).map(x=>{
+ tbody.innerHTML=rows.length?rows.slice(0,150).map(x=>{
   const side=cryptoOptionSide(x)==='C'?'CALL':'PUT',strike=cryptoOptionStrike(x),contractExpiry=cryptoOptionExpiry(x);
   const bid=Number(x.bid_price),ask=Number(x.ask_price),mark=Number(x.mark_price),markUsd=optionUsd(mark,underlying),oi=Number(x.open_interest||0),vol=Number(x.volume||0),mid=(bid>0&&ask>=bid)?(ask+bid)/2:0,spread=mid>0?(ask-bid)/mid:null,itm=underlying>0&&strike>0&&(side==='CALL'?underlying>strike:underlying<strike),moneynessLabel=underlying>0?(itm?'ITM':'OTM'):'—',trend=cryptoTrendSignal[coin];
   let signal='WAIT',why='';
@@ -800,8 +806,15 @@ function renderCryptoOptions(){
   const bidSize=Number(x.bid_size||0),askSize=Number(x.ask_size||0);
   return '<tr><td>'+x.instrument_name+'</td><td>'+strike.toLocaleString('en-US')+'</td><td class="'+(side==='CALL'?'call-text':'put-text')+'">'+side+'</td><td class="'+(itm?'call-text':'')+'">'+moneynessLabel+'</td><td>'+optionMoney(optionUsd(bid,underlying))+'</td><td>'+optionMoney(optionUsd(ask,underlying))+'</td><td>'+optionMoney(markUsd)+'</td><td>'+(spread===null?'—':(spread*100).toFixed(2)+'%')+'</td><td>'+optionMoney(entryUsd)+'</td><td>'+optionMoney(slUsd)+'</td><td>'+optionMoney(tp1Usd)+'</td><td>'+optionMoney(tp2Usd)+'</td><td>'+optionMoney(tp3Usd)+'</td><td>'+fmtGreek(bidSize)+'</td><td>'+fmtGreek(askSize)+'</td><td>'+fmtGreek(x.delta)+'</td><td>'+fmtGreek(x.gamma)+'</td><td>'+fmtGreek(x.vega)+'</td><td>'+fmtGreek(x.theta)+'</td><td>'+fmtGreek(x.mark_iv)+'</td><td>'+oi.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td>'+vol.toLocaleString('en-US',{maximumFractionDigits:3})+'</td><td>'+(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'?'<span class="trade-ready">🟢 TRADE BUY — '+(side==='CALL'?'BUY CALL':'BUY PUT')+'</span>':signal==='EARLY BUY CALL'||signal==='EARLY BUY PUT'?'<span class="watch-alert">🟡 WATCH ALERT — TRADE नहीं</span>':'<span class="signal-neutral">⚪ WAIT</span>')+(why?' <span class="note">('+why+')</span>':'')+'</td></tr>';
  }).join(''):'<tr><td colspan="23">इस expiry/type/strike filter में कोई contract नहीं मिला।</td></tr>';
- /* Keep the exact page scroll offset when refreshed rows alter document height. */
- requestAnimationFrame(()=>{if(Math.abs((window.scrollY||0)-viewportY)>2)window.scrollTo(window.scrollX||0,viewportY);});
+ /* Keep the same contract at the same viewport pixel after refreshed rows change height. */
+ const restoreContractPosition=()=>{
+  if(scrollAnchor?.contract){
+   const sameRow=Array.from(tbody.querySelectorAll('tr')).find(row=>(row.cells[0]?.textContent||'').trim()===scrollAnchor.contract);
+   if(sameRow){const delta=sameRow.getBoundingClientRect().top-scrollAnchor.top;if(Math.abs(delta)>0.5)window.scrollBy(0,delta);return;}
+  }
+  if(Number.isFinite(fallbackAnchor)){const delta=tbody.getBoundingClientRect().top-fallbackAnchor;if(Math.abs(delta)>0.5)window.scrollBy(0,delta);}
+ };
+ requestAnimationFrame(()=>{restoreContractPosition();requestAnimationFrame(restoreContractPosition);});
 }
 function calculateAdx(highs,lows,closes,period=14){
  if(highs.length<period*2+2||lows.length!==highs.length||closes.length!==highs.length)return NaN;
