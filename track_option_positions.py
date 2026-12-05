@@ -286,8 +286,15 @@ def main():
                 msg=f"📣 OPTION RESULT — 🎯 TP2 HIT ({tp2_label})\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nTP1: {tp1:.4f} | TP2: {tp2:.4f} USD\nResult: {move_pct:+.2f}% premium change\nTrailing SL activated: {trail:.4f} USD\nSignal only — no order placed."
             elif stage<1 and premium>=tp1:
                 p["stage"]=1
-                p["trail"]=entry
-                msg=f"📣 OPTION RESULT — 🎯 TP1 HIT ({tp1_label})\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nTP1: {tp1:.4f} USD\nResult: {move_pct:+.2f}% premium change\nBreak-even SL: {entry:.4f} USD\nSignal only — no order placed."
+                # At TP1 lock at break-even. If this same live quote has already
+                # extended beyond TP1, ratchet immediately to the existing 85%-of-peak
+                # runner floor; max() guarantees the stop never moves downward.
+                trail = max(entry, peak * 0.85) if peak > tp1 else entry
+                p["trail"]=max(float(p.get("trail") or entry), trail)
+                msg=(f"📣 OPTION RESULT — 🎯 TP1 HIT ({tp1_label})\n{coin} {p['contract']}\n"
+                     f"Entry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\n"
+                     f"TP1: {tp1:.4f} USD\nResult: {move_pct:+.2f}% premium change\n"
+                     f"Trailing SL: {p['trail']:.4f} USD\nSignal only — no order placed.")
             elif stage>=1:
                 # TP1/TP2/TP3 trailing floor only ratchets upward; stage 3 is an open-ended runner.
                 trail=runner_trailing_floor(entry,tp1,tp2,peak,p.get("trail",entry),stage=stage)
