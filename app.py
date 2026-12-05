@@ -298,7 +298,17 @@ def crypto_options(coin):
     rows = []
     underlying = None
     source = None
-    if coin in ("DOGE", "MNT"):
+    # Prefer the user's CoinSwitch PRO option quotes when this API key is allowlisted.
+    # The adapter is read-only; external venues remain clearly labeled fallbacks only.
+    try:
+        from coinswitch_api import fetch_options_market
+        cs_payload = fetch_options_market(coin)
+        rows = cs_payload.get("rows") or []
+        underlying = float(cs_payload.get("underlying") or 0) or None
+        source = str(cs_payload.get("source") or "CoinSwitch PRO Options API")
+    except Exception as exc:
+        errors.append("CoinSwitch Options API: " + str(exc)[:180])
+    if not rows and coin in ("DOGE", "MNT"):
         # Bybit public MNT/DOGE options market data. Read-only; no account key or order API.
         # Discover requested coin contracts, with a fallback to the documented All listing.
         try:
