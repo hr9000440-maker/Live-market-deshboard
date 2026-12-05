@@ -1,0 +1,29 @@
+name: Market Movement SL Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "jackpot_option_signals.py"
+      - "track_option_positions.py"
+      - "options_strong_signals.py"
+      - "tests/test_jackpot_market_sl.py"
+      - ".github/workflows/market-sl-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  market-sl-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile scanner and tracker
+        run: python -m py_compile jackpot_option_signals.py track_option_positions.py options_strong_signals.py
+      - name: Run market SL unit tests
+        run: python -m unittest discover -s tests -p "test_jackpot_market_sl.py" -v
