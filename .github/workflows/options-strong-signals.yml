@@ -1,5 +1,5 @@
-name: Seven Coin Completed 15m CALL PUT Signals
-# Signal logic uses completed 15m candles only; five-minute cron is polling cadence only.
+name: Seven Coin Completed 5m CALL PUT Signals
+# Signal logic uses completed 15m candles only; five-minute cron aligns with the active 5m signal candle.
 on:
   push:
     branches: [main]
