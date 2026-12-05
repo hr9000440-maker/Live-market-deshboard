@@ -2,7 +2,7 @@
 """Server-side Telegram delivery for confirmed BTC/ETH/BNB/ZEC/DOGE option signals.
 
 Signal rules, option quote filters, and budget gate mirror index.html.
-Completed 5m candles exclusively determine direction, entry timing and risk metrics. No 1m/15m data is used. No order is ever placed.
+Completed 115m candles exclusively determine direction, entry timing and risk metrics. No lower-timeframe data is used. No order is ever placed.
 """
 import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -76,7 +76,7 @@ def rsi(values, period=14):
 
 
 def candles(coin):
-    """Read 5m SPOT candles only. Options contracts/premiums still come from OPTION_API."""
+    """Read 15m SPOT candles only. Options contracts/premiums still come from OPTION_API."""
     symbol = coin + "USDT"
     errors = []
 
@@ -84,7 +84,7 @@ def candles(coin):
     try:
         kucoin_symbol = coin + "-USDT"
         url = "https://api.kucoin.com/api/v1/market/candles?" + urllib.parse.urlencode({
-            "symbol": kucoin_symbol, "type": "5min"
+            "symbol": kucoin_symbol, "type": "115min"
         })
         payload = get_json(url, timeout=15)
         data = payload.get("data") if isinstance(payload, dict) else None
@@ -102,14 +102,14 @@ def candles(coin):
         rows.sort(key=lambda x: int(x[0]))
         if len(rows) >= 35:
             return rows, "KuCoin Spot"
-        errors.append("KuCoin: 35 completed 5m candles भी कम")
+        errors.append("KuCoin: 35 completed 15m candles भी कम")
     except Exception as exc:
         errors.append("KuCoin: " + str(exc)[:160])
 
     for url, gate in (
-        (BINANCE + "?" + urllib.parse.urlencode({"symbol": symbol, "interval": "5m", "limit": 300}), False),
-        ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "5m", "limit": 300}), False),
-        (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "5m", "limit": 300}), True),
+        (BINANCE + "?" + urllib.parse.urlencode({"symbol": symbol, "interval": "15m", "limit": 300}), False),
+        ("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "15m", "limit": 300}), False),
+        (GATE + "?" + urllib.parse.urlencode({"currency_pair": coin + "_USDT", "interval": "15m", "limit": 300}), True),
     ):
         try:
             rows = get_json(url, timeout=15)
@@ -119,10 +119,10 @@ def candles(coin):
             rows = [x for x in rows if isinstance(x, list) and len(x) >= 7 and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
             if len(rows) >= 35:
                 return rows, "Gate.io Spot" if gate else "Binance Spot"
-            errors.append("35 completed 5m candles भी कम")
+            errors.append("35 completed 15m candles भी कम")
         except Exception as exc:
             errors.append(str(exc)[:160])
-    raise RuntimeError(coin + " 5m SPOT market data unavailable: " + " | ".join(errors))
+    raise RuntimeError(coin + " 15m SPOT market data unavailable: " + " | ".join(errors))
 
 
 def macd(values, fast=12, slow=26, signal=9):
@@ -181,21 +181,21 @@ def supertrend_direction(highs, lows, closes, atr_values, multiplier=3.0):
 
 
 def confirmed_signal(coin):
-    """All option direction, indicators and ATR are calculated from completed 5m candles only."""
+    """All option direction, indicators and ATR are calculated from completed 15m candles only."""
     rows, source = candles(coin)
     now_ms = int(time.time() * 1000)
-    closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
+    closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
     if len(closed) < 35:
-        raise RuntimeError("5m signal: कम-से-कम 35 completed 5m candles उपलब्ध नहीं")
-    if now_ms - (int(float(closed[-1][0])) + 300000) > 10 * 60 * 1000:
-        raise RuntimeError("5m candle stale; signal safely paused")
+        raise RuntimeError("15m signal: कम-से-कम 35 completed 15m candles उपलब्ध नहीं")
+    if now_ms - (int(float(closed[-1][0])) + 900000) > 30 * 60 * 1000:
+        raise RuntimeError("15m candle stale; signal safely paused")
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
     volumes = [float(x[5]) for x in closed]
     close = closes[-1]
     history = closes[-220:]
-    # EMA/RSI/MACD/ADX are context only; short history must not block a directional 5m alert.
+    # EMA/RSI/MACD/ADX are context only; short history must not block a directional 15m alert.
     e9, e21 = ema(history, 9), ema(history, 21)
     e50, e200 = ema(history, 50), ema(history, 200)
     rv = rsi(closes, 14)
@@ -242,7 +242,7 @@ def confirmed_signal(coin):
         elif bearish_structure:
             watch_direction = "WATCH BUY PUT"
     if direction is None:
-        print(f"{coin}: 5m signal WAIT | close={close:.6g} RSI={rv:.1f} ADX={adx_value:.1f} ST={st_direction}")
+        print(f"{coin}: 15m signal WAIT | close={close:.6g} RSI={rv:.1f} ADX={adx_value:.1f} ST={st_direction}")
     return {
         "direction": direction, "watch_direction": watch_direction, "price": close,
         "rsi": rv, "supertrend": st_direction, "ema9": e9, "ema21": e21,
@@ -250,8 +250,8 @@ def confirmed_signal(coin):
         "body_ratio": body_ratio, "macd": macd_line, "macd_signal": macd_signal,
         "macd_hist": macd_hist, "adx": adx_value, "atr": atr_value,
         "atr_pct": (atr_value / close * 100.0) if close else 0.0,
-        "candle_time": int(float(closed[-1][0])), "source": source + " completed 5m",
-        "direction_timeframe": "5m", "entry_timeframe": "5m"
+        "candle_time": int(float(closed[-1][0])), "source": source + " completed 15m",
+        "direction_timeframe": "15m", "entry_timeframe": "15m"
     }
 
 def expiry_ms(value):
@@ -457,7 +457,7 @@ def main():
         try:
             signal = confirmed_signal(coin)
             if not signal["direction"]:
-                print(coin + ": no directional 5m movement in the latest closed candle")
+                print(coin + ": no directional 15m movement in the latest closed candle")
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             source = str(payload.get("source") or "")
@@ -473,7 +473,7 @@ def main():
             if state.get(key) == stamp:
                 print(coin + ": duplicate signal already sent for this closed candle")
                 continue
-            # Send at most once for each newly closed 5m candle. Later candles may re-alert.
+            # Send at most once for each newly closed 15m candle. Later candles may re-alert.
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             cost_line = (f"Estimated premium value (not margin): ₹{option['cost']:.0f}" if option["cost"] is not None
                          else "Estimated premium value: unavailable (lot metadata missing)")
@@ -488,7 +488,7 @@ def main():
             confirmation = "CAUTION — " + "; ".join(warnings) if warnings else "GOOD — ADX/MACD/Volume aligned"
             message = (
                 ("🚨 STRONG OPTION TRADE SIGNAL\n" if signal["direction"].startswith("STRONG")
-                 else "⚡ EARLY 5m OPTION SIGNAL\n")
+                 else "⚡ EARLY 15m OPTION SIGNAL\n")
                 + f"Coin: {coin}\n{side}\nContract: {option['name']}\n"
                 f"Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\n"
                 f"Underlying: {underlying:,.2f} USD\n"
@@ -506,7 +506,7 @@ def main():
                 f"MACD: {signal['macd']:.4f} | Signal: {signal['macd_signal']:.4f} | Histogram: {signal['macd_hist']:.4f}\\n"
                 f"ADX 14: {signal['adx']:.1f} (trend strength) | ATR 14: {signal['atr']:.4f} ({signal['atr_pct']:.2f}% volatility)\\n"
                 f"Confirmation: {confirmation}\\n"
-                f"5m signal source: {signal['source']}\n"
+                f"15m signal source: {signal['source']}\n"
                 "LIMIT price is a suggestion at current ASK; quote may change. Signal only — कोई order अपने-आप place नहीं होगा।"
             )
             one_line = (f"⚡ {coin} OPTIONS {side} | {option['name']} | Entry {option['entry']:.4f} | "
