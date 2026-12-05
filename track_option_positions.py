@@ -264,9 +264,27 @@ def main():
             tp1_label = "2x premium" if jackpot else "+1.5R Delta-ATR"
             tp2_label = "5x premium" if jackpot else "+2.5R Delta-ATR"
             tp3_label = "10x premium" if jackpot else "+4R Delta-ATR"
-            if premium<=sl:
-                msg=f"📣 OPTION RESULT — 🛑 INITIAL SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nSL: {sl:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
-                p["status"]="STOPPED"
+            # Once TP1 is reached, evaluate the live ratcheted trailing floor
+            # before the original initial SL. This prevents a retracement from being
+            # mislabeled as an initial-stop event and never lets the active stop widen.
+            active_trail = 0.0
+            if stage >= 1:
+                active_trail = runner_trailing_floor(
+                    entry, tp1, tp2, peak, p.get("trail", entry), stage=stage
+                )
+                p["trail"] = active_trail
+            effective_stop = max(sl, active_trail) if stage >= 1 else sl
+            if premium <= effective_stop:
+                if stage >= 1:
+                    msg=(f"📣 OPTION RESULT — 🔒 TRAILING SL HIT — EXIT\\n{coin} {p['contract']}\\n"
+                         f"Entry: {entry:.4f} USD\\nPeak Premium: {peak:.4f} USD\\n"
+                         f"Current Premium: {premium:.4f} USD\\nTrailing SL: {effective_stop:.4f} USD\\n"
+                         f"Result: {move_pct:+.2f}% premium change\\n"
+                         "Signal closed for tracking. No order was placed.")
+                    p["status"]="TRAIL_STOPPED"
+                else:
+                    msg=f"📣 OPTION RESULT — 🛑 INITIAL SL HIT — EXIT\\n{coin} {p['contract']}\\nEntry: {entry:.4f} USD\\nCurrent Premium: {premium:.4f} USD\\nSL: {sl:.4f} USD\\nResult: {move_pct:+.2f}% premium change\\nSignal closed for tracking. No order was placed."
+                    p["status"]="STOPPED"
                 p["risk_stage"]=3
             elif premium>=tp3 and stage<3:
                 # TP3 is a milestone, not the end of the trade: keep a runner open.
