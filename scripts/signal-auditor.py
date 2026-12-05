@@ -180,7 +180,7 @@ def detect_missed_moves(state, market):
                     "detected_at":datetime.now(timezone.utc).isoformat()}
             moves[move_id]=record
             if status=="MISSED_MOVE_NO_MATCHING_SIGNAL":
-                fails=", ".join((diag.get("observable_failures") or [])[:3]) or "Observable EMA/RSI/MACD core passed or not available"
+                fails=", ".join((diag.get("observable_failures") or [])[:3]) or diag.get("reason") or "Observable EMA/RSI/MACD core passed or not available"
                 new_alerts.append(
                     f"⚠️ MISSED MARKET MOVE — {coin}\n"
                     f"15m move: {body_pct:+.2f}% | range: {range_pct:.2f}%\n"
