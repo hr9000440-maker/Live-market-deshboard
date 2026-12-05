@@ -15,7 +15,7 @@ STATE = "state/gamma_blast_snapshots.json"
 USD_INR = 95.0
 # Executable ASK premium converted to INR; not total lot cost.
 MIN_PREMIUM_INR = 1.0
-MAX_PREMIUM_INR = 100.0
+MAX_PREMIUM_INR = 200.0
 MAX_SPREAD = 0.10
 MIN_PREMIUM_MOVE = 0.04
 MIN_VOLUME_RATIO = 0.0  # volume is observed, never a signal eligibility gate
@@ -86,17 +86,23 @@ def market_trigger(coin):
     e21 = ema(closes[-50:],21)
     e9_prev = ema(closes[-51:-1],9)
     rv = rsi(closes,14)
-    # Open movement-first trigger: volume/body/RSI/EMA are diagnostics, not hard gates.
-    bull = close>op and (close>prior_high or close>e9)
-    bear = close<op and (close<prior_low or close<e9)
-    if not bull and not bear:
+    # Match the main options strategy exactly: completed 5m candle direction first;
+    # breakout is STRONG, any directional candle is EARLY. Indicators are diagnostics only.
+    bullish_structure, bearish_structure = close > op, close < op
+    bull = bullish_structure and close > max(highs[-4:-1])
+    bear = bearish_structure and close < min(lows[-4:-1])
+    direction = ("STRONG BUY CALL" if bull else
+                 "STRONG BUY PUT" if bear else
+                 "EARLY BUY CALL" if bullish_structure else
+                 "EARLY BUY PUT" if bearish_structure else None)
+    if not direction:
         return None
     tr = [max(highs[i]-lows[i],abs(highs[i]-closes[i-1]),abs(lows[i]-closes[i-1])) for i in range(max(1,len(rows)-15),len(rows))]
     atr = sum(tr)/len(tr) if tr else 0
     ml, ms, mh = macd(closes)
     adx = adx_value(highs, lows, closes)
     st = supertrend_direction(highs, lows, closes)
-    return {"side":"C" if bull else "P","direction":"BUY CALL" if bull else "BUY PUT",
+    return {"side":"C" if "CALL" in direction else "P","direction":direction,
         "price":close,"rsi":rv,"ema9":e9,"ema21":e21,"atr":atr,
         "volume_ratio":vol_ratio,"candle_time":int(last[0]),"sources":source,
         "body_ratio":body,"macd":ml,"macd_signal":ms,"macd_hist":mh,
@@ -147,14 +153,14 @@ def pick_contract(payload, side, underlying):
             gamma = float(x.get("gamma") or greeks.get("gamma") or 0)
         except (TypeError, ValueError):
             gamma = 0
-        if not delta_info or gamma <= 0:
-            rejects["greeks"] += 1
-            continue
+        # Delta is used for premium-risk estimates when available; missing Greeks
+        # must not suppress a valid movement signal. Gamma remains informational.
+        delta_value = abs(float(delta_info["delta"])) if delta_info else 0.0
         is_usd = any(k in str(payload.get("source","")).lower() for k in ("paradex","bybit","binance"))
         factor = 1 if is_usd else underlying
         bid_usd, ask_usd, mark_usd = bid*factor, ask*factor, mark*factor
         bid_inr, ask_inr, mark_inr = bid_usd*USD_INR, ask_usd*USD_INR, mark_usd*USD_INR
-        if not (MIN_PREMIUM_INR <= ask_inr <= MAX_PREMIUM_INR and MIN_PREMIUM_INR <= mark_inr <= MAX_PREMIUM_INR):
+        if not (MIN_PREMIUM_INR <= ask_inr <= MAX_PREMIUM_INR):
             rejects["premium"] += 1
             continue
         candidates.append({
@@ -162,7 +168,7 @@ def pick_contract(payload, side, underlying):
             "bid": bid_usd, "ask": ask_usd, "mark": mark_usd,
             "bid_inr": bid_inr, "ask_inr": ask_inr, "mark_inr": mark_inr,
             "oi": oi, "volume": volume, "spread": spread, "otm": otm,
-            "delta": abs(float(delta_info["delta"])), "delta_source": delta_info["source"],
+            "delta": delta_value, "delta_source": delta_info["source"] if delta_info else "unavailable",
             "gamma": gamma,
         })
     if not candidates:
@@ -215,27 +221,30 @@ def main():
                 snap={"ts":now,"mark":opt["mark"],"bid":opt["bid"],"ask":opt["ask"],
                       "oi":opt["oi"],"volume":opt["volume"],"spread":opt["spread"]}
                 hist.append(snap); state["snapshots"][key]=hist[-SNAPSHOT_LIMIT:]
-                if not trig or s != side or not prev: continue
-                age=(now-int(prev.get("ts",0)))/60000
-                if age<=0 or age>20: continue
-                prem_change=opt["mark"]/float(prev.get("mark") or opt["mark"])-1
-                vol_delta=max(0,opt["volume"]-float(prev.get("volume") or 0))
-                oi_delta=(opt["oi"]/float(prev.get("oi") or opt["oi"])-1) if float(prev.get("oi") or 0)>0 else 0
-                if prem_change < MIN_PREMIUM_MOVE: continue
-                if opt["spread"] > MAX_SPREAD or opt["oi"]<=0 or opt["volume"]<=0: continue
-                # Volume/OI are monitored and reported, but do not gate the movement alert.
+                if not trig or s != side: continue
+                age=(now-int(prev.get("ts",0)))/60000 if prev else 0.0
+                if prev and (age<=0 or age>20): prev=None; age=0.0
+                prem_change=(opt["mark"]/float(prev.get("mark") or opt["mark"])-1) if prev else 0.0
+                vol_delta=max(0,opt["volume"]-float(prev.get("volume") or 0)) if prev else 0.0
+                oi_delta=(opt["oi"]/float(prev.get("oi") or opt["oi"])-1) if prev and float(prev.get("oi") or 0)>0 else 0.0
+                # No separate premium-momentum/indicator confirmation gate: the same
+                # completed-5m movement trigger as standard options is sufficient.
+                if opt["spread"] > MAX_SPREAD or (opt["oi"]<=0 and opt["volume"]<=0): continue
                 alert_key=key+"|"+trig["direction"]
                 candle_stamp=str(trig["candle_time"])
                 if state["alerts"].get(alert_key)==candle_stamp: continue
                 entry=opt["ask"]
-                risk_unit=trig["atr"]*opt["delta"]
-                if risk_unit <= 0:
-                    print(coin+": Delta-ATR risk unavailable; gamma entry skipped")
-                    continue
-                sl=max(0.0,entry-risk_unit)
-                tp1,tp2,tp3=entry+1.5*risk_unit,entry+2.5*risk_unit,entry+4.0*risk_unit
+                risk_unit=trig["atr"]*opt["delta"] if opt["delta"] > 0 else 0.0
+                sl=max(0.0,entry-risk_unit) if risk_unit > 0 else None
+                tp1,tp2,tp3=([entry+1.5*risk_unit,entry+2.5*risk_unit,entry+4.0*risk_unit]
+                             if risk_unit > 0 else [None,None,None])
+                underlying_sl = (trig["price"] - 1.2*trig["atr"] if side=="C"
+                                 else trig["price"] + 1.2*trig["atr"])
+                underlying_targets = ([trig["price"]+trig["atr"]*m for m in (1.5,2.5,4.0)]
+                                       if side=="C" else
+                                       [trig["price"]-trig["atr"]*m for m in (1.5,2.5,4.0)])
                 message=(
-                    "💎 HERO ZERO / GAMMA BLAST — ₹1–₹100 PREMIUM\n"
+                    "💎 GAMMA BLAST — MOVEMENT-BASED OPTION ALERT\n"
                     f"Coin: {coin} | {trig['direction']}\nContract: {opt['name']}\n"
                     f"Underlying: {underlying:.2f} USD | Entry reference (ASK): ₹{opt['ask_inr']:.2f} estimated / {entry:.6f} USD\n"
                     f"Premium band: ₹{MIN_PREMIUM_INR:.0f}–₹{MAX_PREMIUM_INR:.0f} | Mark: ₹{opt['mark_inr']:.2f} | Bid: ₹{opt['bid_inr']:.2f} | Spread: {opt['spread']*100:.2f}%\n"
@@ -244,7 +253,7 @@ def main():
                     f"Delta: {opt['delta']:.4f} ({opt['delta_source']}) | Gamma: {opt['gamma']:.6g}\n"
                     f"5m breakout volume: {trig['volume_ratio']:.2f}x | RSI: {trig['rsi']:.1f} | EMA9/21: {trig['ema9']:.4f}/{trig['ema21']:.4f}\n"
                     f"MACD histogram: {trig['macd_hist']:.6g} | ADX: {trig['adx']:.1f} | Supertrend: {trig['supertrend']}\n"
-                    f"Risk: 1R = 5m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1 (1.5R): {tp1:.4f} | TP2 (2.5R): {tp2:.4f} | TP3 (4R): {tp3:.4f} USD\n"
+                    (f"Option risk: 1R = 5m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n" if risk_unit > 0 else f"Delta unavailable; underlying SL: {underlying_sl:.4f} | underlying TP1/2/3: {underlying_targets[0]:.4f}/{underlying_targets[1]:.4f}/{underlying_targets[2]:.4f} USD\n")
                     f"Sources: {trig['sources']} + {payload.get('source','unknown')}\n"
                     "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 5m closed-candle trigger; no order is placed."
                 )
