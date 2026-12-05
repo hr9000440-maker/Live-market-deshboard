@@ -65,3 +65,103 @@ def check_options_access():
             "contract_count_sample": 0, "message": str(exc)[:180],
             "source": "CoinSwitch HFT Options API", "orders_submitted": False,
         }
+
+def fetch_options_market(coin):
+    """Read-only CoinSwitch PRO Options chain via the allowlisted HFT API."""
+    coin = str(coin).upper()
+    if coin not in ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT", "SOL", "XRP"):
+        raise RuntimeError("Unsupported CoinSwitch option underlying: " + coin)
+
+    def read(path):
+        status, payload = signed_request("GET", path, base=HFT_BASE)
+        if status != 200 or not isinstance(payload, dict) or payload.get("retCode") != 0:
+            message = payload.get("retMsg") if isinstance(payload, dict) else str(payload)
+            raise RuntimeError("CoinSwitch Options API rejected read-only market request: " + str(message)[:160])
+        result = payload.get("result") or {}
+        rows = result.get("list") if isinstance(result, dict) else None
+        if not isinstance(rows, list):
+            raise RuntimeError("CoinSwitch Options API response has no result.list")
+        return rows
+
+    instruments = read("/v5/market/instruments-info?category=option&limit=1000")
+    tickers = read("/v5/market/tickers?category=option")
+    ticker_map = {
+        str(row.get("symbol") or "").upper(): row
+        for row in tickers if isinstance(row, dict) and row.get("symbol")
+    }
+
+    def positive(obj, *keys):
+        for key in keys:
+            try:
+                value = float(obj.get(key) or 0)
+                if value > 0:
+                    return value
+            except (TypeError, ValueError):
+                pass
+        return 0.0
+
+    output = []
+    underlying = 0.0
+    for item in instruments:
+        if not isinstance(item, dict):
+            continue
+        symbol = str(item.get("symbol") or item.get("instrument_name") or "").upper()
+        parts = symbol.replace("_", "-").split("-")
+        base = str(item.get("baseCoin") or item.get("base_coin") or (parts[0] if parts else "")).upper()
+        if base != coin or len(parts) < 4:
+            continue
+        try:
+            strike = positive(item, "strikePrice", "strike_price", "strike") or float(parts[2])
+        except (TypeError, ValueError):
+            continue
+        raw_side = str(item.get("optionsType") or item.get("optionType") or item.get("option_type") or parts[-1]).upper()
+        side = "C" if raw_side in ("C", "CALL") or raw_side.startswith("CALL") else (
+            "P" if raw_side in ("P", "PUT") or raw_side.startswith("PUT") else ""
+        )
+        if strike <= 0 or not side:
+            continue
+        expiry_ms = positive(item, "deliveryTime", "expiryTime", "expiry_timestamp")
+        expiry = (
+            datetime.fromtimestamp(expiry_ms / 1000, timezone.utc).strftime("%d%b%y").upper()
+            if expiry_ms > 10_000_000_000 else (
+                datetime.fromtimestamp(expiry_ms, timezone.utc).strftime("%d%b%y").upper()
+                if expiry_ms > 0 else (parts[1] if len(parts) > 1 else "")
+            )
+        )
+        if not expiry:
+            continue
+        quote = ticker_map.get(symbol, {})
+        index_price = positive(quote, "indexPrice", "underlyingPrice", "underlying_price")
+        if index_price <= 0:
+            index_price = positive(item, "indexPrice", "underlyingPrice", "underlying_price")
+        if index_price > 0 and underlying <= 0:
+            underlying = index_price
+        bid = positive(quote, "bid1Price", "bidPrice", "bid_price")
+        ask = positive(quote, "ask1Price", "askPrice", "ask_price")
+        mark = positive(quote, "markPrice", "mark_price", "lastPrice", "last_price")
+        # HFT option quotes settle in the quote currency; normalize to underlying units
+        # because the dashboard's shared chain renderer multiplies premium by index price.
+        output.append({
+            "instrument_name": symbol,
+            "exchange_symbol": symbol,
+            "strike": strike,
+            "option_type": side,
+            "expiry": expiry,
+            "bid_price": bid / index_price if bid > 0 and index_price > 0 else 0,
+            "ask_price": ask / index_price if ask > 0 and index_price > 0 else 0,
+            "mark_price": mark / index_price if mark > 0 and index_price > 0 else 0,
+            "open_interest": quote.get("openInterest", quote.get("open_interest", 0)),
+            "volume": quote.get("volume24h", quote.get("volume", 0)),
+            "underlying_price": index_price,
+            "bid_size": quote.get("bid1Size", quote.get("bid_size", 0)),
+            "ask_size": quote.get("ask1Size", quote.get("ask_size", 0)),
+            "delta": quote.get("delta"), "gamma": quote.get("gamma"),
+            "vega": quote.get("vega"), "theta": quote.get("theta"),
+            "mark_iv": quote.get("markIv", quote.get("mark_iv")),
+            "min_trade_amount": (item.get("lotSizeFilter") or {}).get("minOrderQty", 0),
+        })
+    if not output:
+        raise RuntimeError("CoinSwitch Options API returned no active " + coin + " contracts with usable metadata")
+    return {"source": "CoinSwitch PRO Options API", "underlying": underlying, "rows": output,
+            "count": len(output), "updated_at": int(time.time() * 1000)}
+
