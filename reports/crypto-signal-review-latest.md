@@ -1,6 +1,6 @@
 # Crypto 1H Signal Success / Failure Review
 
-Generated UTC: 2026-12-05T07:01:40.749810+00:00
+Generated UTC: 2026-12-05T12:54:28.122169+00:00
 
 ## मुख्य परिणाम
 - कुल सिग्नल: **72**
@@ -12,8 +12,8 @@ Generated UTC: 2026-12-05T07:01:40.749810+00:00
 - Mixed / ambiguous / unresolved: **18**
 
 ## Missed market movement audit
-- Detected large completed 15m moves: **690**
-- No matching same-direction signal: **655**
+- Detected large completed 15m moves: **717**
+- No matching same-direction signal: **682**
 - Detection threshold: 15m body move ≥0.75% or high-low range ≥1.20%.
 - These are missed-movement review flags, not proof that every move was safely tradable.
 
@@ -59,6 +59,6 @@ Generated UTC: 2026-12-05T07:01:40.749810+00:00
 - Indicator cohort में केवल नए signals शामिल होंगे जिनमें signalMetrics रिकॉर्ड है; पुराने records में यह डेटा नहीं है।
 - कम-से-कम 5 परिणाम वाले समूह भी केवल समीक्षा संकेत हैं, प्रमाणित trading edge नहीं।
 - Missed-move audit uses large completed 15m underlying candles and matching recorded paper signals; it may flag moves that were not realistically tradable after spread/slippage.
-- The independent PRO diagnostic calculates EMA/RSI/MACD, Wilder ADX14 and standard Supertrend(3,10) from completed Binance 1H OHLC candles. These are independent estimates and must be checked against the exact TradingView symbol/feed/settings before treating them as identical.
+- The independent PRO diagnostic reports EMA/RSI/MACD blockers only; ADX and Supertrend remain unverified there and are never guessed.
 
 **सुरक्षा नियम:** यह रिपोर्ट केवल विश्लेषण करती है। यह BUY/SELL thresholds, SL/TP, timeframe, expiry या exchange source अपने आप नहीं बदलती और कोई order नहीं लगाती।
