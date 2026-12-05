@@ -904,8 +904,8 @@ async function analyzeCryptoCoin(coin){
  const priorHigh=Math.max(...highs.slice(-4,-1)),priorLow=Math.min(...lows.slice(-4,-1));
  const movePct=(close-open)/Math.max(open,1e-12);
  // Movement-first signal: volume/RSI/EMA/MACD/ADX/Supertrend are shown as context, never hard gates.
- const bullish=close>open&&(close>priorHigh||movePct>=0.0005);
- const bearish=close<open&&(close<priorLow||movePct<=-0.0005);
+ const bullish=close>open;
+ const bearish=close<open;
  const side=bullish?'BUY / LONG':bearish?'SELL / SHORT':'WAIT';
  const checks=[];
  if(side==='WAIT')checks.push('इस 5m candle में अभी स्पष्ट directional move नहीं');

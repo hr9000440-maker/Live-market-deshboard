@@ -153,8 +153,8 @@ async function analyze(coin) {
   const priorHigh = Math.max(...closed.slice(-4,-1).map(x=>x.h));
   const priorLow = Math.min(...closed.slice(-4,-1).map(x=>x.l));
   const movePct = (last.c-last.o)/Math.max(last.o,1e-12);
-  const bullishCandle = last.c > last.o && (last.c > priorHigh || movePct >= 0.0005);
-  const bearishCandle = last.c < last.o && (last.c < priorLow || movePct <= -0.0005);
+  const bullishCandle = last.c > last.o;
+  const bearishCandle = last.c < last.o;
   const atrRows = closed.slice(-15);
   const ranges = atrRows.map((x,i) => {
     const p = closed[closed.length-15+i-1]?.c ?? x.c;

@@ -223,10 +223,10 @@ def confirmed_signal(coin):
     prior_high=max(highs[-4:-1]); prior_low=min(lows[-4:-1])
     move = (close - last_open) / last_open if last_open > 0 else 0.0
     # Movement-first: indicators are context only, never mandatory blockers.
-    bullish_structure = close > last_open and (close > prior_high or close > e9)
-    bearish_structure = close < last_open and (close < prior_low or close < e9)
-    bullish = bullish_structure and (close > prior_high or move >= 0.0005)
-    bearish = bearish_structure and (close < prior_low or move <= -0.0005)
+    bullish_structure = close > last_open
+    bearish_structure = close < last_open
+    bullish = bullish_structure and close > prior_high
+    bearish = bearish_structure and close < prior_low
     fast_bearish = bearish_structure
     fast_bullish = bullish_structure
     direction = ("STRONG BUY CALL" if bullish else
@@ -455,7 +455,7 @@ def main():
         try:
             signal = confirmed_signal(coin)
             if not signal["direction"]:
-                print(coin + ": no confirmed strong 1H setup; watch-only alerts suppressed")
+                print(coin + ": no directional 5m movement in the latest closed candle")
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             source = str(payload.get("source") or "")

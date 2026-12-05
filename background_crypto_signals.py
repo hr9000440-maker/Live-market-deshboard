@@ -118,8 +118,8 @@ def analyze(coin):
     prior_high=max(h[-4:-1]); prior_low=min(l[-4:-1])
     move_pct=(entry-o[-1])/max(o[-1],1e-12)
     # Movement-first: volume, RSI and EMA alignment are diagnostic only, not gates.
-    if entry>o[-1] and (entry>prior_high or move_pct>=0.0005): side="BUY / LONG"
-    elif entry<o[-1] and (entry<prior_low or move_pct<=-0.0005): side="SELL / SHORT"
+    if entry>o[-1]: side="BUY / LONG"
+    elif entry<o[-1]: side="SELL / SHORT"
     return {"side":side,"entry":entry,"sl":entry-1.2*atr if side=="BUY / LONG" else entry+1.2*atr if side=="SELL / SHORT" else None,
       "tp1":entry+atr if side=="BUY / LONG" else entry-atr if side=="SELL / SHORT" else None,
       "tp2":entry+2*atr if side=="BUY / LONG" else entry-2*atr if side=="SELL / SHORT" else None,
