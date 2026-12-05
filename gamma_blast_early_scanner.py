@@ -2,7 +2,7 @@
 """Independent Gamma Blast early detector. Alert-only; never places orders.
 # Completed-5m deployment verification trigger: 2026-12-04
 
-Uses completed 5m underlying candles exclusively for direction and ATR, plus live option bid/ask, OI/volume and premium expansion. No 1m/5m/1h candle data is used.
+Uses completed 5m underlying candles exclusively for direction and ATR, plus live option bid/ask, OI/volume and premium movement.
 """
 import json, os, time
 from datetime import datetime, timezone
@@ -162,7 +162,7 @@ def pick_contract(payload, side, underlying):
         })
     if not candidates:
         print("OPTION FILTER REJECTIONS | "+payload.get("source", "unknown")+" | "+side+" | "+str(rejects))
-        raise RuntimeError("No executable ₹1–₹2 option passed live quotes, OI/volume, 0.2–70% OTM, <=10% spread and Delta/Gamma checks")
+        raise RuntimeError("No executable ₹1–₹100 option passed live quote, OI/volume availability, 0.2–70% OTM, <=10% spread and Delta/Gamma checks")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["otm"]-1.0), x["spread"]))
 
 def load_state():
@@ -218,9 +218,7 @@ def main():
                 oi_delta=(opt["oi"]/float(prev.get("oi") or opt["oi"])-1) if float(prev.get("oi") or 0)>0 else 0
                 if prem_change < MIN_PREMIUM_MOVE: continue
                 if opt["spread"] > MAX_SPREAD or opt["oi"]<=0 or opt["volume"]<=0: continue
-                # Rising traded volume confirms participation; OI is reported and monitored,
-                # but not forced to rise because exchange OI snapshots may lag.
-                if vol_delta <= 0: continue
+                # Volume/OI are monitored and reported, but do not gate the movement alert.
                 alert_key=key+"|"+trig["direction"]
                 candle_stamp=str(trig["candle_time"])
                 if state["alerts"].get(alert_key)==candle_stamp: continue
@@ -232,7 +230,7 @@ def main():
                 sl=max(0.0,entry-risk_unit)
                 tp1,tp2,tp3=entry+1.5*risk_unit,entry+2.5*risk_unit,entry+4.0*risk_unit
                 message=(
-                    "💎 HERO ZERO / GAMMA BLAST — ₹1–₹2 PREMIUM\n"
+                    "💎 HERO ZERO / GAMMA BLAST — ₹1–₹100 PREMIUM\n"
                     f"Coin: {coin} | {trig['direction']}\nContract: {opt['name']}\n"
                     f"Underlying: {underlying:.2f} USD | Entry reference (ASK): ₹{opt['ask_inr']:.2f} estimated / {entry:.6f} USD\n"
                     f"Premium band: ₹{MIN_PREMIUM_INR:.0f}–₹{MAX_PREMIUM_INR:.0f} | Mark: ₹{opt['mark_inr']:.2f} | Bid: ₹{opt['bid_inr']:.2f} | Spread: {opt['spread']*100:.2f}%\n"

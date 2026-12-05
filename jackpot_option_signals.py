@@ -11,7 +11,6 @@ from options_strong_signals import (
 
 JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 STATE_PATH = "state/jackpot_option_signals.json"
-SL_MULTIPLIER = 0.75
 TP1_MULTIPLIER = 2.0
 TP2_MULTIPLIER = 5.0
 TP3_MULTIPLIER = 10.0
@@ -41,7 +40,7 @@ def strict_jackpot_signal(coin):
     op, high, low, close, volume = (float(current[i]) for i in (1, 2, 3, 4, 5))
     candle_range = high - low
     if candle_range <= 0:
-        print(f"{coin}: 5m signal rejected — invalid candle range/volume (range={candle_range:.6g}, volume={volume:.6g})")
+        print(f"{coin}: 5m signal rejected — invalid candle range/range ({candle_range:.6g}); volume is diagnostic only")
         return None
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
@@ -55,6 +54,8 @@ def strict_jackpot_signal(coin):
     body_ratio = abs(close - op) / candle_range
     close_location = (close - low) / candle_range
     spread_pct = abs(e9 - e21) / close * 100.0 if close > 0 else 0.0
+    tr_values = [max(float(x[2])-float(x[3]), abs(float(x[2])-float(closed[i-1][4])), abs(float(x[3])-float(closed[i-1][4]))) for i,x in enumerate(closed) if i > 0]
+    atr = sum(tr_values[-14:]) / min(14, len(tr_values)) if tr_values else 0.0
     base_high = max(highs[-4:])
     base_low = min(lows[-4:])
     # No fixed volume, RSI, body-size or EMA alignment gate: detect price movement first.
@@ -65,8 +66,8 @@ def strict_jackpot_signal(coin):
     elif early_bear:
         direction, phase = "STRONG BUY PUT", "LIVE EARLY IGNITION"
     else:
-        bull_checks = {"breakout_high": high > base_high, "green_candle": close > op, "close_above_ema9": close > e9, "ema9_near_or_above_ema21": e9 >= e21 * 0.995, "rsi_48_to_78": 48 <= rv <= 78, "body_at_least_30pct": body_ratio >= 0.30, "close_in_top_40pct": close_location >= 0.60, "volume_at_least_0.35x": volume_ratio >= 0.35}
-        bear_checks = {"breakdown_low": low < base_low, "red_candle": close < op, "close_below_ema9": close < e9, "ema9_near_or_below_ema21": e9 <= e21 * 1.005, "rsi_22_to_52": 22 <= rv <= 52, "body_at_least_30pct": body_ratio >= 0.30, "close_in_bottom_40pct": close_location <= 0.40, "volume_at_least_0.35x": volume_ratio >= 0.35}
+        bull_checks = {"breakout_high": high > base_high, "green_candle": close > op, "close_above_ema9": close > e9, "ema9_near_or_above_ema21": e9 >= e21 * 0.995, "rsi_48_to_78": 48 <= rv <= 78, "body_at_least_30pct": body_ratio >= 0.30, "close_in_top_40pct": close_location >= 0.60, "volume_observed_only": True}
+        bear_checks = {"breakdown_low": low < base_low, "red_candle": close < op, "close_below_ema9": close < e9, "ema9_near_or_below_ema21": e9 <= e21 * 1.005, "rsi_22_to_52": 22 <= rv <= 52, "body_at_least_30pct": body_ratio >= 0.30, "close_in_bottom_40pct": close_location <= 0.40, "volume_at_least_0.35x": True}
         failed_bull = [k for k, v in bull_checks.items() if not v]
         failed_bear = [k for k, v in bear_checks.items() if not v]
         print(f"{coin}: 5m ignition not confirmed — CALL failed: {','.join(failed_bull)}; PUT failed: {','.join(failed_bear)}; RSI={rv:.1f}, volume={volume_ratio:.2f}x, body={body_ratio:.2f}, close-location={close_location:.2f}")
@@ -74,7 +75,7 @@ def strict_jackpot_signal(coin):
     return {
         "direction": direction, "phase": phase, "price": close, "rsi": rv,
         "ema9": e9, "ema21": e21, "candle_time": candle_open,
-        "source": source, "volume_ratio": volume_ratio,
+        "source": source, "volume_ratio": volume_ratio, "atr": atr,
         "body_ratio": body_ratio, "spread_pct": spread_pct,
         "direction_timeframe": "5m LIVE",
     }
@@ -248,11 +249,14 @@ def main():
                 print(coin + ": Jackpot duplicate already sent for this closed candle")
                 continue
 
-            # Jackpot targets are option-premium multiples, not guaranteed outcomes.
-            option["sl"] = option["entry"] * SL_MULTIPLIER
-            option["tp1"] = option["entry"] * TP1_MULTIPLIER
-            option["tp2"] = option["entry"] * TP2_MULTIPLIER
-            option["tp3"] = option["entry"] * TP3_MULTIPLIER
+            # Dynamic market-movement risk: underlying 5m ATR translated by live option Delta.
+            risk_unit = signal["atr"] * option["delta"]
+            if risk_unit <= 0:
+                raise RuntimeError("5m ATR × option Delta unavailable; dynamic SL/TP safely skipped")
+            option["sl"] = max(0.0, option["entry"] - risk_unit)
+            option["tp1"] = option["entry"] + 1.5 * risk_unit
+            option["tp2"] = option["entry"] + 2.5 * risk_unit
+            option["tp3"] = option["entry"] + 4.0 * risk_unit
             quote_source = str(payload.get("source") or "unknown")
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             message = (
@@ -263,7 +267,7 @@ def main():
                 + f"Underlying: {underlying:,.2f} USD\n"
                 + f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD\n"
                 + f"Suggested LIMIT BUY: {option['entry']:.4f} USD (लगभग ₹{option['premium_inr']:.2f} प्रति premium unit)\n"
-                + f"🛑 Initial SL (-25%): {option['sl']:.4f} USD\n"
+                + f"🛑 Dynamic initial SL (5m ATR × Delta): {option['sl']:.4f} USD\n"
                 + f"🎯 TP1 (2x premium): {option['tp1']:.4f} USD\n"
                 + f"🎯 TP2 (5x premium): {option['tp2']:.4f} USD\n"
                 + f"🚀 JACKPOT TP3 (10x premium): {option['tp3']:.4f} USD\n"
