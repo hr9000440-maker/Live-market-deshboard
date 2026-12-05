@@ -173,7 +173,7 @@ def pick_contract(payload, side, underlying):
         })
     if not candidates:
         print("OPTION FILTER REJECTIONS | "+payload.get("source", "unknown")+" | "+side+" | "+str(rejects))
-        raise RuntimeError("No executable ₹1–₹100 option passed live quote, OI/volume availability, 0.2–70% OTM, <=10% spread and Delta/Gamma checks")
+        raise RuntimeError("No executable ₹1–₹200 option passed live quote, OI/volume availability, 0.2–70% OTM and <=10% spread")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["otm"]-1.0), x["spread"]))
 
 def load_state():
