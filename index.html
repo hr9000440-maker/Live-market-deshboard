@@ -446,7 +446,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 </main>
 
 <script>
-let cryptoOptionData={BTC:[],ETH:[],BNB:[],ZEC:[],DOGE:[],MNT:[]},cryptoOptionUnderlying={BTC:null,ETH:null,BNB:null,ZEC:null,DOGE:null,MNT:null},cryptoTrendSignal={BTC:'WAIT',ETH:'WAIT',BNB:'WAIT',ZEC:'WAIT',HYPE:'WAIT',DOGE:'WAIT'},cryptoSignalStrength={BTC:false,ETH:false,BNB:false,ZEC:false,HYPE:false,DOGE:false};let optionLoadToken=0;
+let cryptoOptionData={BTC:[],ETH:[],BNB:[],ZEC:[],DOGE:[],MNT:[]},cryptoOptionUnderlying={BTC:null,ETH:null,BNB:null,ZEC:null,DOGE:null,MNT:null},cryptoTrendSignal={BTC:'WAIT',ETH:'WAIT',BNB:'WAIT',ZEC:'WAIT',HYPE:'WAIT',DOGE:'WAIT',MNT:'WAIT'},cryptoSignalStrength={BTC:false,ETH:false,BNB:false,ZEC:false,HYPE:false,DOGE:false,MNT:false};let optionLoadToken=0;
 // Every dashboard data request has a hard timeout so a stalled connection cannot leave a panel on "Loading…" forever.
 async function fetchWithTimeout(url,timeoutMs=10000,options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -859,7 +859,7 @@ function rsi(values,period=14){
  if(avgGain===0)return 0;
  return 100-(100/(1+avgGain/avgLoss));
 }
-let cryptoSignalLock={BTC:null,ETH:null,BNB:null,ZEC:null,HYPE:null};
+let cryptoSignalLock={BTC:null,ETH:null,BNB:null,ZEC:null,HYPE:null,MNT:null};
 function readSignalLock(coin){try{return JSON.parse(localStorage.getItem('signalLock_'+coin)||'null')}catch{return null}}
 function saveSignalLock(coin,obj){try{localStorage.setItem('signalLock_'+coin,JSON.stringify(obj))}catch{}}
 async function analyzeCryptoCoin(coin){
