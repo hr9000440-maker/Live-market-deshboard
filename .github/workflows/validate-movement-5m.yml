@@ -1,0 +1,19 @@
+name: Validate movement-first 5m scanners
+on:
+  pull_request:
+    paths:
+      - 'background_crypto_signals.py'
+      - 'options_strong_signals.py'
+      - 'jackpot_option_signals.py'
+      - 'gamma_blast_early_scanner.py'
+      - '.github/workflows/validate-movement-5m.yml'
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile scanner modules
+        run: python -m py_compile background_crypto_signals.py options_strong_signals.py jackpot_option_signals.py gamma_blast_early_scanner.py
