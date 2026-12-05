@@ -76,6 +76,7 @@ def underlying_move(coin):
                 if not isinstance(x, list):
                     continue
                 try:
+                    ts = int(float(x[0]))
                     if fmt == "kucoin":
                         op, close, high, low = float(x[1]), float(x[2]), float(x[3]), float(x[4])
                     elif fmt == "gate":
@@ -84,20 +85,22 @@ def underlying_move(coin):
                         op, high, low, close = float(x[1]), float(x[2]), float(x[3]), float(x[4])
                     if min(op, high, low, close) <= 0 or high < low:
                         continue
-                    bars.append((op, high, low, close))
+                    bars.append((ts, op, high, low, close))
                 except (TypeError, ValueError, IndexError):
                     continue
+            # Providers may return newest-first; sort before dropping the forming candle.
+            bars.sort(key=lambda item: item[0])
             # Exclude the forming candle; use the last 14 completed true ranges.
             if len(bars) < 16:
                 raise RuntimeError("not enough valid 1m OHLC candles")
             completed = bars[:-1]
-            latest, base = completed[-1][3], completed[-6][3]
+            latest, base = completed[-1][4], completed[-6][4]
             if base <= 0:
                 raise RuntimeError("invalid 1m reference close")
             true_ranges = []
             for i in range(1, len(completed)):
-                _, high, low, _ = completed[i]
-                prev_close = completed[i-1][3]
+                _, _, high, low, _ = completed[i]
+                prev_close = completed[i-1][4]
                 true_ranges.append(max(high-low, abs(high-prev_close), abs(low-prev_close)))
             atr_values = true_ranges[-14:]
             atr = sum(atr_values) / len(atr_values) if atr_values else 0.0
