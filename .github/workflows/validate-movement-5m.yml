@@ -6,6 +6,7 @@ on:
       - 'options_strong_signals.py'
       - 'jackpot_option_signals.py'
       - 'gamma_blast_early_scanner.py'
+      - 'jackpot_early_option_signals.py'
       - '.github/workflows/validate-movement-5m.yml'
 jobs:
   python-syntax:
@@ -16,4 +17,4 @@ jobs:
         with:
           python-version: '3.12'
       - name: Compile scanner modules
-        run: python -m py_compile background_crypto_signals.py options_strong_signals.py jackpot_option_signals.py gamma_blast_early_scanner.py
+        run: python -m py_compile background_crypto_signals.py options_strong_signals.py jackpot_option_signals.py gamma_blast_early_scanner.py jackpot_early_option_signals.py

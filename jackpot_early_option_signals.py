@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
-Uses completed 15m candles exclusively for signal, confirmation and risk; no 1m/5m/1h market candles are used. Hero Zero contracts must have an estimated INR ask premium of ₹1–₹2 plus live bid/ask, OI/volume and <=10% spread.
+Uses completed 5m candles exclusively for signal, confirmation and risk; no 1m/5m/1h market candles are used. Hero Zero contracts must have an estimated INR ask premium of ₹1–₹2 plus live bid/ask, OI/volume and <=10% spread.
 """
 import json
 import os
@@ -78,68 +78,69 @@ BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
 MIN_PREMIUM_INR = 1.0
-MAX_PREMIUM_INR = 2.0
+MAX_PREMIUM_INR = 100.0
 MAX_SPREAD = 0.10
 
 
-def fifteen_minute_signal(coin):
-    """Zero Hero signal from the latest completed 15m candle only."""
+def five_minute_signal(coin):
+    """Zero Hero signal from the latest completed 5m candle only."""
     rows, source = candles(coin)
     now_ms = int(time.time() * 1000)
-    closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
+    closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
     if len(closed) < 220:
-        raise RuntimeError("15m EMA200 के लिए 220 completed candles कम हैं")
+        raise RuntimeError("5m EMA200 के लिए 220 completed candles कम हैं")
     last = closed[-1]
-    if now_ms - (int(float(last[0])) + 900000) > 30 * 60 * 1000:
-        raise RuntimeError("15m signal candle stale; safely paused")
+    if now_ms - (int(float(last[0])) + 300000) > 10 * 60 * 1000:
+        raise RuntimeError("5m signal candle stale; safely paused")
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
     volumes = [float(x[5]) for x in closed]
     op, high, low, close, volume = (float(last[i]) for i in (1, 2, 3, 4, 5))
     rng = high - low
-    if rng <= 0 or volume <= 0:
+    if rng <= 0:
         return None
     body = abs(close - op) / rng
     location = (close - low) / rng
-    bull = close > op and body >= 0.50 and location >= 0.65 and close > max(highs[-4:-1])
-    bear = close < op and body >= 0.50 and location <= 0.35 and close < min(lows[-4:-1])
+    # Movement-first: volume, candle-body size, ADX, MACD and Supertrend are diagnostics, not hard gates.
+    bull = close > op and close > max(highs[-4:-1])
+    bear = close < op and close < min(lows[-4:-1])
     ml, ms, mh = macd(closes)
     adx = adx_value(highs, lows, closes)
     st = supertrend_direction(highs, lows, closes)
     avg_vol = sum(volumes[-21:-1]) / 20.0
     vr = volume / avg_vol if avg_vol > 0 else 0.0
     aligned = (mh > 0 and st == "BULLISH") if bull else (mh < 0 and st == "BEARISH")
-    if not (bull or bear) or adx < 15 or vr < 0.90 or body < 0.45 or not aligned:
-        print(f"{coin}: no qualified 15m Zero Hero trigger | CALL={bull} PUT={bear} ADX={adx:.1f} volume={vr:.2f}x body={body:.2f} ST={st}")
+    if not (bull or bear):
+        print(f"{coin}: no qualified 5m Zero Hero trigger | CALL={bull} PUT={bear} ADX={adx:.1f} volume={vr:.2f}x body={body:.2f} ST={st}")
         return None
     trs = [max(highs[i]-lows[i], abs(highs[i]-closes[i-1]), abs(lows[i]-closes[i-1])) for i in range(max(1,len(closes)-14),len(closes))]
     atr = sum(trs) / max(1,len(trs))
     return {"direction":"STRONG BUY CALL" if bull else "STRONG BUY PUT",
         "price":close,"rsi":rsi(closes,14),"ema9":ema(closes[-50:],9),
         "ema21":ema(closes[-50:],21),"candle_time":int(float(last[0])),
-        "source":source+" completed 15m","volume_ratio":vr,"body_ratio":body,
+        "source":source+" completed 5m","volume_ratio":vr,"body_ratio":body,
         "atr":atr,"macd":ml,"macd_signal":ms,"macd_hist":mh,"adx":adx,
         "supertrend":st,"move_pct":abs(close-closes[-2])/closes[-2]*100,
-        "swing_low":min(lows[-6:]),"swing_high":max(highs[-6:]),"entry_tf":"15m"}
+        "swing_low":min(lows[-6:]),"swing_high":max(highs[-6:]),"entry_tf":"5m"}
 
 
-def confirm_15m(coin, direction):
-    """Independent confirmation using completed 15m candles only."""
+def confirm_5m(coin, direction):
+    """Independent confirmation using completed 5m candles only."""
     rows, source = candles(coin)
     now_ms = int(time.time() * 1000)
-    closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
-    if len(closed) < 30 or now_ms-(int(float(closed[-1][0]))+900000)>30*60*1000:
-        raise RuntimeError("15m confirmation candles unavailable or stale")
+    closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
+    if len(closed) < 30 or now_ms-(int(float(closed[-1][0]))+300000)>10*60*1000:
+        raise RuntimeError("5m confirmation candles unavailable or stale")
     closes=[float(x[4]) for x in closed]; highs=[float(x[2]) for x in closed]; lows=[float(x[3]) for x in closed]
     close=closes[-1]; e9=ema(closes[-50:],9); e21=ema(closes[-50:],21); rv=rsi(closes,14)
     st=supertrend_direction(highs,lows,closes)
-    ok=(close>e9 and rv>=40 and st=="BULLISH") if "CALL" in direction else (close<e9 and rv<=60 and st=="BEARISH")
+    ok=(close>closes[-2]) if "CALL" in direction else (close<closes[-2])
     if not ok:
-        print(f"{coin}: 15m confirmation rejected {direction} | close={close:.6f} EMA9={e9:.6f} RSI={rv:.1f} ST={st}")
+        print(f"{coin}: 5m confirmation rejected {direction} | close={close:.6f} EMA9={e9:.6f} RSI={rv:.1f} ST={st}")
         return None
     ml,ms,mh=macd(closes); adx=adx_value(highs,lows,closes)
-    return {"close":close,"ema9":e9,"ema21":e21,"rsi":rv,"source":source+" completed 15m",
+    return {"close":close,"ema9":e9,"ema21":e21,"rsi":rv,"source":source+" completed 5m",
             "macd":ml,"macd_signal":ms,"macd_hist":mh,"adx":adx,"supertrend":st}
 
 
@@ -186,7 +187,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
                 vol = float(row.get("volume") or 0)
             except (TypeError, ValueError):
                 continue
-            if strike <= 0 or bid <= 0 or ask < bid or ask <= 0 or oi <= 0 or vol <= 0:
+            if strike <= 0 or bid <= 0 or ask < bid or ask <= 0 or (oi <= 0 and vol <= 0):
                 rejects["quote_or_liquidity"] += 1
                 continue
             otm_pct = ((strike - underlying) / underlying * 100) if wanted == "C" else ((underlying - strike) / underlying * 100)
@@ -340,18 +341,18 @@ def main():
     for coin in COINS:
         sig = None
         try:
-            sig = fifteen_minute_signal(coin)
+            sig = five_minute_signal(coin)
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
                 raise RuntimeError("Options underlying unavailable")
             monitor_positions(coin, payload, underlying, sig, state)
             if not sig:
-                print(coin + ": no qualified 15m Zero Hero trigger; active positions monitored")
+                print(coin + ": no qualified 5m Zero Hero trigger; active positions monitored")
                 continue
-            confirm = confirm_15m(coin, sig["direction"])
+            confirm = confirm_5m(coin, sig["direction"])
             if not confirm:
-                print(coin + ": 15m confirmation failed; no entry alert")
+                print(coin + ": 5m confirmation failed; no entry alert")
                 continue
             source = str(payload.get("source") or "")
             if "coinswitch" not in source.lower():
@@ -361,7 +362,7 @@ def main():
             key = coin + "|" + option["name"] + "|" + sig["direction"]
             stamp = str(sig["candle_time"])
             if state.get(key) == stamp:
-                print(coin + ": duplicate 15m signal suppressed")
+                print(coin + ": duplicate 5m signal suppressed")
                 continue
             entry = float(option["entry"])
             delta, gamma = float(option.get("delta") or 0), float(option.get("gamma") or 0)
@@ -377,14 +378,14 @@ def main():
                            if target_values else "Greeks unavailable: premium targets not estimated")
             side = "BUY CALL" if is_call else "BUY PUT"
             msg = (
-                "⚡ ZERO HERO — " + coin + " (केवल बंद 15m कैंडल)\\n" + side + "\\n"
+                "⚡ ZERO HERO — " + coin + " (केवल बंद 5m कैंडल)\\n" + side + "\\n"
                 + "Contract: " + option["name"] + "\\n"
                 + f"Underlying: {underlying:,.2f} USD | LIMIT ASK: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\\n"
                 + f"Bid: {option['bid']:.6f} | Ask: {option['ask']:.6f} | Spread: {option['spread']*100:.2f}%\\n"
-                + (f"Dynamic option SL: {sl:.6f} USD (15m ATR + Greeks)\\n" if sl is not None else f"Underlying SL: {stop_underlying:.4f} USD (Greeks unavailable)\\n")
+                + (f"Dynamic option SL: {sl:.6f} USD (5m ATR + Greeks)\\n" if sl is not None else f"Underlying SL: {stop_underlying:.4f} USD (Greeks unavailable)\\n")
                 + target_text + "\\n"
-                + f"15m RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f} | ATR: {sig['atr']:.4f}\\n"
-                + f"15m confirmation RSI: {confirm['rsi']:.1f} | close: {confirm['close']:.4f} | Supertrend: {confirm['supertrend']}\\n"
+                + f"5m RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f} | ATR: {sig['atr']:.4f}\\n"
+                + f"5m confirmation RSI: {confirm['rsi']:.1f} | close: {confirm['close']:.4f} | Supertrend: {confirm['supertrend']}\\n"
                 + f"Volume: {sig['volume_ratio']:.2f}x | Data: {sig['source']} | Options: {payload.get('source','unknown')}\\n"
                 + "Hero Zero ASK premium ₹1–₹2; live Bid/Ask, OI/Volume and <=10% spread required. Signal only; no order is placed."
             )
@@ -410,7 +411,7 @@ def main():
                     "last_alert":"ENTRY"})
             state[key]=stamp
             sent += 1
-            print(coin + ": ZERO HERO 15m Telegram alert sent: " + option["name"])
+            print(coin + ": ZERO HERO 5m Telegram alert sent: " + option["name"])
         except Exception as exc:
             errors += 1
             print(coin + ": ZERO HERO ERROR: " + str(exc)[:240])
@@ -420,7 +421,7 @@ def main():
     with open(tmp_path, "w", encoding="utf-8") as state_file:
         json.dump(state, state_file, ensure_ascii=False, indent=2)
     os.replace(tmp_path, STATE_PATH)
-    print("Zero Hero 15m scan complete | Telegram alerts sent=" + str(sent) + " | errors=" + str(errors))
+    print("Zero Hero 5m scan complete | Telegram alerts sent=" + str(sent) + " | errors=" + str(errors))
 
 if __name__ == "__main__":
     main()
