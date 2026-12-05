@@ -223,33 +223,27 @@ def main():
                     "Limit level reached on public quote; actual order fill is NOT verified. No order placed."
                 )
                 p["entry_level_alerted"]=True
-            # Alert when premium changes by at least $10 from the last notified quote.
-            if p.get("last_alerted_premium") is None:
-                last_alert=premium
-                p["last_alerted_premium"]=premium
-            else:
-                last_alert=float(p["last_alerted_premium"])
-            movement=premium-last_alert
-            if abs(movement)>=10.0:
-                steps=int(abs(movement)//10)
-                direction="बढ़ा" if movement>0 else "गिरा"
-                extra_msgs.append(
-                    f"📊 OPTION PREMIUM MOVE — {direction}\n{coin} {p['contract']}\n"
-                    f"Last alert: {last_alert:.4f} USD\nCurrent bid/mark: {premium:.4f} USD\n"
-                    f"Change: {movement:+.4f} USD ({steps} × $10 movement levels)\n"
-                    f"Entry से बदलाव: {(premium/float(p['entry'])-1)*100:+.2f}%\n"
-                    "Tracking alert only — no order placed."
-                )
-                p["last_alerted_premium"]=premium
-            # Independent sudden-move warning: >=2% or >=$50 since the prior check.
-            sudden_move=premium-previous_premium
-            if previous_premium>0 and abs(sudden_move)>=max(50.0,previous_premium*0.02):
-                direction="तेजी से उछला" if sudden_move>0 else "तेजी से गिरा"
-                extra_msgs.append(
-                    f"⚡ SUDDEN PREMIUM MOVE — {direction}\n{coin} {p['contract']}\n"
-                    f"Previous: {previous_premium:.4f} USD\nCurrent: {premium:.4f} USD\n"
-                    f"Move: {sudden_move:+.4f} USD\nPlease review manually; no order placed."
-                )
+            # Entry-relative movement milestones: one alert per crossed level, no noisy fixed-dollar spam.
+            # Thresholds mirror the user's example: +10, +25, +50, +75, +100, then wider runner steps.
+            movement_entry = float(p.get("paper_entry_price") or p.get("entry") or 0.0)
+            if movement_entry > 0:
+                movement_pct = (premium / movement_entry - 1.0) * 100.0
+                peak_pct = (max(float(p.get("peak") or movement_entry), premium) / movement_entry - 1.0) * 100.0
+                thresholds = [10, 25, 50, 75, 100, 150, 200, 250, 300]
+                thresholds.extend(range(400, 2001, 100))
+                alerted = {int(x) for x in (p.get("movement_milestones_alerted") or [])}
+                newly_crossed = [level for level in thresholds if level not in alerted and peak_pct >= level]
+                if newly_crossed:
+                    alerted.update(newly_crossed)
+                    p["movement_milestones_alerted"] = sorted(alerted)
+                    extra_msgs.append(
+                        f"📈 LIVE TRADE MOVEMENT — MILESTONE CROSSED\\n{coin} {p['contract']}\\n"
+                        f"Paper Entry: {movement_entry:.4f} USD\\nCurrent Bid/Mark: {premium:.4f} USD\\n"
+                        f"Peak Premium: {max(float(p.get('peak') or movement_entry), premium):.4f} USD\\n"
+                        f"Entry से बढ़त: {movement_pct:+.2f}% | Peak बढ़त: {peak_pct:+.2f}%\\n"
+                        f"नए पार हुए स्तर: {', '.join('+' + str(x) + '%' for x in newly_crossed)}\\n"
+                        "Live quote tracking only — no real order placed."
+                    )
             suggested_entry=float(p["entry"])
             paper_entry=float(p.get("paper_entry_price") or suggested_entry)
             entry=paper_entry if p.get("status") == "ACTIVE" else suggested_entry
