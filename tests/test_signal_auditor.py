@@ -57,6 +57,22 @@ class MissedMoveAuditRegressionTests(unittest.TestCase):
             AUDITOR.pro_1h_diagnostics = original_diag
             AUDITOR.read_json = original_read
 
+    def test_adx_and_supertrend_are_computed_for_completed_ohlc(self):
+        rising = []
+        for i in range(260):
+            close = 100.0 + i * 0.8
+            rising.append({"t": i*3600000, "o": close-0.3, "h": close+0.4,
+                           "l": close-0.5, "c": close, "v": 100+i})
+        adx = AUDITOR.adx_value(rising,14)
+        st = AUDITOR.supertrend_value(rising,10,3.0)
+        self.assertIsNotNone(adx)
+        self.assertGreater(adx["adx"],25)
+        self.assertEqual(st["direction"],"BUY")
+        diag = AUDITOR.pro_1h_diagnostics(rising,"BUY / LONG")
+        self.assertIsNotNone(diag["adx14"])
+        self.assertEqual(diag["supertrend_direction"],"BUY")
+        self.assertTrue(diag["expected_core_pass"])
+
     def test_directional_diagnostics_only_report_blockers_for_requested_side(self):
         rising = [100.0 * (1.005 ** i) for i in range(240)]
         bullish_rows = [{"c": value} for value in rising]
