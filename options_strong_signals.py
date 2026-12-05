@@ -2,7 +2,7 @@
 """Server-side Telegram delivery for confirmed BTC/ETH/BNB/ZEC/DOGE option signals.
 
 Signal rules, option quote filters, and budget gate mirror index.html.
-Completed 115m candles exclusively determine direction, entry timing and risk metrics. No lower-timeframe data is used. No order is ever placed.
+Completed 15m candles exclusively determine direction, entry timing and risk metrics. No lower-timeframe data is used. No order is ever placed.
 """
 import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -84,7 +84,7 @@ def candles(coin):
     try:
         kucoin_symbol = coin + "-USDT"
         url = "https://api.kucoin.com/api/v1/market/candles?" + urllib.parse.urlencode({
-            "symbol": kucoin_symbol, "type": "115min"
+            "symbol": kucoin_symbol, "type": "15min"
         })
         payload = get_json(url, timeout=15)
         data = payload.get("data") if isinstance(payload, dict) else None
@@ -98,7 +98,7 @@ def candles(coin):
             op, close, high, low, volume = (float(item[i]) for i in (1, 2, 3, 4, 5))
             if min(op, close, high, low) <= 0 or volume < 0:
                 continue
-            rows.append([ts, str(op), str(high), str(low), str(close), str(volume), ts + 299999])
+            rows.append([ts, str(op), str(high), str(low), str(close), str(volume), ts + 899999])
         rows.sort(key=lambda x: int(x[0]))
         if len(rows) >= 35:
             return rows, "KuCoin Spot"
@@ -114,7 +114,7 @@ def candles(coin):
         try:
             rows = get_json(url, timeout=15)
             if gate:
-                rows = [[int(float(x[0]) * 1000), x[5], x[3], x[4], x[2], x[1], int(float(x[0]) * 1000 + 299999)] for x in rows]
+                rows = [[int(float(x[0]) * 1000), x[5], x[3], x[4], x[2], x[1], int(float(x[0]) * 1000 + 899999)] for x in rows]
                 rows.sort(key=lambda x: int(x[0]))
             rows = [x for x in rows if isinstance(x, list) and len(x) >= 7 and all(float(x[i]) > 0 for i in (0, 1, 2, 3, 4))]
             if len(rows) >= 35:
