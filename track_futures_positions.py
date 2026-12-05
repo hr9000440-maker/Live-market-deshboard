@@ -198,7 +198,7 @@ def main():
         os.makedirs("state", exist_ok=True)
         with open(PATH, "w", encoding="utf-8") as fh:
             json.dump(positions, fh, ensure_ascii=False, indent=2)
-            fh.write("\\n")
+            fh.write("\n")
 
 if __name__ == "__main__":
     main()
