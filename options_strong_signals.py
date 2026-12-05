@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from option_risk import resolve_option_delta
 
-COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT")
 OPTION_API = "https://live-market-deshboard.onrender.com/api/options/{coin}"
 BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
@@ -461,7 +461,7 @@ def main():
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             source = str(payload.get("source") or "")
-            if "coinswitch" not in source.lower():
+            if (coin == "MNT" and "bybit" not in source.lower()) or (coin != "MNT" and "coinswitch" not in source.lower()):
                 print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed")
                 continue
             underlying = float(payload.get("underlying") or 0)
