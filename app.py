@@ -567,7 +567,7 @@ def crypto_options(coin):
                     errors.append("Gate.io: " + str(exc)[:180])
             if not rows:
                 return jsonify({"error": "DOGE options data unavailable from Bybit, Binance and Gate.io", "details": errors[-4:]}), 502
-    elif coin == "BNB":
+    elif not rows and coin == "BNB":
         # Gate.io public Options API fallback. Discover the underlying first;
         # never fabricate BNB option contracts if Gate does not list BNB_USDT.
         try:
@@ -668,7 +668,7 @@ def crypto_options(coin):
                 "updated_at": _utc_now(),
                 "count": 0,
             }), 502
-    elif coin in ("BTC", "ETH"):
+    elif not rows and coin in ("BTC", "ETH"):
         hosts = ("https://api.deribit.com/api/v2/public/", "https://www.deribit.com/api/v2/public/")
         instruments = summaries = None
         for host in hosts:
@@ -770,7 +770,7 @@ def crypto_options(coin):
                     "volume": ticker.get("stats", {}).get("volume", row.get("volume", 0)),
                 })
         source = "Deribit public options API"
-    else:
+    elif not rows:
         try:
             markets = _fetch_json("https://api.prod.paradex.trade/v1/markets?asset_kind=OPTION&base_asset=ZEC", timeout=6, retries=1)
             summaries = _fetch_json("https://api.prod.paradex.trade/v1/markets/summary?market=ALL&asset_kind=OPTION&base_asset=ZEC", timeout=6, retries=1)
