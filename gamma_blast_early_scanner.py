@@ -14,7 +14,7 @@ STATE = "state/gamma_blast_snapshots.json"
 USD_INR = 95.0
 # Executable ASK premium converted to INR; not total lot cost.
 MIN_PREMIUM_INR = 1.0
-MAX_PREMIUM_INR = 2.0
+MAX_PREMIUM_INR = 100.0
 MAX_SPREAD = 0.10
 MIN_PREMIUM_MOVE = 0.04
 MIN_VOLUME_RATIO = 0.0  # volume is observed, never a signal eligibility gate
@@ -74,7 +74,7 @@ def market_trigger(coin):
     last = rows[-1]
     op, high, low, close, vol = last[1:6]
     candle_range = high-low
-    if candle_range <= 0 or vol <= 0:
+    if candle_range <= 0:
         return None
     body = abs(close-op)/candle_range
     location = (close-low)/candle_range
@@ -124,7 +124,7 @@ def pick_contract(payload, side, underlying):
         if not name or strike <= 0 or bid <= 0 or ask < bid or ask <= 0 or mark <= 0:
             rejects["quote"] += 1
             continue
-        if oi <= 0 or volume <= 0:
+        if oi <= 0 and volume <= 0:
             rejects["liquidity"] += 1
             continue
         otm = ((strike-underlying)/underlying*100) if side == "C" else ((underlying-strike)/underlying*100)
