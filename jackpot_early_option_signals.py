@@ -87,8 +87,8 @@ def five_minute_signal(coin):
     rows, source = candles(coin)
     now_ms = int(time.time() * 1000)
     closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
-    if len(closed) < 220:
-        raise RuntimeError("5m EMA200 के लिए 220 completed candles कम हैं")
+    if len(closed) < 35:
+        raise RuntimeError("5m signal indicators के लिए 35 completed candles कम हैं")
     last = closed[-1]
     if now_ms - (int(float(last[0])) + 300000) > 10 * 60 * 1000:
         raise RuntimeError("5m signal candle stale; safely paused")
