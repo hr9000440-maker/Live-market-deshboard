@@ -1,5 +1,5 @@
 name: Gamma Blast Completed 5m Signals
-# Signal logic uses completed 15m candles only; five-minute cron aligns with the active 5m signal candle.
+# Signal logic uses completed 5m candles; workflow polls every five minutes.
 on:
   push:
     branches:
