@@ -34,6 +34,13 @@ def telegram(msg):
             if e.code!=401: break
     raise RuntimeError("Telegram send failed: "+"; ".join(errors))
 
+def runner_trailing_floor(entry, tp1, tp2, peak, previous_trail=0.0, stage=3):
+    """Monotonic premium floor: break-even at TP1, then retain TP1/TP2 floors."""
+    stage = int(stage)
+    milestone_floor = entry if stage <= 1 else (tp1 if stage == 2 else tp2)
+    return max(float(previous_trail or 0.0), float(entry), float(milestone_floor), float(peak) * 0.85)
+
+
 def contract_expiry_passed(contract, now=None):
     """Return True only when a recognizable Deribit-style expiry date is in the past."""
     parts = str(contract or "").split("-")
@@ -265,7 +272,7 @@ def main():
                 # TP3 is a milestone, not the end of the trade: keep a runner open.
                 # The trailing floor is monotonic and follows the peak; it never widens downward.
                 p["stage"]=3
-                trail=max(float(p.get("trail",entry)), entry, tp2, peak*0.85)
+                trail=runner_trailing_floor(entry,tp1,tp2,peak,p.get("trail",entry),stage=3)
                 p["trail"]=trail
                 msg=(f"📣 OPTION RESULT — 🚀 TP3 HIT; RUNNER CONTINUES ({tp3_label})\n"
                      f"{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\n"
@@ -274,7 +281,7 @@ def main():
                      "No fixed final target; tracking continues until trailing SL is hit. No order was placed.")
             elif stage<2 and premium>=tp2:
                 p["stage"]=2
-                trail=max(entry,tp1,peak*0.85)
+                trail=runner_trailing_floor(entry,tp1,tp2,peak,entry,stage=2)
                 p["trail"]=trail
                 msg=f"📣 OPTION RESULT — 🎯 TP2 HIT ({tp2_label})\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nTP1: {tp1:.4f} | TP2: {tp2:.4f} USD\nResult: {move_pct:+.2f}% premium change\nTrailing SL activated: {trail:.4f} USD\nSignal only — no order placed."
             elif stage<1 and premium>=tp1:
@@ -283,7 +290,7 @@ def main():
                 msg=f"📣 OPTION RESULT — 🎯 TP1 HIT ({tp1_label})\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nTP1: {tp1:.4f} USD\nResult: {move_pct:+.2f}% premium change\nBreak-even SL: {entry:.4f} USD\nSignal only — no order placed."
             elif stage>=1:
                 # TP1/TP2/TP3 trailing floor only ratchets upward; stage 3 is an open-ended runner.
-                trail=max(float(p.get("trail",entry)), entry if stage==1 else max(entry,tp1,peak*0.85))
+                trail=runner_trailing_floor(entry,tp1,tp2,peak,p.get("trail",entry),stage=stage)
                 p["trail"]=trail
                 if premium<=trail:
                     msg=f"📣 OPTION RESULT — 🔒 TRAILING SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nPeak Premium: {peak:.4f} USD\nCurrent Premium: {premium:.4f} USD\nTrailing SL: {trail:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
