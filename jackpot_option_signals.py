@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independent, strict BTC/ETH 15m jackpot option alerts. Alert-only; never places orders."""
 import json
+import math
 import os
 import sys
 from datetime import datetime, timezone
@@ -11,10 +12,22 @@ from options_strong_signals import (
 
 JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 STATE_PATH = "state/jackpot_option_signals.json"
-SL_MULTIPLIER = 0.75
 TP1_MULTIPLIER = 2.0
 TP2_MULTIPLIER = 5.0
 TP3_MULTIPLIER = 10.0
+
+def market_stop_loss(entry, underlying_atr, delta):
+    """Return (stop, risk_unit) from same-contract USD premium and underlying USD ATR."""
+    entry = float(entry)
+    underlying_atr = float(underlying_atr)
+    delta = abs(float(delta))
+    if not all(math.isfinite(x) for x in (entry, underlying_atr, delta)):
+        raise ValueError("Market SL inputs must be finite")
+    risk_unit = underlying_atr * delta
+    if entry <= 0 or underlying_atr <= 0 or not 0 < delta <= 1 or not 0 < risk_unit < entry:
+        raise ValueError("Market SL unavailable: valid premium, ATR and Delta required")
+    return entry - risk_unit, risk_unit
+
 
 
 def save_jackpot_state(state):
@@ -262,10 +275,9 @@ def main():
 
             # Initial stop uses live underlying 15m ATR × this contract Delta.
             # Both risk and premium are compared in USD units.
-            option["risk_unit"] = float(signal["atr"]) * abs(float(option["delta"]))
-            if not (0 < option["risk_unit"] < float(option["entry"])):
-                raise RuntimeError("Market-movement SL unavailable: Delta×ATR must be positive and below option premium")
-            option["sl"] = float(option["entry"]) - option["risk_unit"]
+            option["sl"], option["risk_unit"] = market_stop_loss(
+                option["entry"], signal["atr"], option["delta"]
+            )
             # Existing Jackpot premium-multiple targets remain unchanged.
             option["tp1"] = option["entry"] * TP1_MULTIPLIER
             option["tp2"] = option["entry"] * TP2_MULTIPLIER
