@@ -1,0 +1,53 @@
+name: Validate 15m signal build
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-timeframe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Compile Python signal scanners
+        run: python -m py_compile options_strong_signals.py background_crypto_signals.py jackpot_option_signals.py
+      - name: Validate dashboard and Telegram JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const blocks = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(m => m[1]);
+          if (!blocks.length) throw new Error('No inline scripts found');
+          blocks.forEach((src, i) => { try { new Function(src); } catch (e) { throw new Error('index.html script ' + (i + 1) + ': ' + e.message); } });
+          new Function(fs.readFileSync('scripts/crypto-telegram.js', 'utf8'));
+          console.log('Dashboard and Telegram JavaScript syntax passed.');
+          NODE
+      - name: Verify signal timeframe declarations
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          required = {
+              'options_strong_signals.py': ['interval": "15m"', '900000', '"direction_timeframe": "15m"'],
+              'background_crypto_signals.py': ['interval=15m', '"interval":"15m"'],
+              'jackpot_option_signals.py': ['900000', '"direction_timeframe": "15m CLOSED"'],
+              'scripts/crypto-telegram.js': ['interval=15m', '900000', "timeframe: '15m'"],
+          }
+          for name, needles in required.items():
+              text = Path(name).read_text()
+              missing = [needle for needle in needles if needle not in text]
+              if missing:
+                  raise SystemExit(f'{name}: missing 15m markers: {missing}')
+          print('All primary signal paths declare 15m candles.')
+          PY
