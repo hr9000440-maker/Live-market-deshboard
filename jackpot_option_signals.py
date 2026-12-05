@@ -87,12 +87,15 @@ def best_jackpot_option(coin, direction, underlying, payload):
     # Use only the dashboard's known public option providers for each supported asset.
     # A contract still needs a valid live bid/ask and OI or volume below.
     allowed_sources = {
-        "BTC": ("deribit",),
-        "ETH": ("deribit",),
-        "BNB": ("gate.io",),
-        "ZEC": ("paradex", "derive"),
-        "DOGE": ("bybit", "binance", "gate.io"),
-        "MNT": ("bybit",),
+        # CoinSwitch DMA is the preferred provider when its authenticated
+        # Options API returns live instruments and quotes. Keep existing
+        # venue fallbacks for coins that use them when CoinSwitch is unavailable.
+        "BTC": ("coinswitch", "deribit"),
+        "ETH": ("coinswitch", "deribit"),
+        "BNB": ("coinswitch", "gate.io"),
+        "ZEC": ("coinswitch", "paradex", "derive"),
+        "DOGE": ("coinswitch", "bybit", "binance", "gate.io"),
+        "MNT": ("coinswitch", "bybit"),
     }
     if not any(provider in source.lower() for provider in allowed_sources.get(coin, ())):
         raise RuntimeError(f"{coin} के लिए अनुमत live option provider नहीं मिला: {source or 'unknown'}")
