@@ -99,19 +99,25 @@ def pro_1h_diagnostics(rows, expected_side=None):
     signal = ema_value(line,9) if len(line) >= 9 else None
     buy = close > e9 > e21 > e50 > e200 and rv is not None and rv > 50 and signal is not None and macd_line > signal
     sell = close < e9 < e21 < e50 < e200 and rv is not None and rv < 50 and signal is not None and macd_line < signal
+    adx = adx_value(rows,14)
+    st = supertrend_value(rows,10,3.0)
     expected = str(expected_side or "").upper()
     failed=[]
     if expected in ("BUY", "BUY / LONG", "LONG"):
         if not (close > e9 > e21 > e50 > e200): failed.append("BUY EMA stack fail")
         if rv is None or rv <= 50: failed.append("BUY RSI confirmation fail")
         if signal is None or macd_line <= signal: failed.append("BUY MACD confirmation fail")
-        expected_core = bool(buy)
+        if adx is None or adx["adx"] <= 25: failed.append("BUY ADX14 not above 25")
+        if st is None or st["direction"] != "BUY": failed.append("BUY Supertrend(3,10) not bullish")
+        expected_core = bool(buy and adx is not None and adx["adx"] > 25 and st is not None and st["direction"] == "BUY")
         alignment = "BUY"
     elif expected in ("SELL", "SELL / SHORT", "SHORT"):
         if not (close < e9 < e21 < e50 < e200): failed.append("SELL EMA stack fail")
         if rv is None or rv >= 50: failed.append("SELL RSI confirmation fail")
         if signal is None or macd_line >= signal: failed.append("SELL MACD confirmation fail")
-        expected_core = bool(sell)
+        if adx is None or adx["adx"] <= 25: failed.append("SELL ADX14 not above 25")
+        if st is None or st["direction"] != "SELL": failed.append("SELL Supertrend(3,10) not bearish")
+        expected_core = bool(sell and adx is not None and adx["adx"] > 25 and st is not None and st["direction"] == "SELL")
         alignment = "SELL"
     else:
         if not (close > e9 > e21 > e50 > e200): failed.append("BUY EMA stack fail")
@@ -123,9 +129,73 @@ def pro_1h_diagnostics(rows, expected_side=None):
     return {"ready": True, "close": close, "ema9": e9, "ema21": e21, "ema50": e50,
             "ema200": e200, "rsi14": round(rv,2) if rv is not None else None,
             "macd": macd_line, "macd_signal": signal, "buy_core": bool(buy),
-            "sell_core": bool(sell), "expected_side": alignment,
+            "sell_core": bool(sell), "adx14": round(adx["adx"],2) if adx else None,
+            "plus_di14": round(adx["plus_di"],2) if adx else None,
+            "minus_di14": round(adx["minus_di"],2) if adx else None,
+            "supertrend_direction": st["direction"] if st else None,
+            "supertrend_line": st["line"] if st else None, "expected_side": alignment,
             "expected_core_pass": expected_core, "observable_failures": failed,
-            "note": "ADX>25 and Supertrend are required by PRO but are not inferred by this independent audit."}
+            "note": "Independent Wilder ADX14 and standard Supertrend(3,10) estimates from completed 1H OHLC; verify against the exact TradingView feed/settings."}
+
+
+
+def adx_value(rows, period=14):
+    """Wilder ADX from completed OHLC candles."""
+    if len(rows) < period * 2 + 1:
+        return None
+    trs=[]; plus_dm=[]; minus_dm=[]
+    for i in range(1,len(rows)):
+        cur,prev=rows[i],rows[i-1]
+        up=float(cur["h"])-float(prev["h"])
+        down=float(prev["l"])-float(cur["l"])
+        trs.append(max(float(cur["h"])-float(cur["l"]), abs(float(cur["h"])-float(prev["c"])), abs(float(cur["l"])-float(prev["c"]))))
+        plus_dm.append(up if up>down and up>0 else 0.0)
+        minus_dm.append(down if down>up and down>0 else 0.0)
+    tr=sum(trs[:period]); plus=sum(plus_dm[:period]); minus=sum(minus_dm[:period])
+    dx=[]; pdi=mdi=0.0
+    for i in range(period-1,len(trs)):
+        if i>period-1:
+            tr=tr-tr/period+trs[i]
+            plus=plus-plus/period+plus_dm[i]
+            minus=minus-minus/period+minus_dm[i]
+        pdi=100.0*plus/tr if tr else 0.0
+        mdi=100.0*minus/tr if tr else 0.0
+        dx.append(100.0*abs(pdi-mdi)/(pdi+mdi) if pdi+mdi else 0.0)
+    if len(dx)<period: return None
+    adx=sum(dx[:period])/period
+    for value in dx[period:]:
+        adx=(adx*(period-1)+value)/period
+    return {"adx":adx,"plus_di":pdi,"minus_di":mdi}
+
+
+def supertrend_value(rows, period=10, multiplier=3.0):
+    """Standard ATR-band Supertrend from completed OHLC candles."""
+    if len(rows)<period+2: return None
+    trs=[0.0]
+    for i in range(1,len(rows)):
+        cur,prev=rows[i],rows[i-1]
+        trs.append(max(float(cur["h"])-float(cur["l"]), abs(float(cur["h"])-float(prev["c"])), abs(float(cur["l"])-float(prev["c"]))))
+    atr=sum(trs[1:period+1])/period
+    final_upper=final_lower=None
+    trend=1
+    line=None
+    for i in range(period,len(rows)):
+        if i>period:
+            atr=(atr*(period-1)+trs[i])/period
+        mid=(float(rows[i]["h"])+float(rows[i]["l"]))/2.0
+        basic_upper=mid+multiplier*atr
+        basic_lower=mid-multiplier*atr
+        prev_close=float(rows[i-1]["c"])
+        if final_upper is None:
+            final_upper,final_lower=basic_upper,basic_lower
+        else:
+            final_upper=basic_upper if basic_upper<final_upper or prev_close>final_upper else final_upper
+            final_lower=basic_lower if basic_lower>final_lower or prev_close<final_lower else final_lower
+        close=float(rows[i]["c"])
+        if trend==1 and close<final_lower: trend=-1
+        elif trend==-1 and close>final_upper: trend=1
+        line=final_lower if trend==1 else final_upper
+    return {"direction":"BUY" if trend==1 else "SELL","line":line,"atr":atr}
 
 
 def detect_missed_moves(state, market):
@@ -187,6 +257,7 @@ def detect_missed_moves(state, market):
                     f"Direction: {side} | candle close UTC: {datetime.fromtimestamp(close_ms/1000,timezone.utc).isoformat()}\n"
                     f"PRO 1H {side.split(' / ')[0]} check: {'conditions pass' if diag.get('expected_core_pass') else 'conditions not aligned' if diag.get('ready') else '1H history unavailable'}\\n"
                     f"Visible blockers: {fails}\n"
+                    f"ADX14: {diag.get('adx14', '—')} | +DI/-DI: {diag.get('plus_di14', '—')}/{diag.get('minus_di14', '—')} | Supertrend(3,10): {diag.get('supertrend_direction', '—')} | line: {diag.get('supertrend_line', '—')}\n"
                     f"{diag.get('note','')}\n"
                     "यह missed-move audit है, नया trade signal नहीं। कोई order नहीं लगाया गया।"
                 )
