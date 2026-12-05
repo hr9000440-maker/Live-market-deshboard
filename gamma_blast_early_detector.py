@@ -30,9 +30,9 @@ def market_movement_sl(entry_usd, underlying_atr_usd, delta):
         return None
     # Both entry and ATR are already in USD here; never convert ATR a second time.
     risk_unit = underlying_atr_usd * delta
-    if not math.isfinite(risk_unit) or not 0 < risk_unit < entry:
+    if not math.isfinite(risk_unit) or not 0 < risk_unit < entry_usd:
         return None
-    stop = entry - risk_unit
+    stop = entry_usd - risk_unit
     return stop if math.isfinite(stop) and stop > 0 else None
 
 def num(row, *keys):
