@@ -1,6 +1,6 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-05T01:21:49.723448+00:00
+Generated (UTC): 2026-12-05T02:58:43.485150+00:00
 
 ## Summary
 - Total tracked signals: **38**
