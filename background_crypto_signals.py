@@ -115,15 +115,25 @@ def analyze(coin):
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
     tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(max(1,len(rows)-14),len(rows))]
     atr=sum(tr)/max(1,len(tr)); side="WAIT"
-    prior_high=max(h[-4:-1]); prior_low=min(l[-4:-1])
-    move_pct=(entry-o[-1])/max(o[-1],1e-12)
-    # Movement-first: volume, RSI and EMA alignment are diagnostic only, not gates.
-    if entry>o[-1]: side="BUY / LONG"
+    previous_close=c[-2]
+    # Movement-first: use the completed candle's net move versus the prior close.
+    # Candle colour is only a fallback when the net close is unchanged; no EMA/RSI/ADX/volume gate.
+    if entry<previous_close: side="SELL / SHORT"
+    elif entry>previous_close: side="BUY / LONG"
     elif entry<o[-1]: side="SELL / SHORT"
-    return {"side":side,"entry":entry,"sl":entry-1.2*atr if side=="BUY / LONG" else entry+1.2*atr if side=="SELL / SHORT" else None,
-      "tp1":entry+atr if side=="BUY / LONG" else entry-atr if side=="SELL / SHORT" else None,
-      "tp2":entry+2*atr if side=="BUY / LONG" else entry-2*atr if side=="SELL / SHORT" else None,
-      "rsi":rv,"ema9":e9,"ema21":e21,"open":o[-1],"previous_close":c[-2],"candle":int(rows[-1][0]),"interval":"5m"}
+    elif entry>o[-1]: side="BUY / LONG"
+    direction=1 if side=="BUY / LONG" else -1 if side=="SELL / SHORT" else 0
+    # ATR projections: several progressively wider targets plus an open runner.
+    # These are estimates, not guaranteed fills; the market can reverse before any target.
+    sl=entry-direction*1.2*atr if direction else None
+    tp1=entry+direction*1.5*atr if direction else None
+    tp2=entry+direction*3.0*atr if direction else None
+    tp3=entry+direction*5.0*atr if direction else None
+    tp4=entry+direction*8.0*atr if direction else None
+    return {"side":side,"entry":entry,"sl":sl,"tp1":tp1,"tp2":tp2,"tp3":tp3,"tp4":tp4,
+      "atr":atr,"move_pct":((entry-previous_close)/max(previous_close,1e-12))*100,
+      "rsi":rv,"ema9":e9,"ema21":e21,"open":o[-1],"previous_close":previous_close,
+      "candle":int(rows[-1][0]),"interval":"5m"}
 
 def send(msg):
     names = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN", "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
@@ -166,10 +176,17 @@ def main():
       if STATE.get(key)==stamp:
         print(f"{coin}: duplicate suppressed ({stamp})"); continue
       direction=chosen["side"]  # Futures alerts must never use CALL/PUT option labels.
-      msg=(f"🚨 {coin} PERPETUAL FUTURES {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\nSL: {chosen['sl']:.8g}\nTP1: {chosen['tp1']:.8g}\nTP2: {chosen['tp2']:.8g}\nRSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\nClosed 5m candle UTC: {chosen['candle']}\nSignal only; no orders." + budget_warning)
+      msg=(f"🚨 {coin} PERPETUAL FUTURES {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\n"
+           f"Market SL (1.2× ATR): {chosen['sl']:.8g}\n"
+           f"TP1 (1.5× ATR): {chosen['tp1']:.8g}\nTP2 (3× ATR): {chosen['tp2']:.8g}\n"
+           f"TP3 (5× ATR): {chosen['tp3']:.8g}\nTP4 (8× ATR): {chosen['tp4']:.8g}\n"
+           f"ATR 14: {chosen['atr']:.8g} | 5m move vs previous close: {chosen['move_pct']:.3f}%\n"
+           f"RSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\n"
+           f"Closed 5m candle UTC: {chosen['candle']}\n"
+           "Targets are ATR-based projections, not guaranteed; monitor each new 5m close. Signal only; no orders." + budget_warning)
       one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
-                f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP2 {chosen['tp2']:.8g} | "
-                f"5m RSI {chosen['rsi']:.1f}")
+                f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP4 {chosen['tp4']:.8g} | "
+                f"5m move {chosen['move_pct']:.2f}%")
       print(one_line)
       print(msg); send(msg); STATE[key]=stamp; save_state()
     except Exception as e:
