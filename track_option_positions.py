@@ -223,27 +223,34 @@ def main():
                     "Limit level reached on public quote; actual order fill is NOT verified. No order placed."
                 )
                 p["entry_level_alerted"]=True
-            # Entry-relative movement milestones: one alert per crossed level, no noisy fixed-dollar spam.
-            # Thresholds mirror the user's example: +10, +25, +50, +75, +100, then wider runner steps.
+            # One live premium snapshot per 5-minute UTC bucket. This is a sampled
+            # quote update, NOT exchange-native OHLC candle data. No minimum move filter:
+            # even a small positive/negative price change is reported once per bucket.
             movement_entry = float(p.get("paper_entry_price") or p.get("entry") or 0.0)
-            if movement_entry > 0:
-                movement_pct = (premium / movement_entry - 1.0) * 100.0
-                peak_pct = (max(float(p.get("peak") or movement_entry), premium) / movement_entry - 1.0) * 100.0
-                thresholds = [10, 25, 50, 75, 100, 150, 200, 250, 300]
-                thresholds.extend(range(400, 2001, 100))
-                alerted = {int(x) for x in (p.get("movement_milestones_alerted") or [])}
-                newly_crossed = [level for level in thresholds if level not in alerted and peak_pct >= level]
-                if newly_crossed:
-                    alerted.update(newly_crossed)
-                    p["movement_milestones_alerted"] = sorted(alerted)
-                    extra_msgs.append(
-                        f"📈 LIVE TRADE MOVEMENT — MILESTONE CROSSED\n{coin} {p['contract']}\n"
-                        f"Paper Entry: {movement_entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\n"
-                        f"Peak Premium: {max(float(p.get('peak') or movement_entry), premium):.4f} USD\n"
-                        f"Entry से बढ़त: {movement_pct:+.2f}% | Peak बढ़त: {peak_pct:+.2f}%\n"
-                        f"नए पार हुए स्तर: {', '.join('+' + str(x) + '%' for x in newly_crossed)}\n"
-                        "Live quote tracking only — no real order placed."
-                    )
+            now_utc = datetime.now(timezone.utc)
+            bucket_start = int(now_utc.timestamp()) // 300 * 300
+            bucket_key = datetime.fromtimestamp(bucket_start, timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+            previous_snapshot = float(p.get("last_5m_snapshot_premium") or 0.0)
+            previous_bucket = p.get("last_5m_snapshot_bucket")
+            if p.get("status") == "ACTIVE" and movement_entry > 0 and previous_bucket != bucket_key:
+                change = premium - previous_snapshot if previous_snapshot > 0 else 0.0
+                change_pct = (change / previous_snapshot * 100.0) if previous_snapshot > 0 else 0.0
+                entry_pct = (premium / movement_entry - 1.0) * 100.0
+                peak_value = max(float(p.get("peak") or movement_entry), premium)
+                extra_msgs.append(
+                    f"🕔 5-MIN LIVE PREMIUM UPDATE — QUOTE SNAPSHOT\n{coin} {p['contract']}\n"
+                    f"Paper Entry: {movement_entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\n"
+                    f"पिछले snapshot से बदलाव: {change:+.4f} USD ({change_pct:+.2f}%)\n"
+                    f"Entry से कुल बदलाव: {entry_pct:+.2f}%\nPeak Premium: {peak_value:.4f} USD\n"
+                    f"5-मिनट स्लॉट (UTC): {bucket_key}\n"
+                    "यह उपलब्ध live quote का snapshot है, exchange की असली OHLC candle नहीं। "
+                    "Paper tracking only — no real order placed."
+                )
+                p["last_5m_snapshot_bucket"] = bucket_key
+                p["last_5m_snapshot_premium"] = premium
+            elif p.get("status") == "ACTIVE" and movement_entry > 0 and previous_bucket == bucket_key:
+                # If a workflow retry runs in the same bucket, update stored quote but don't duplicate Telegram.
+                p["last_5m_snapshot_premium"] = premium
             suggested_entry=float(p["entry"])
             paper_entry=float(p.get("paper_entry_price") or suggested_entry)
             entry=paper_entry if p.get("status") == "ACTIVE" else suggested_entry
