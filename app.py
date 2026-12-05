@@ -1122,11 +1122,28 @@ def algo_options_access():
 
 @app.get("/api/algo/coinswitch-options-live")
 def algo_coinswitch_options_live():
-    """Read-only, CoinSwitch-only Options API probe; never uses fallback venues."""
+    """Read-only CoinSwitch Options probe with shared HFT-account blocker detection."""
     coins = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT", "SOL", "XRP")
+    results = []
+    shared_blocker = None
 
-    def probe(coin):
-        checked_at = _utc_now()
+    def unavailable(coin, message, state="UNAVAILABLE"):
+        return {
+            "coin": coin, "state": state,
+            "source": "CoinSwitch PRO Options API",
+            "contract_count": 0, "two_sided_quote_count": 0,
+            "one_sided_quote_count": 0, "error": message[:420],
+            "checked_at": _utc_now(),
+            "orders_submitted": False, "funds_transferred": False,
+        }
+
+    for coin in coins:
+        if shared_blocker:
+            results.append(unavailable(
+                coin, shared_blocker,
+                state="BLOCKED_BY_SHARED_HFT_ACCOUNT_REQUIREMENT"
+            ))
+            continue
         try:
             from coinswitch_api import fetch_options_market
             payload = fetch_options_market(coin)
@@ -1142,40 +1159,48 @@ def algo_coinswitch_options_live():
                 if float(row.get("bid_price") or 0) > 0
                 or float(row.get("ask_price") or 0) > 0
             )
-            if two_sided:
-                state = "LIVE_QUOTES"
-            elif valid_rows:
-                state = "CONTRACTS_WITHOUT_TWO_SIDED_QUOTES"
-            else:
-                state = "NO_CONTRACTS"
-            return {
+            state = (
+                "LIVE_QUOTES" if two_sided else
+                "CONTRACTS_WITHOUT_TWO_SIDED_QUOTES" if valid_rows else
+                "NO_CONTRACTS"
+            )
+            results.append({
                 "coin": coin, "state": state,
                 "source": str(payload.get("source") or "CoinSwitch PRO Options API"),
                 "contract_count": len(valid_rows),
                 "two_sided_quote_count": two_sided,
                 "one_sided_quote_count": one_sided,
                 "underlying_price": payload.get("underlying"),
-                "checked_at": checked_at,
+                "checked_at": _utc_now(),
                 "orders_submitted": False, "funds_transferred": False,
-            }
+            })
         except Exception as exc:
-            message = str(exc)[:180]
-            return {
-                "coin": coin, "state": "UNAVAILABLE",
-                "source": "CoinSwitch PRO Options API",
-                "contract_count": 0, "two_sided_quote_count": 0,
-                "one_sided_quote_count": 0, "error": message,
-                "checked_at": checked_at,
-                "orders_submitted": False, "funds_transferred": False,
-            }
+            message = str(exc)
+            if "Please transfer funds before placing this request" in message:
+                shared_blocker = (
+                    "CoinSwitch reports: Please transfer funds before placing this request. "
+                    "The HFT account may not be provisioned/funded for this API key, or the "
+                    "previous transfer may not be linked to this HFT account. Verify the "
+                    "existing transfer with CoinSwitch; do not repeat a transfer blindly. "
+                    "Options API allowlisting is a separate requirement."
+                )
+                results.append(unavailable(
+                    coin, shared_blocker, state="HFT_ACCOUNT_PROVISIONING_OR_FUNDING_REQUIRED"
+                ))
+            else:
+                results.append(unavailable(coin, message))
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(probe, coins))
     live_count = sum(1 for item in results if item["state"] == "LIVE_QUOTES")
     response = make_response(jsonify({
         "checked_at": _utc_now(),
         "source": "CoinSwitch PRO Options API only (no fallback)",
         "overall_state": "LIVE" if live_count else "NOT_VERIFIED",
+        "shared_blocker_detected": bool(shared_blocker),
+        "next_action": (
+            "Ask CoinSwitch to verify the existing HFT transfer and confirm HFT account "
+            "provisioning for this API key; separately confirm Options API allowlisting."
+            if shared_blocker else None
+        ),
         "coins": results,
         "orders_submitted": False,
         "funds_transferred": False,
