@@ -1166,6 +1166,23 @@ def institutional_1h_advisor():
         }), 503
 
 
+
+
+@app.get("/api/accuracy/daily")
+def daily_option_accuracy():
+    """Daily paper-trade accuracy; unresolved/unknown expiry outcomes are excluded."""
+    from accuracy_report import build_accuracy_report
+    day = str(request.args.get("date") or "").strip() or None
+    if day:
+        try:
+            datetime.strptime(day, "%Y-%m-%d")
+        except ValueError:
+            return jsonify({"error": "date must be YYYY-MM-DD"}), 400
+    report = build_accuracy_report(os.path.join(BASE_DIR, "state", "option_positions.json"), day)
+    response = make_response(jsonify(report))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
 @app.get("/api/option-positions")
 def option_positions():
     """Read-only view of saved scanner records; stale records are never labelled live."""
