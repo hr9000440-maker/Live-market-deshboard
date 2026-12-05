@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms
 from option_risk import resolve_option_delta
 
-COINS = ("BTC", "ETH", "BNB", "ZEC")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 STATE = "state/gamma_blast_snapshots.json"
 USD_INR = 95.0
 # Executable ASK premium converted to INR; not total lot cost.
