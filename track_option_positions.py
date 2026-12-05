@@ -112,7 +112,7 @@ def main():
             underlying=float(payload.get("underlying") or 0)
             if mark<=0: raise RuntimeError("Premium unavailable")
             # Migrate legacy fixed-percentage records to market-derived Delta-ATR levels.
-            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "DELTA_ATR_V1":
+            if p.get("risk_model") != "DELTA_ATR_V1":
                 try:
                     signal_atr = float(p.get("signal_atr") or 0)
                 except (TypeError, ValueError):
@@ -130,9 +130,10 @@ def main():
                     p["risk_model"] = "DELTA_ATR_V1"
                     # Never widen an existing stop during migration; keep the tighter level.
                     p["sl"] = max(old_sl, anchor - risk_unit) if old_sl > 0 else anchor - risk_unit
-                    p["tp1"] = anchor + 1.5 * risk_unit
-                    p["tp2"] = anchor + 2.5 * risk_unit
-                    p["tp3"] = anchor + 4.0 * risk_unit
+                    if p.get("signal_type") != "JACKPOT":
+                        p["tp1"] = anchor + 1.5 * risk_unit
+                        p["tp2"] = anchor + 2.5 * risk_unit
+                        p["tp3"] = anchor + 4.0 * risk_unit
                     p.pop("monitor_note", None)
                     p["monitor_state"] = "DELTA_ATR_LEVELS_REBUILT"
                     p["market_levels_rebuilt_at"] = datetime.now(timezone.utc).isoformat()
@@ -343,7 +344,7 @@ def main():
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
             # If a legacy record's quote endpoint is temporarily down, its stored
             # signal ATR and Delta are still enough to migrate risk levels safely.
-            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "DELTA_ATR_V1":
+            if p.get("risk_model") != "DELTA_ATR_V1":
                 try:
                     signal_atr = float(p.get("signal_atr") or 0)
                     stored_delta = abs(float(p.get("delta") or 0))
@@ -354,9 +355,10 @@ def main():
                         p["risk_unit"] = risk_unit
                         p["risk_model"] = "DELTA_ATR_V1"
                         p["sl"] = max(old_sl, anchor-risk_unit) if old_sl > 0 else anchor-risk_unit
-                        p["tp1"] = anchor + 1.5*risk_unit
-                        p["tp2"] = anchor + 2.5*risk_unit
-                        p["tp3"] = anchor + 4.0*risk_unit
+                        if p.get("signal_type") != "JACKPOT":
+                            p["tp1"] = anchor + 1.5*risk_unit
+                            p["tp2"] = anchor + 2.5*risk_unit
+                            p["tp3"] = anchor + 4.0*risk_unit
                         p["monitor_state"] = "DELTA_ATR_LEVELS_REBUILT_FROM_STORED_GREEKS"
                         p["market_levels_rebuilt_at"] = datetime.now(timezone.utc).isoformat()
                         changed = True
