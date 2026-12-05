@@ -156,6 +156,36 @@ def send(msg):
         errors.append(type(e).__name__+": "+str(e)[:120])
     raise RuntimeError("Telegram delivery failed for all configured aliases: "+" | ".join(errors))
 
+def record_future_signal(coin, chosen):
+  """Persist each successfully delivered futures signal for the 5m live monitor."""
+  path = "state/futures_positions.json"
+  os.makedirs("state", exist_ok=True)
+  try:
+    with open(path, encoding="utf-8") as fh:
+      positions = json.load(fh)
+    if not isinstance(positions, list):
+      raise ValueError("futures ledger must be a JSON list")
+  except FileNotFoundError:
+    positions = []
+  candle = int(chosen["candle"])
+  if any(str(p.get("coin")) == coin and int(p.get("signal_candle", -1)) == candle for p in positions):
+    return
+  positions.append({
+    "id": f"{coin}-{candle}", "coin": coin, "symbol": coin + "USDT",
+    "market": "USDT_PERPETUAL", "side": chosen["side"],
+    "entry": float(chosen["entry"]), "sl": float(chosen["sl"]),
+    "tp1": float(chosen["tp1"]), "tp2": float(chosen["tp2"]),
+    "tp3": float(chosen["tp3"]), "tp4": float(chosen["tp4"]),
+    "atr": float(chosen["atr"]), "signal_candle": candle,
+    "created_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+    "status": "ACTIVE", "stage": 0, "last_snapshot_bucket": None,
+    "last_snapshot_price": None, "peak_favorable_price": float(chosen["entry"]),
+    "trail_sl": None
+  })
+  with open(path, "w", encoding="utf-8") as fh:
+    json.dump(positions, fh, ensure_ascii=False, indent=2)
+    fh.write("\\n")
+
 def main():
   for coin in COINS:
     try:
@@ -188,7 +218,7 @@ def main():
                 f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP4 {chosen['tp4']:.8g} | "
                 f"5m move {chosen['move_pct']:.2f}%")
       print(one_line)
-      print(msg); send(msg); STATE[key]=stamp; save_state()
+      print(msg); send(msg); record_future_signal(coin, chosen); STATE[key]=stamp; save_state()
     except Exception as e:
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
       print(err)
