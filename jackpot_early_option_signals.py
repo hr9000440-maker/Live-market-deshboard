@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
-Uses completed 5m candles exclusively for signal, confirmation and risk. Scans estimated INR ASK premiums ₹1–₹100 and requires executable live bid/ask, observable OI/volume and <=10% spread.
+Uses completed 5m candles exclusively for signal, confirmation and risk. Scans estimated INR ASK premiums ₹1–₹200 and requires executable live bid/ask, observable OI/volume and <=10% spread.
 """
 import json
 import os
@@ -78,7 +78,7 @@ BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
 MIN_PREMIUM_INR = 1.0
-MAX_PREMIUM_INR = 100.0
+MAX_PREMIUM_INR = 200.0
 MAX_SPREAD = 0.10
 
 
@@ -102,21 +102,27 @@ def five_minute_signal(coin):
         return None
     body = abs(close - op) / rng
     location = (close - low) / rng
-    # Movement-first: volume, candle-body size, ADX, MACD and Supertrend are diagnostics, not hard gates.
-    bull = close > op and close > max(highs[-4:-1])
-    bear = close < op and close < min(lows[-4:-1])
+    # Match the main options strategy exactly: completed 5m candle direction first;
+    # breakout is STRONG, any directional candle is EARLY. Indicators are diagnostics only.
+    prior_high, prior_low = max(highs[-4:-1]), min(lows[-4:-1])
+    bullish_structure, bearish_structure = close > op, close < op
+    bull = bullish_structure and close > prior_high
+    bear = bearish_structure and close < prior_low
     ml, ms, mh = macd(closes)
     adx = adx_value(highs, lows, closes)
     st = supertrend_direction(highs, lows, closes)
     avg_vol = sum(volumes[-21:-1]) / 20.0
     vr = volume / avg_vol if avg_vol > 0 else 0.0
-    aligned = (mh > 0 and st == "BULLISH") if bull else (mh < 0 and st == "BEARISH")
-    if not (bull or bear):
-        print(f"{coin}: no qualified 5m Zero Hero trigger | CALL={bull} PUT={bear} ADX={adx:.1f} volume={vr:.2f}x body={body:.2f} ST={st}")
+    direction = ("STRONG BUY CALL" if bull else
+                 "STRONG BUY PUT" if bear else
+                 "EARLY BUY CALL" if bullish_structure else
+                 "EARLY BUY PUT" if bearish_structure else None)
+    if not direction:
+        print(f"{coin}: neutral completed 5m candle; no directional Zero Hero setup")
         return None
     trs = [max(highs[i]-lows[i], abs(highs[i]-closes[i-1]), abs(lows[i]-closes[i-1])) for i in range(max(1,len(closes)-14),len(closes))]
     atr = sum(trs) / max(1,len(trs))
-    return {"direction":"STRONG BUY CALL" if bull else "STRONG BUY PUT",
+    return {"direction":direction,
         "price":close,"rsi":rsi(closes,14),"ema9":ema(closes[-50:],9),
         "ema21":ema(closes[-50:],21),"candle_time":int(float(last[0])),
         "source":source+" completed 5m","volume_ratio":vr,"body_ratio":body,
@@ -350,10 +356,10 @@ def main():
             if not sig:
                 print(coin + ": no qualified 5m Zero Hero trigger; active positions monitored")
                 continue
-            confirm = confirm_5m(coin, sig["direction"])
-            if not confirm:
-                print(coin + ": 5m confirmation failed; no entry alert")
-                continue
+            # Same one-candle completed-5m trigger as the main options strategy.
+            # Do not add a second confirmation candle that delays/misses the move.
+            confirm = {"rsi": sig["rsi"], "supertrend": sig["supertrend"],
+                       "source": sig["source"]}
             source = str(payload.get("source") or "")
             if "coinswitch" not in source.lower():
                 print(coin + ": CoinSwitch PRO option quotes not verified; no Hero Zero alert")
