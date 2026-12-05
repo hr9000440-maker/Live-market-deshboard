@@ -1,6 +1,6 @@
-name: BTC ETH BNB ZEC Zero Hero 15m-only Signals
+name: BTC ETH BNB ZEC Zero Hero 5m Movement Signals
 # Manual push-triggered verification: 2026-12-04T11:00:47.299Z
-# Signal logic uses completed 15m candles only; five-minute cron is polling cadence only.
+# Signal logic uses completed 5m candles; workflow polls every five minutes.
 on:
   push:
     branches:
