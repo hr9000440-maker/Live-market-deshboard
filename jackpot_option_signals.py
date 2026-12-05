@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independent, strict BTC/ETH 5m jackpot option alerts. Alert-only; never places orders."""
 import json
+import math
 import os
 import sys
 from datetime import datetime, timezone
@@ -14,6 +15,18 @@ STATE_PATH = "state/jackpot_option_signals.json"
 TP1_MULTIPLIER = 2.0
 TP2_MULTIPLIER = 5.0
 TP3_MULTIPLIER = 10.0
+
+
+def jackpot_profit_targets(entry):
+    """Return true 2x/5x/10x option-premium targets; reject invalid entries."""
+    entry = float(entry)
+    if not math.isfinite(entry) or entry <= 0:
+        raise ValueError("Jackpot entry premium must be a finite positive number")
+    return {
+        "tp1": entry * TP1_MULTIPLIER,
+        "tp2": entry * TP2_MULTIPLIER,
+        "tp3": entry * TP3_MULTIPLIER,
+    }
 
 
 def save_jackpot_state(state):
@@ -87,12 +100,15 @@ def best_jackpot_option(coin, direction, underlying, payload):
     # Use only the dashboard's known public option providers for each supported asset.
     # A contract still needs a valid live bid/ask and OI or volume below.
     allowed_sources = {
-        "BTC": ("deribit",),
-        "ETH": ("deribit",),
-        "BNB": ("gate.io",),
-        "ZEC": ("paradex", "derive"),
-        "DOGE": ("bybit", "binance", "gate.io"),
-        "MNT": ("bybit",),
+        # CoinSwitch DMA is the preferred provider when its authenticated
+        # Options API returns live instruments and quotes. Keep existing
+        # venue fallbacks for coins that use them when CoinSwitch is unavailable.
+        "BTC": ("coinswitch", "deribit"),
+        "ETH": ("coinswitch", "deribit"),
+        "BNB": ("coinswitch", "gate.io"),
+        "ZEC": ("coinswitch", "paradex", "derive"),
+        "DOGE": ("coinswitch", "bybit", "binance", "gate.io"),
+        "MNT": ("coinswitch", "bybit"),
     }
     if not any(provider in source.lower() for provider in allowed_sources.get(coin, ())):
         raise RuntimeError(f"{coin} के लिए अनुमत live option provider नहीं मिला: {source or 'unknown'}")
@@ -255,9 +271,9 @@ def main():
             if risk_unit <= 0:
                 raise RuntimeError("5m ATR × option Delta unavailable; dynamic SL/TP safely skipped")
             option["sl"] = max(0.0, option["entry"] - risk_unit)
-            option["tp1"] = option["entry"] + 1.5 * risk_unit
-            option["tp2"] = option["entry"] + 2.5 * risk_unit
-            option["tp3"] = option["entry"] + 4.0 * risk_unit
+            # Jackpot profit targets are true premium multiples; the initial SL
+            # remains market-movement based (5m ATR × live/estimated Delta).
+            option.update(jackpot_profit_targets(option["entry"]))
             quote_source = str(payload.get("source") or "unknown")
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             message = (
