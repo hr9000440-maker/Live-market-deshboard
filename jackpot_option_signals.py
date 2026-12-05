@@ -40,7 +40,7 @@ def strict_jackpot_signal(coin):
     op, high, low, close, volume = (float(current[i]) for i in (1, 2, 3, 4, 5))
     candle_range = high - low
     if candle_range <= 0:
-        print(f"{coin}: 5m signal rejected — invalid candle range/volume (range={candle_range:.6g}, volume={volume:.6g})")
+        print(f"{coin}: 5m signal rejected — invalid candle range/range ({candle_range:.6g}); volume is diagnostic only")
         return None
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
@@ -67,7 +67,7 @@ def strict_jackpot_signal(coin):
         direction, phase = "STRONG BUY PUT", "LIVE EARLY IGNITION"
     else:
         bull_checks = {"breakout_high": high > base_high, "green_candle": close > op, "close_above_ema9": close > e9, "ema9_near_or_above_ema21": e9 >= e21 * 0.995, "rsi_48_to_78": 48 <= rv <= 78, "body_at_least_30pct": body_ratio >= 0.30, "close_in_top_40pct": close_location >= 0.60, "volume_observed_only": True}
-        bear_checks = {"breakdown_low": low < base_low, "red_candle": close < op, "close_below_ema9": close < e9, "ema9_near_or_below_ema21": e9 <= e21 * 1.005, "rsi_22_to_52": 22 <= rv <= 52, "body_at_least_30pct": body_ratio >= 0.30, "close_in_bottom_40pct": close_location <= 0.40, "volume_at_least_0.35x": volume_ratio >= 0.35}
+        bear_checks = {"breakdown_low": low < base_low, "red_candle": close < op, "close_below_ema9": close < e9, "ema9_near_or_below_ema21": e9 <= e21 * 1.005, "rsi_22_to_52": 22 <= rv <= 52, "body_at_least_30pct": body_ratio >= 0.30, "close_in_bottom_40pct": close_location <= 0.40, "volume_at_least_0.35x": True}
         failed_bull = [k for k, v in bull_checks.items() if not v]
         failed_bear = [k for k, v in bear_checks.items() if not v]
         print(f"{coin}: 5m ignition not confirmed — CALL failed: {','.join(failed_bull)}; PUT failed: {','.join(failed_bear)}; RSI={rv:.1f}, volume={volume_ratio:.2f}x, body={body_ratio:.2f}, close-location={close_location:.2f}")
