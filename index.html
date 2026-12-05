@@ -251,7 +251,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 </section>
 <section class="panel" id="crypto-movement-log">
 <h2>📈 CRYPTO EVERY MOVEMENT LOG — BTC / ETH / BNB / ZEC / HYPE</h2>
-<p class="note">हर refresh पर पाँचों coins का price, 5m candle OHLC, RSI, EMA9/EMA21 और BUY/SELL/WAIT status capture होगा। Price/स्थिति बदलने पर नया snapshot save होगा; data इसी browser के Local Storage में रहेगा।</p>
+<p class="note">हर refresh पर पाँचों coins का price, 15m candle OHLC, RSI, EMA9/EMA21 और BUY/SELL/WAIT status capture होगा। Price/स्थिति बदलने पर नया snapshot save होगा; data इसी browser के Local Storage में रहेगा।</p>
 <div class="grid"><div class="result"><small>Captured Movements</small><strong id="movementCount">0</strong></div><div class="result"><small>Last Capture</small><strong id="movementLast">—</strong></div></div>
 <div class="option-table-wrap"><table class="option-table" style="min-width:900px"><thead><tr><th>Time (IST)</th><th>Coin</th><th>Price</th><th>15m Open</th><th>High</th><th>Low</th><th>RSI</th><th>EMA9</th><th>EMA21</th><th>Status</th></tr></thead><tbody id="movementRows"><tr><td colspan="10">Capture शुरू होने का इंतज़ार…</td></tr></tbody></table></div>
 <button type="button" onclick="exportCryptoMovementLog()">⬇️ Movement CSV Export</button>
@@ -308,7 +308,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 
 <section class="panel" id="crypto-signals">
 <h2>🚦 CRYPTO 5 MIN MOVEMENT SIGNALS — BTC / ETH OPTIONS + BNB / ZEC / HYPE FUTURES</h2>
-<p class="note">LIVE MARKET TRADE SIGNAL MODE — BTC/ETH/BNB/ZEC/HYPE के signals केवल पूरी बंद 15m candle से बनेंगे। BUY/LONG और SELL/SHORT का प्राथमिक trigger price movement और recent high/low breakout है। Volume, RSI, EMA, MACD, ADX और Supertrend केवल अतिरिक्त जानकारी हैं, अनिवार्य रोक नहीं। 1m, 15m और 1H signal/entry/confirmation का उपयोग नहीं होगा। Entry बंद 15m close पर और SL/TP 15m ATR से होंगे। BTC/ETH के लिए दिशा BUY CALL / BUY PUT option alert में जाएगी; BNB/ZEC/HYPE के लिए futures BUY/LONG या SELL/SHORT alert होगा। यह signal-only dashboard है; अपने-आप order place नहीं होगा।</p>
+<p class="note">LIVE MARKET TRADE SIGNAL MODE — BTC/ETH/BNB/ZEC/HYPE के signals केवल पूरी बंद 15m candle से बनेंगे। BUY/LONG और SELL/SHORT का प्राथमिक trigger price movement और recent high/low breakout है। Volume, RSI, EMA, MACD, ADX और Supertrend केवल अतिरिक्त जानकारी हैं, अनिवार्य रोक नहीं। 1m, 5m और 1H signal/entry/confirmation का उपयोग नहीं होगा। Entry बंद 15m close पर और SL/TP 15m ATR से होंगे। BTC/ETH के लिए दिशा BUY CALL / BUY PUT option alert में जाएगी; BNB/ZEC/HYPE के लिए futures BUY/LONG या SELL/SHORT alert होगा। यह signal-only dashboard है; अपने-आप order place नहीं होगा।</p>
 <div class="grid">
 <div class="result"><small>BTCUSDT • 15m OPTION SIGNAL</small><strong id="sig-BTC">लोड हो रहा है…</strong><p class="note" id="siginfo-BTC">कैंडल डेटा जाँचा जा रहा है</p></div>
 <div class="result"><small>ETHUSDT • 15m OPTION SIGNAL</small><strong id="sig-ETH">लोड हो रहा है…</strong><p class="note" id="siginfo-ETH">कैंडल डेटा जाँचा जा रहा है</p></div>
@@ -779,7 +779,7 @@ function renderCryptoOptions(){
   const bid=Number(x.bid_price),ask=Number(x.ask_price),mark=Number(x.mark_price),markUsd=optionUsd(mark,underlying),oi=Number(x.open_interest||0),vol=Number(x.volume||0),mid=(bid>0&&ask>=bid)?(ask+bid)/2:0,spread=mid>0?(ask-bid)/mid:null,itm=underlying>0&&strike>0&&(side==='CALL'?underlying>strike:underlying<strike),moneynessLabel=underlying>0?(itm?'ITM':'OTM'):'—',trend=cryptoTrendSignal[coin];
   let signal='WAIT',why='';
   if(cryptoOptionDataFresh[coin]===false)why='पुराना cached quote—live signal बंद';
-  else if(trend!==(side==='CALL'?'BUY CALL':'BUY PUT'))why='5m दिशा मेल नहीं';
+  else if(trend!==(side==='CALL'?'BUY CALL':'BUY PUT'))why='15m दिशा मेल नहीं';
   else if(!(bid>0&&ask>=bid&&mark>0))why='quote अधूरा';
   else if(spread===null)why='spread उपलब्ध नहीं';
   else if(spread>0.10)why='spread 10% से अधिक';
@@ -865,11 +865,11 @@ function saveSignalLock(coin,obj){try{localStorage.setItem('signalLock_'+coin,JS
 async function analyzeCryptoCoin(coin){
  const symbol=coin+'USDT',now=Date.now();
  const feeds=[
-  {name:'Binance Spot 115m',group:'spot',url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval=115m&limit=300',parse:j=>j},
-  {name:'Binance data-api Spot 115m',group:'spot',url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval=115m&limit=300',parse:j=>j},
-  {name:'Gate.io Spot 115m',group:'spot',url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval=115m&limit=300',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,Number(x[5]),Number(x[3]),Number(x[4]),Number(x[2]),Number(x[1]),Number(x[0])*1000+899999])},
-  {name:'Binance Futures 115m',group:'futures',url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval=115m&limit=300',parse:j=>j},
-  {name:'Bybit Futures 115m',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=15&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),Number(x[1]),Number(x[2]),Number(x[3]),Number(x[4]),Number(x[5]),Number(x[0])+899999])}
+  {name:'Binance Spot 15m',group:'spot',url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval=15m&limit=300',parse:j=>j},
+  {name:'Binance data-api Spot 15m',group:'spot',url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval=15m&limit=300',parse:j=>j},
+  {name:'Gate.io Spot 15m',group:'spot',url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval=15m&limit=300',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,Number(x[5]),Number(x[3]),Number(x[4]),Number(x[2]),Number(x[1]),Number(x[0])*1000+899999])},
+  {name:'Binance Futures 15m',group:'futures',url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval=15m&limit=300',parse:j=>j},
+  {name:'Bybit Futures 15m',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=15&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),Number(x[1]),Number(x[2]),Number(x[3]),Number(x[4]),Number(x[5]),Number(x[0])+899999])}
  ];
  const fetchOne=async feed=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
@@ -884,9 +884,9 @@ async function analyzeCryptoCoin(coin){
    valid.sort((x,y)=>Number(x[0])-Number(y[0]));
    const unique=[...new Map(valid.map(x=>[Number(x[0]),x])).values()];
    const closed=unique.filter(x=>Number(x[6])<=now);
-   if(closed.length<220)throw new Error('220 completed 115m candles not available');
+   if(closed.length<220)throw new Error('220 completed 15m candles not available');
    const last=closed.at(-1),age=now-Number(last[6]);
-   if(age<0||age>30*60*1000)throw new Error('latest completed 115m candle is stale');
+   if(age<0||age>30*60*1000)throw new Error('latest completed 15m candle is stale');
    return {rows:closed,source:feed.name};
   }finally{clearTimeout(timer)}
  };
@@ -908,19 +908,19 @@ async function analyzeCryptoCoin(coin){
  const bearish=close<open;
  const side=bullish?'BUY / LONG':bearish?'SELL / SHORT':'WAIT';
  const checks=[];
- if(side==='WAIT')checks.push('इस 115m candle में अभी स्पष्ट directional move नहीं');
- const reason=side==='BUY / LONG'?'115m में तेजी: recent high breakout या सकारात्मक price movement':side==='SELL / SHORT'?'115m में गिरावट: recent low breakdown या नकारात्मक price movement':'115m candle में अभी स्पष्ट directional movement नहीं';
+ if(side==='WAIT')checks.push('इस 15m candle में अभी स्पष्ट directional move नहीं');
+ const reason=side==='BUY / LONG'?'15m में तेजी: recent high breakout या सकारात्मक price movement':side==='SELL / SHORT'?'15m में गिरावट: recent low breakdown या नकारात्मक price movement':'15m candle में अभी स्पष्ट directional movement नहीं';
  const entry=close,riskAtr=atr,sl=side==='BUY / LONG'?entry-1.2*riskAtr:side==='SELL / SHORT'?entry+1.2*riskAtr:null;
  const risk=sl===null?null:Math.abs(entry-sl),t1=sl===null?null:(side==='BUY / LONG'?entry+risk:entry-risk),t2=sl===null?null:(side==='BUY / LONG'?entry+2*risk:entry-2*risk),t3=sl===null?null:(side==='BUY / LONG'?entry+3*risk:entry-3*risk);
  const candleTime=Number(last[0]),prevSide=cryptoSignalLock[coin]?.signal?.side||'WAIT';
  const signal={
   coin:coin,side:side,strong:side!=='WAIT',baseSide:side,signalType:side==='WAIT'?'WAIT':'MOVEMENT 5M',
-  reason:reason,diagnostic:checks.join(' • ')||'movement trigger पूरा; indicators केवल संदर्भ',quality:'DATA: '+winner.source+' • केवल बंद 115m candle • EMA9/21/50/200 • RSI '+rv.toFixed(1)+' • MACD '+(macdValue>macdSignalValue?'bullish':'bearish')+' • ADX '+adx.toFixed(1)+' • Supertrend '+(supertrend?.direction||'N/A'),
+  reason:reason,diagnostic:checks.join(' • ')||'movement trigger पूरा; indicators केवल संदर्भ',quality:'DATA: '+winner.source+' • केवल बंद 15m candle • EMA9/21/50/200 • RSI '+rv.toFixed(1)+' • MACD '+(macdValue>macdSignalValue?'bullish':'bearish')+' • ADX '+adx.toFixed(1)+' • Supertrend '+(supertrend?.direction||'N/A'),
   changeReason:prevSide===side?'सिग्नल वही रहा':'सिग्नल बदला: '+prevSide+' → '+side,previous:prevSide,
   entry:entry,sl:sl,t1:t1,t2:t2,t3:t3,atr:riskAtr,rv:rv,e9:e9,e21:e21,volume:volume,avgVol:avgVol,
   open:open,high:high,low:low,confirmedSide:side,confirmedClose:close,confirmedE9:e9,confirmedE21:e21,
-  confirmedRsi:rv,confirmedAdx:adx,confirmedSupertrend:supertrend,confirmationReason:'केवल बंद 115m candle से अंतिम पुष्टि',
-  fiveRsi:rv,oneClose:close,multiReason:'115m only • केवल बंद 115m candle',
+  confirmedRsi:rv,confirmedAdx:adx,confirmedSupertrend:supertrend,confirmationReason:'केवल बंद 15m candle से अंतिम पुष्टि',
+  fiveRsi:rv,oneClose:close,multiReason:'15m only • केवल बंद 15m candle',
   time:new Date(Number(last[6])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),candleTime:candleTime,source:winner.source
  };
  cryptoSignalLock[coin]={candleTime:candleTime,signal:signal};
