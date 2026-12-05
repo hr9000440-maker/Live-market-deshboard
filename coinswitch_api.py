@@ -17,6 +17,10 @@ def signed_request(method, path, base=BASE):
     signature = ed25519.Ed25519PrivateKey.from_private_bytes(secret).sign(message.encode()).hex()
     headers = {
         "Content-Type": "application/json",
+        # Identify this legitimate server-side API client to the upstream edge.
+        # User-Agent is not part of the signed message and does not alter Ed25519 auth.
+        "User-Agent": "LiveMarketDashboard/1.1 (+https://github.com/hr9000440-maker/Live-market-deshboard)",
+        "Accept": "application/json",
         "X-AUTH-APIKEY": api_key,
         "X-AUTH-SIGNATURE": signature,
         "X-AUTH-EPOCH": epoch,
