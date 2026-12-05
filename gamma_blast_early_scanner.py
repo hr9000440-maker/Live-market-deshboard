@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Independent Gamma Blast early detector. Alert-only; never places orders.
-# Completed-15m deployment verification trigger: 2026-12-04
+# Completed-5m deployment verification trigger: 2026-12-04
 
-Uses completed 15m underlying candles exclusively for direction and ATR, plus live option bid/ask, OI/volume and premium expansion. No 1m/5m/1h candle data is used.
+Uses completed 5m underlying candles exclusively for direction and ATR, plus live option bid/ask, OI/volume and premium expansion. No 1m/5m/1h candle data is used.
 """
 import json, os, time
 from datetime import datetime, timezone
@@ -17,19 +17,19 @@ MIN_PREMIUM_INR = 1.0
 MAX_PREMIUM_INR = 2.0
 MAX_SPREAD = 0.10
 MIN_PREMIUM_MOVE = 0.04
-MIN_VOLUME_RATIO = 1.20
+MIN_VOLUME_RATIO = 0.0  # volume is observed, never a signal eligibility gate
 MAX_OTM_PCT = 70.0
 MIN_OTM_PCT = 0.2
 SNAPSHOT_LIMIT = 12
 
 def klines(coin, limit=300):
-    """Fetch spot 15m candles only and return completed rows."""
+    """Fetch spot 5m candles only and return completed rows."""
     symbol = coin + "USDT"
-    duration_ms = 900000
+    duration_ms = 300000
     urls = [
-        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?symbol=" + coin + "-USDT&type=15min", True),
-        ("Binance", "https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=15m&limit=" + str(limit), False),
-        ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?symbol=" + symbol + "&interval=15m&limit=" + str(limit), False),
+        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?symbol=" + coin + "-USDT&type=5min", True),
+        ("Binance", "https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=5m&limit=" + str(limit), False),
+        ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?symbol=" + symbol + "&interval=5m&limit=" + str(limit), False),
     ]
     errors = []
     now_ms = int(time.time() * 1000)
@@ -54,16 +54,16 @@ def klines(coin, limit=300):
                 rows.append([ts,op,high,low,close,vol,ts+duration_ms-1])
             rows.sort(key=lambda row: row[0])
             closed = [row for row in rows if row[0]+duration_ms <= now_ms]
-            if len(closed) >= 220 and now_ms-(closed[-1][0]+duration_ms) <= 30*60*1000:
-                return closed, name + " completed 15m"
-            errors.append(name + ": insufficient/stale completed 15m candles")
+            if len(closed) >= 220 and now_ms-(closed[-1][0]+duration_ms) <= 10*60*1000:
+                return closed, name + " completed 5m"
+            errors.append(name + ": insufficient/stale completed 5m candles")
         except Exception as exc:
             errors.append(name + ": " + str(exc)[:100])
-    raise RuntimeError("15m candles unavailable: " + " | ".join(errors))
+    raise RuntimeError("5m candles unavailable: " + " | ".join(errors))
 
 
 def market_trigger(coin):
-    """Gamma Blast directional trigger and ATR use completed 15m candles only."""
+    """Gamma Blast directional trigger and ATR use completed 5m candles only."""
     rows, source = klines(coin)
     if len(rows) < 30:
         return None
@@ -85,8 +85,9 @@ def market_trigger(coin):
     e21 = ema(closes[-50:],21)
     e9_prev = ema(closes[-51:-1],9)
     rv = rsi(closes,14)
-    bull = close>prior_high and close>op and close>e9 and e9>=e9_prev and e9>=e21*0.997 and vol_ratio>=MIN_VOLUME_RATIO and body>=0.45 and location>=0.60
-    bear = close<prior_low and close<op and close<e9 and e9<=e9_prev and e9<=e21*1.003 and vol_ratio>=MIN_VOLUME_RATIO and body>=0.45 and location<=0.40
+    # Open movement-first trigger: volume/body/RSI/EMA are diagnostics, not hard gates.
+    bull = close>op and (close>prior_high or close>e9)
+    bear = close<op and (close<prior_low or close<e9)
     if not bull and not bear:
         return None
     tr = [max(highs[i]-lows[i],abs(highs[i]-closes[i-1]),abs(lows[i]-closes[i-1])) for i in range(max(1,len(rows)-15),len(rows))]
@@ -238,17 +239,17 @@ def main():
                     f"Premium momentum: +{prem_change*100:.1f}% in {age:.1f} min | OTM: {opt['otm']:.2f}%\n"
                     f"OI: {opt['oi']:.0f} | OI change since snapshot: {oi_delta*100:+.2f}% | Volume: {opt['volume']:.4g} | Volume change: +{vol_delta:.4g}\n"
                     f"Delta: {opt['delta']:.4f} ({opt['delta_source']}) | Gamma: {opt['gamma']:.6g}\n"
-                    f"15m breakout volume: {trig['volume_ratio']:.2f}x | 15m RSI: {trig['rsi']:.1f} | 15m EMA9/21: {trig['ema9']:.4f}/{trig['ema21']:.4f}\n"
-                    f"Risk: 1R = 15m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n"
+                    f"5m breakout volume: {trig['volume_ratio']:.2f}x | 5m RSI: {trig['rsi']:.1f} | 5m EMA9/21: {trig['ema9']:.4f}/{trig['ema21']:.4f}\n"
+                    f"Risk: 1R = 5m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n"
                     f"Sources: {trig['sources']} + {payload.get('source','unknown')}\n"
-                    "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m closed-candle trigger; no order is placed."
+                    "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 5m closed-candle trigger; no order is placed."
                 )
                 telegram(message)
                 state["alerts"][alert_key]=candle_stamp
                 sent+=1
             if trig and side not in available_sides:
                 print(coin+": "+trig["direction"]+" trigger found, but matching option side failed liquidity/quote filters")
-            print(coin+": snapshot saved"+(" / trigger "+trig["direction"] if trig else " / no qualified 15m breakout"))
+            print(coin+": snapshot saved"+(" / trigger "+trig["direction"] if trig else " / no qualified 5m breakout"))
         except Exception as e:
             print(coin+": GAMMA BLAST ERROR: "+str(e)[:220])
     save_state(state)
