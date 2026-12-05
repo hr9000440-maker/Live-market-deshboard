@@ -40,7 +40,7 @@ def strict_jackpot_signal(coin):
         raise RuntimeError("Jackpot confirmation के लिए पर्याप्त closed 5m candles नहीं हैं")
     op, high, low, close, volume = (float(current[i]) for i in (1, 2, 3, 4, 5))
     candle_range = high - low
-    if candle_range <= 0 or volume <= 0:
+    if candle_range <= 0:
         print(f"{coin}: 5m signal rejected — invalid candle range/volume (range={candle_range:.6g}, volume={volume:.6g})")
         return None
     closes = [float(x[4]) for x in closed]
