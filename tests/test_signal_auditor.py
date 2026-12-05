@@ -15,7 +15,7 @@ class MissedMoveAuditRegressionTests(unittest.TestCase):
         original_diag = AUDITOR.pro_1h_diagnostics
         original_read = AUDITOR.read_json
         try:
-            AUDITOR.pro_1h_diagnostics = lambda rows: captured.append(rows) or {}
+            AUDITOR.pro_1h_diagnostics = lambda rows, expected_side=None: captured.append((rows, expected_side)) or {}
             AUDITOR.read_json = lambda path, default: {"trades": []}
             hourly = [{"t": i * 3600000, "o": 100, "h": 101, "l": 99, "c": 100, "v": 1}
                       for i in range(230)]
@@ -35,8 +35,8 @@ class MissedMoveAuditRegressionTests(unittest.TestCase):
         original_diag = AUDITOR.pro_1h_diagnostics
         original_read = AUDITOR.read_json
         try:
-            def capture(rows):
-                seen.append(rows[-1]["t"] if rows else None)
+            def capture(rows, expected_side=None):
+                seen.append((rows[-1]["t"] if rows else None, expected_side))
                 return {"ready": True, "buy_core": False, "sell_core": False,
                         "observable_failures": ["test"], "note": ""}
             AUDITOR.pro_1h_diagnostics = capture
@@ -49,13 +49,23 @@ class MissedMoveAuditRegressionTests(unittest.TestCase):
             ]}}
             alerts = AUDITOR.detect_missed_moves(state, market)
             self.assertEqual(len(alerts), 1)
-            self.assertEqual(seen, [229 * 3600000])
+            self.assertEqual(seen, [(229 * 3600000, "SELL / SHORT")])
             self.assertIn("15m move: -1.00%", alerts[0])
             self.assertEqual(state["market_moves"]["BTC:" + str(candle_time)]["pro_1h"]["hourly_candle_close_utc"],
                              "1970-01-10T14:00:00+00:00")
         finally:
             AUDITOR.pro_1h_diagnostics = original_diag
             AUDITOR.read_json = original_read
+
+    def test_directional_diagnostics_only_report_blockers_for_requested_side(self):
+        rising = [100.0 * (1.005 ** i) for i in range(240)]
+        bullish_rows = [{"c": value} for value in rising]
+        buy = AUDITOR.pro_1h_diagnostics(bullish_rows, "BUY / LONG")
+        sell = AUDITOR.pro_1h_diagnostics(bullish_rows, "SELL / SHORT")
+        self.assertTrue(buy["expected_core_pass"])
+        self.assertEqual(buy["observable_failures"], [])
+        self.assertFalse(sell["expected_core_pass"])
+        self.assertTrue(all(item.startswith("SELL ") for item in sell["observable_failures"]))
 
 
 if __name__ == "__main__":
