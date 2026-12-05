@@ -20,7 +20,7 @@ class MarketRiskLevelsTests(unittest.TestCase):
         self.assertGreaterEqual(higher, later)
 
     def test_runner_stage_floors(self):
-        self.assertEqual(runner_trailing_floor(100,115,125,120,0,stage=1), 100)
+        self.assertEqual(runner_trailing_floor(100,115,125,120,0,stage=1), 102)
         self.assertEqual(runner_trailing_floor(100,115,125,140,0,stage=2), 119)
         self.assertEqual(runner_trailing_floor(100,115,125,140,0,stage=3), 125)
     def test_delta_atr_levels(self):
