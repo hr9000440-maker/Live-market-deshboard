@@ -72,7 +72,7 @@ def supertrend_direction(highs, lows, closes, period=10, multiplier=3.0):
     return "BULLISH" if trend == 1 else "BEARISH"
 
 
-COINS = ("BTC", "ETH", "BNB", "ZEC")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 STATE_PATH = "state/jackpot_early_signals.json"
 BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
