@@ -234,9 +234,11 @@ def main():
                     stamp=str(int(now/300))
                     dedupe="sent|"+q["key"]
                     if state.get(dedupe)==stamp: continue
-                    quote_source = str(payload.get("source") or "")
-                    # Convert quote and underlying ATR to the same USD premium units.
-                    premium_factor = 1.0 if any(k in quote_source.lower() for k in ("paradex", "bybit", "binance")) else spot
+                    # /api/options/<coin> normalizes every provider's option premium
+                    # into underlying-coin units (Deribit native coin premium; other
+                    # providers are divided by their index/underlying in app.py).
+                    # Therefore convert BOTH premium and underlying ATR to USD with spot.
+                    premium_factor = spot
                     entry = q["ask"] * premium_factor
                     sl = market_movement_sl(entry, spot_atr, q["delta"], premium_factor)
                     if sl is None:
