@@ -1077,6 +1077,45 @@ def algo_validate():
         safe = str(exc)[:200]
         return jsonify({"valid": False, "message": safe}), 503
 
+# Separate read-only check for the Options allowlist. This is intentionally
+# independent of generic API-key validation: Spot/Futures key validity does
+# not prove that the private-beta Options category is enabled.
+_options_access_lock = threading.RLock()
+_options_access_cache = {"at": 0.0, "payload": None}
+_OPTIONS_ACCESS_CACHE_TTL = 60
+
+@app.get("/api/algo/options-access")
+def algo_options_access():
+    now = time.monotonic()
+    with _options_access_lock:
+        cached = _options_access_cache["payload"]
+        if cached and now - _options_access_cache["at"] < _OPTIONS_ACCESS_CACHE_TTL:
+            return jsonify(cached), (200 if cached.get("enabled") else 502)
+    try:
+        from coinswitch_api import check_options_access
+        result = check_options_access()
+        # Return only the safe access status; never expose request headers,
+        # API keys, signatures, secret material, or raw upstream response bodies.
+        payload = {
+            "enabled": bool(result.get("enabled")),
+            "http_status": result.get("http_status"),
+            "contract_count_sample": int(result.get("contract_count_sample") or 0),
+            "message": str(result.get("message") or "Options access could not be verified.")[:180],
+            "source": "CoinSwitch HFT Options API",
+            "orders_submitted": False,
+            "checked_at": _utc_now(),
+        }
+    except Exception as exc:
+        payload = {
+            "enabled": False, "http_status": None, "contract_count_sample": 0,
+            "message": str(exc)[:180], "source": "CoinSwitch HFT Options API",
+            "orders_submitted": False, "checked_at": _utc_now(),
+        }
+    with _options_access_lock:
+        _options_access_cache["at"] = time.monotonic()
+        _options_access_cache["payload"] = payload
+    return jsonify(payload), (200 if payload["enabled"] else 502)
+
 
 @app.get("/api/advisor/big-players")
 def big_player_advisor():
