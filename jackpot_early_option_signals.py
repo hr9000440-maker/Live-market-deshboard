@@ -365,22 +365,22 @@ def main():
                 print(coin + ": duplicate 5m signal suppressed")
                 continue
             entry = float(option["entry"])
-            delta, gamma = float(option.get("delta") or 0), float(option.get("gamma") or 0)
+            delta, gamma = abs(float(option.get("delta") or 0)), abs(float(option.get("gamma") or 0))
             is_call = "CALL" in sig["direction"]
-            stop_underlying = min(sig["swing_low"], sig["price"]-1.2*sig["atr"]) if is_call else max(sig["swing_high"], sig["price"]+1.2*sig["atr"])
-            def projected_premium(move):
-                return max(0.01, entry + delta*move + 0.5*gamma*move*move)
-            sl = projected_premium(stop_underlying-sig["price"]) if delta else None
             sign = 1 if is_call else -1
-            target_underlyings = [sig["price"]+sign*sig["atr"]*m for m in (1.5,3.0,5.0)]
-            target_values = [projected_premium(x-sig["price"]) for x in target_underlyings] if delta else []
-            target_text = (" | ".join(f"TP{i+1}: {v:.6f} USD" for i,v in enumerate(target_values))
-                           if target_values else "Greeks unavailable: premium targets not estimated")
+            # Reuse the proven 5m option framework: 1R = underlying ATR × |Delta|.
+            # Keep Gamma in the report as a convexity diagnostic; do not invent Greeks.
+            risk_unit = sig["atr"] * delta if delta > 0 else 0.0
+            sl = max(0.0, entry - risk_unit) if risk_unit > 0 else None
+            tp_values = ([entry + m * risk_unit for m in (1.5, 2.5, 4.0)]
+                         if risk_unit > 0 else [])
+            stop_underlying = min(sig["swing_low"], sig["price"]-1.2*sig["atr"]) if is_call else max(sig["swing_high"], sig["price"]+1.2*sig["atr"])
+            target_underlyings = [sig["price"]+sign*sig["atr"]*m for m in (1.5, 2.5, 4.0)]
             side = "BUY CALL" if is_call else "BUY PUT"
             target_lines = "\n".join(
-                f"🎯 TP{i+1} ({m:g}× ATR underlying): {target_underlyings[i]:,.4f} USD"
-                + (f" | Option estimate: {target_values[i]:.6f} USD" if target_values else "")
-                for i, m in enumerate((1.5, 3.0, 5.0))
+                f"🎯 TP{i+1} ({m:g}R): {target_underlyings[i]:,.4f} USD underlying"
+                + (f" | Option estimate: {tp_values[i]:.6f} USD" if tp_values else "")
+                for i, m in enumerate((1.5, 2.5, 4.0))
             )
             msg = (
                 "💎 ZERO HERO — TRADE BUY ALERT\n"
@@ -390,9 +390,9 @@ def main():
                 + f"Underlying: {underlying:,.2f} USD\n"
                 + f"Bid: {option['bid']:.6f} | Ask / Entry: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\n"
                 + f"Premium band: ₹{MIN_PREMIUM_INR:.0f}–₹{MAX_PREMIUM_INR:.0f} | Spread: {option['spread']*100:.2f}% (max {MAX_SPREAD*100:.0f}%)\n"
-                + (f"🛑 Market SL (5m ATR + Delta/Gamma estimate): {sl:.6f} USD option premium\n" if sl is not None else f"🛑 Underlying SL: {stop_underlying:,.4f} USD (Greeks incomplete; option SL not estimated)\n")
+                + (f"🛑 SL (1× Delta-ATR): {sl:.6f} USD option premium\n" if sl is not None else f"🛑 Underlying SL: {stop_underlying:,.4f} USD (Delta unavailable; option SL not estimated)\n")
                 + target_lines + "\n"
-                + f"Risk basis: 5m ATR {sig['atr']:.4f} | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n"
+                + (f"Risk unit: {risk_unit:.6f} USD | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n" if risk_unit > 0 else f"Risk: Delta unavailable; premium R targets not estimated | Gamma: {gamma:.6g}\n")
                 + f"OI: {option['oi']:.4g} | Volume: {option['volume']:.4g} | 5m Volume ratio: {sig['volume_ratio']:.2f}x\n"
                 + f"RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f}\n"
                 + f"5m confirmation RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
@@ -406,7 +406,8 @@ def main():
                 "contract":option["name"],"direction":side,"signal_time":int(sig["candle_time"]),
                 "sent_at":int(time.time()*1000),"underlying_entry":float(sig["price"]),
                 "option_entry":entry,"underlying_sl":float(stop_underlying),
-                "underlying_targets":target_underlyings,"option_sl":sl,"option_targets":target_values})
+                "underlying_targets":target_underlyings,"option_sl":sl,"option_targets":tp_values,
+                "risk_unit":risk_unit,"risk_model":"DELTA_ATR_1R_1.5R_2.5R_4R"})
             audit_events[:] = audit_events[-500:]
             positions = state.setdefault("__positions__", [])
             position_id = key + "|" + stamp
@@ -418,7 +419,8 @@ def main():
                     "targets":target_underlyings,"best_underlying":sig["price"],
                     "trail_underlying":stop_underlying,"atr":sig["atr"],
                     "target_stage":0,"status":"ACTIVE","option_sl":sl,
-                    "option_targets":target_values,"created_at":int(time.time()*1000),
+                    "option_targets":tp_values,"risk_unit":risk_unit,
+                    "risk_model":"DELTA_ATR_1R_1.5R_2.5R_4R","created_at":int(time.time()*1000),
                     "last_alert":"ENTRY"})
             state[key]=stamp
             sent += 1
