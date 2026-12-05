@@ -333,7 +333,7 @@ def crypto_options(coin):
             for item in instruments:
                 symbol = str(item.get("symbol") or "").upper()
                 parts = symbol.split("-")
-                if len(parts) < 5 or parts[0] != coin:
+                if len(parts) < 4 or parts[0] != coin:
                     continue
                 try:
                     strike = float(parts[2])
