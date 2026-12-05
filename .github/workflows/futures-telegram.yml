@@ -9,7 +9,7 @@ on:
   schedule:
     - cron: '1-59/5 * * * *'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: perpetual-futures-telegram
   cancel-in-progress: false
@@ -36,6 +36,24 @@ jobs:
           TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 background_crypto_signals.py
+      - name: Save futures position ledger for live monitoring
+        if: always()
+        run: |
+          if [[ -n "$(git status --porcelain state/futures_positions.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/futures_positions.json
+            git commit -m "Save futures signals for live position monitoring"
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin main
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not publish futures position ledger after 5 retries"
+            exit 1
+          fi
       - name: Save futures duplicate-prevention state
         uses: actions/cache/save@v4
         if: always()
