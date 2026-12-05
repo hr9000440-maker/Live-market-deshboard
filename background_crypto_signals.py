@@ -184,7 +184,7 @@ def record_future_signal(coin, chosen):
   })
   with open(path, "w", encoding="utf-8") as fh:
     json.dump(positions, fh, ensure_ascii=False, indent=2)
-    fh.write("\\n")
+    fh.write("\n")
 
 def main():
   for coin in COINS:
