@@ -565,9 +565,14 @@ def main():
             # A listed options market can have no executable live quote for the
             # current direction/expiry. This is a safe skip, not a scanner crash:
             # never fabricate a bid/ask or block valid signals for other coins.
-            if "eligible" in message and "contract नहीं मिला" in message:
+            provider_access_denied = (
+                "HTTP Error 403: Forbidden" in message
+                or "HTTP 403: Forbidden" in message
+            )
+            if ("eligible" in message and "contract नहीं मिला" in message) or provider_access_denied:
                 skipped += 1
-                print(coin + ": SKIPPED — no eligible live option quote; no alert sent: " + message)
+                reason = "provider access denied/unavailable" if provider_access_denied else "no eligible live option quote"
+                print(coin + ": SKIPPED — " + reason + "; no alert sent: " + message)
                 continue
             errors += 1
             print(coin + ": ERROR: " + message, file=sys.stderr)
