@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent alert auditor for Zero Hero and Gamma Blast. Never places orders."""
+"""Independent market-move auditor. Never places orders."""
 import json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone
 
@@ -82,7 +82,7 @@ def rsi_value(values, period=14):
 
 
 def pro_1h_diagnostics(rows, expected_side=None):
-    """Explain observable PRO 1H gates; do not guess ADX/Supertrend when unavailable."""
+    """Explain observable PRO 1H gates using completed OHLC indicators."""
     if len(rows) < 220:
         return {"ready": False, "reason": "EMA200 history unavailable"}
     closes = [x["c"] for x in rows]
@@ -219,6 +219,19 @@ def detect_missed_moves(state, market):
                 continue
             move_id = f"{coin}:{candle['t']}"
             if move_id in moves:
+                old_diag = moves[move_id].get("pro_1h", {})
+                if "adx14" not in old_diag or "supertrend_direction" not in old_diag:
+                    prior_side = "BUY / LONG" if body_pct > 0 else "SELL / SHORT"
+                    prior_close_ms = candle["t"] + 15*60*1000
+                    prior_h1 = [row for row in hourly_rows if row["t"] + 60*60*1000 <= prior_close_ms]
+                    refreshed = pro_1h_diagnostics(prior_h1, prior_side)
+                    refreshed["as_of_utc"] = datetime.fromtimestamp(prior_close_ms/1000, timezone.utc).isoformat()
+                    refreshed["hourly_candle_close_utc"] = (
+                        datetime.fromtimestamp(prior_h1[-1]["t"]/1000 + 3600, timezone.utc).isoformat()
+                        if prior_h1 else None
+                    )
+                    moves[move_id]["pro_1h"] = refreshed
+                    moves[move_id]["diagnostics_refreshed_at"] = datetime.now(timezone.utc).isoformat()
                 continue
             side = "BUY / LONG" if body_pct > 0 else "SELL / SHORT"
             close_ms = candle["t"] + 15*60*1000
@@ -250,12 +263,12 @@ def detect_missed_moves(state, market):
                     "detected_at":datetime.now(timezone.utc).isoformat()}
             moves[move_id]=record
             if status=="MISSED_MOVE_NO_MATCHING_SIGNAL":
-                fails=", ".join((diag.get("observable_failures") or [])[:3]) or diag.get("reason") or "Observable EMA/RSI/MACD core passed or not available"
+                fails=", ".join(diag.get("observable_failures") or []) or diag.get("reason") or "Observable EMA/RSI/MACD core passed or not available"
                 new_alerts.append(
                     f"⚠️ MISSED MARKET MOVE — {coin}\n"
                     f"15m move: {body_pct:+.2f}% | range: {range_pct:.2f}%\n"
                     f"Direction: {side} | candle close UTC: {datetime.fromtimestamp(close_ms/1000,timezone.utc).isoformat()}\n"
-                    f"PRO 1H {side.split(' / ')[0]} check: {'conditions pass' if diag.get('expected_core_pass') else 'conditions not aligned' if diag.get('ready') else '1H history unavailable'}\\n"
+                    f"PRO 1H {side.split(' / ')[0]} check: {'conditions pass' if diag.get('expected_core_pass') else 'conditions not aligned' if diag.get('ready') else '1H history unavailable'}\n"
                     f"Visible blockers: {fails}\n"
                     f"ADX14: {diag.get('adx14', '—')} | +DI/-DI: {diag.get('plus_di14', '—')}/{diag.get('minus_di14', '—')} | Supertrend(3,10): {diag.get('supertrend_direction', '—')} | line: {diag.get('supertrend_line', '—')}\n"
                     f"{diag.get('note','')}\n"
