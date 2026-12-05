@@ -27,6 +27,8 @@ jobs:
           restore-keys: jackpot-alert-state-
       - name: Validate Jackpot scanner Python syntax
         run: python3 -m py_compile jackpot_option_signals.py options_strong_signals.py
+      - name: Test Jackpot 2x 5x 10x premium targets
+        run: python3 -m unittest discover -s tests -p 'test_jackpot_targets.py'
       - name: Scan BTC ETH BNB ZEC DOGE Jackpot alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
