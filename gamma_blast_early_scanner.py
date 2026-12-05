@@ -8,6 +8,7 @@ import json, os, time
 from datetime import datetime, timezone
 from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms
 from option_risk import resolve_option_delta
+from jackpot_early_option_signals import macd, adx_value, supertrend_direction
 
 COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 STATE = "state/gamma_blast_snapshots.json"
@@ -92,10 +93,14 @@ def market_trigger(coin):
         return None
     tr = [max(highs[i]-lows[i],abs(highs[i]-closes[i-1]),abs(lows[i]-closes[i-1])) for i in range(max(1,len(rows)-15),len(rows))]
     atr = sum(tr)/len(tr) if tr else 0
+    ml, ms, mh = macd(closes)
+    adx = adx_value(highs, lows, closes)
+    st = supertrend_direction(highs, lows, closes)
     return {"side":"C" if bull else "P","direction":"BUY CALL" if bull else "BUY PUT",
         "price":close,"rsi":rv,"ema9":e9,"ema21":e21,"atr":atr,
         "volume_ratio":vol_ratio,"candle_time":int(last[0]),"sources":source,
-        "body_ratio":body}
+        "body_ratio":body,"macd":ml,"macd_signal":ms,"macd_hist":mh,
+        "adx":adx,"supertrend":st}
 
 
 def pick_contract(payload, side, underlying):
@@ -237,8 +242,9 @@ def main():
                     f"Premium momentum: +{prem_change*100:.1f}% in {age:.1f} min | OTM: {opt['otm']:.2f}%\n"
                     f"OI: {opt['oi']:.0f} | OI change since snapshot: {oi_delta*100:+.2f}% | Volume: {opt['volume']:.4g} | Volume change: +{vol_delta:.4g}\n"
                     f"Delta: {opt['delta']:.4f} ({opt['delta_source']}) | Gamma: {opt['gamma']:.6g}\n"
-                    f"5m breakout volume: {trig['volume_ratio']:.2f}x | 5m RSI: {trig['rsi']:.1f} | 5m EMA9/21: {trig['ema9']:.4f}/{trig['ema21']:.4f}\n"
-                    f"Risk: 1R = 5m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n"
+                    f"5m breakout volume: {trig['volume_ratio']:.2f}x | RSI: {trig['rsi']:.1f} | EMA9/21: {trig['ema9']:.4f}/{trig['ema21']:.4f}\n"
+                    f"MACD histogram: {trig['macd_hist']:.6g} | ADX: {trig['adx']:.1f} | Supertrend: {trig['supertrend']}\n"
+                    f"Risk: 1R = 5m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1 (1.5R): {tp1:.4f} | TP2 (2.5R): {tp2:.4f} | TP3 (4R): {tp3:.4f} USD\n"
                     f"Sources: {trig['sources']} + {payload.get('source','unknown')}\n"
                     "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 5m closed-candle trigger; no order is placed."
                 )
