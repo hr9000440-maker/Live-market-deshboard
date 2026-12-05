@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent, strict BTC/ETH 15m jackpot option alerts. Alert-only; never places orders."""
+"""Independent, strict BTC/ETH 5m jackpot option alerts. Alert-only; never places orders."""
 import json
 import os
 import sys
@@ -25,23 +25,23 @@ def save_jackpot_state(state):
 
 
 def strict_jackpot_signal(coin):
-    """Early alert from the currently forming 15m candle; one alert per candle."""
+    """Early alert from the currently forming 5m candle; one alert per candle."""
     rows, source = candles(coin)
     if len(rows) < 35:
-        raise RuntimeError("Jackpot के लिए पर्याप्त 15m candles उपलब्ध नहीं हैं")
+        raise RuntimeError("Jackpot के लिए पर्याप्त 5m candles उपलब्ध नहीं हैं")
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     current = rows[-1]
     candle_open = int(float(current[0]))
     age = now_ms - candle_open
-    if age < -60000 or age > 20 * 60 * 1000:
-        raise RuntimeError("15m market candle stale/future है; Jackpot scan सुरक्षित रूप से रोका गया")
+    if age < -60000 or age > 8 * 60 * 1000:
+        raise RuntimeError("5m market candle stale/future है; Jackpot scan सुरक्षित रूप से रोका गया")
     closed = rows[:-1]
     if len(closed) < 30:
-        raise RuntimeError("Jackpot confirmation के लिए पर्याप्त closed 15m candles नहीं हैं")
+        raise RuntimeError("Jackpot confirmation के लिए पर्याप्त closed 5m candles नहीं हैं")
     op, high, low, close, volume = (float(current[i]) for i in (1, 2, 3, 4, 5))
     candle_range = high - low
     if candle_range <= 0 or volume <= 0:
-        print(f"{coin}: 15m signal rejected — invalid candle range/volume (range={candle_range:.6g}, volume={volume:.6g})")
+        print(f"{coin}: 5m signal rejected — invalid candle range/volume (range={candle_range:.6g}, volume={volume:.6g})")
         return None
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
@@ -57,18 +57,9 @@ def strict_jackpot_signal(coin):
     spread_pct = abs(e9 - e21) / close * 100.0 if close > 0 else 0.0
     base_high = max(highs[-4:])
     base_low = min(lows[-4:])
-    early_bull = (
-        high > base_high and close > op and close > e9
-        and e9 >= e21 * 0.995 and 48 <= rv <= 78
-        and body_ratio >= 0.30 and close_location >= 0.60
-        and volume_ratio >= 0.35
-    )
-    early_bear = (
-        low < base_low and close < op and close < e9
-        and e9 <= e21 * 1.005 and 22 <= rv <= 52
-        and body_ratio >= 0.30 and close_location <= 0.40
-        and volume_ratio >= 0.35
-    )
+    # No fixed volume, RSI, body-size or EMA alignment gate: detect price movement first.
+    early_bull = high > base_high and close > op and close >= (high + low) / 2
+    early_bear = low < base_low and close < op and close <= (high + low) / 2
     if early_bull:
         direction, phase = "STRONG BUY CALL", "LIVE EARLY IGNITION"
     elif early_bear:
@@ -78,14 +69,14 @@ def strict_jackpot_signal(coin):
         bear_checks = {"breakdown_low": low < base_low, "red_candle": close < op, "close_below_ema9": close < e9, "ema9_near_or_below_ema21": e9 <= e21 * 1.005, "rsi_22_to_52": 22 <= rv <= 52, "body_at_least_30pct": body_ratio >= 0.30, "close_in_bottom_40pct": close_location <= 0.40, "volume_at_least_0.35x": volume_ratio >= 0.35}
         failed_bull = [k for k, v in bull_checks.items() if not v]
         failed_bear = [k for k, v in bear_checks.items() if not v]
-        print(f"{coin}: 15m ignition not confirmed — CALL failed: {','.join(failed_bull)}; PUT failed: {','.join(failed_bear)}; RSI={rv:.1f}, volume={volume_ratio:.2f}x, body={body_ratio:.2f}, close-location={close_location:.2f}")
+        print(f"{coin}: 5m ignition not confirmed — CALL failed: {','.join(failed_bull)}; PUT failed: {','.join(failed_bear)}; RSI={rv:.1f}, volume={volume_ratio:.2f}x, body={body_ratio:.2f}, close-location={close_location:.2f}")
         return None
     return {
         "direction": direction, "phase": phase, "price": close, "rsi": rv,
         "ema9": e9, "ema21": e21, "candle_time": candle_open,
         "source": source, "volume_ratio": volume_ratio,
         "body_ratio": body_ratio, "spread_pct": spread_pct,
-        "direction_timeframe": "15m LIVE",
+        "direction_timeframe": "5m LIVE",
     }
 
 
@@ -265,7 +256,7 @@ def main():
             quote_source = str(payload.get("source") or "unknown")
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             message = (
-                "💎 JACKPOT " + coin + " — " + signal["phase"] + " (15m)\n"
+                "💎 JACKPOT " + coin + " — " + signal["phase"] + " (5m)\n"
                 + side + "\n"
                 + "Contract: " + option["name"] + "\n"
                 + f"Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\n"
@@ -281,7 +272,7 @@ def main():
                 + ("Risk notes: " + ", ".join(option["risk_notes"]) + "\n" if option["risk_notes"] else "Risk notes: कोई अतिरिक्त quote/Gamma/Delta चेतावनी नहीं; नुकसान का जोखिम बना रहता है।\n")
                 + f"RSI14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 + f"Volume: {signal['volume_ratio']:.2f}x 20-candle average | EMA gap: {signal['spread_pct']:.2f}%\n"
-                + f"15m live-candle source: {signal['source']} | Option source: {quote_source}\n"
+                + f"5m live-candle source: {signal['source']} | Option source: {quote_source}\n"
                 + "₹1–₹100 premium band; live OTM quote only. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
                 + "Signal only — कोई order अपने-आप place नहीं होगा।"
             )
