@@ -261,9 +261,17 @@ def main():
                 msg=f"📣 OPTION RESULT — 🛑 INITIAL SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nSL: {sl:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
                 p["status"]="STOPPED"
                 p["risk_stage"]=3
-            elif premium>=tp3:
-                msg=f"📣 OPTION RESULT — 🎯 FINAL TARGET HIT ({tp3_label})\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nFinal target: {tp3:.4f} USD\nResult: {move_pct:+.2f}% premium change\nProfit-book alert. No order was placed."
-                p["status"]="TARGET_HIT"
+            elif premium>=tp3 and stage<3:
+                # TP3 is a milestone, not the end of the trade: keep a runner open.
+                # The trailing floor is monotonic and follows the peak; it never widens downward.
+                p["stage"]=3
+                trail=max(float(p.get("trail",entry)), entry, tp2, peak*0.85)
+                p["trail"]=trail
+                msg=(f"📣 OPTION RESULT — 🚀 TP3 HIT; RUNNER CONTINUES ({tp3_label})\n"
+                     f"{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\n"
+                     f"TP3 milestone: {tp3:.4f} USD\nRunner trailing SL: {trail:.4f} USD\n"
+                     f"Peak Premium: {peak:.4f} USD\nResult: {move_pct:+.2f}% premium change\n"
+                     "No fixed final target; tracking continues until trailing SL is hit. No order was placed.")
             elif stage<2 and premium>=tp2:
                 p["stage"]=2
                 trail=max(entry,tp1,peak*0.85)
@@ -274,6 +282,7 @@ def main():
                 p["trail"]=entry
                 msg=f"📣 OPTION RESULT — 🎯 TP1 HIT ({tp1_label})\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nTP1: {tp1:.4f} USD\nResult: {move_pct:+.2f}% premium change\nBreak-even SL: {entry:.4f} USD\nSignal only — no order placed."
             elif stage>=1:
+                # TP1/TP2/TP3 trailing floor only ratchets upward; stage 3 is an open-ended runner.
                 trail=max(float(p.get("trail",entry)), entry if stage==1 else max(entry,tp1,peak*0.85))
                 p["trail"]=trail
                 if premium<=trail:
