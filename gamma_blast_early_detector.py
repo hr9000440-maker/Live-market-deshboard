@@ -9,12 +9,30 @@ from options_strong_signals import OPTION_API, get_json, telegram
 
 COINS = ("BTC", "ETH", "BNB", "ZEC")
 STATE_PATH = "state/gamma_blast_state.json"
-SL_PCT = 0.25
 MAX_SPREAD_PCT = 10.0
 MIN_PREMIUM_JUMP_PCT = 8.0
 MIN_UNDERLYING_MOVE_PCT = 0.18
 MIN_DELTA_ABS = 0.05
 MIN_VOLUME_RATIO = 1.20
+
+
+def market_movement_sl(entry, underlying_atr, delta, premium_factor=1.0):
+    """Convert underlying ATR × absolute option Delta into option premium quote units."""
+    import math
+    try:
+        entry, underlying_atr = float(entry), float(underlying_atr)
+        delta, premium_factor = abs(float(delta)), float(premium_factor)
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(x) for x in (entry, underlying_atr, delta, premium_factor)):
+        return None
+    if entry <= 0 or underlying_atr <= 0 or not 0 < delta <= 1 or premium_factor <= 0:
+        return None
+    risk_unit = underlying_atr * delta * premium_factor
+    if not math.isfinite(risk_unit) or not 0 < risk_unit < entry:
+        return None
+    stop = entry - risk_unit
+    return stop if math.isfinite(stop) and stop > 0 else None
 
 def num(row, *keys):
     for key in keys:
@@ -35,39 +53,61 @@ def contract_type(row, name):
     if upper.endswith("-P") or "PUT" in upper: return "PUT"
     return ""
 
+
 def underlying_move(coin):
-    # Try multiple public spot feeds: Binance may return HTTP 451 in some runner regions.
+    # Use completed 1m OHLC candles from multiple public spot feeds.
     sources = [
-        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?symbol="+coin+"-USDT&type=1min"),
-        ("Binance", "https://api.binance.com/api/v3/klines?symbol="+coin+"USDT&interval=1m&limit=8"),
-        ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?symbol="+coin+"USDT&interval=1m&limit=8"),
-        ("Gate.io", "https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair="+coin+"_USDT&interval=1m&limit=8"),
+        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?symbol="+coin+"-USDT&type=1min", "kucoin"),
+        ("Binance", "https://api.binance.com/api/v3/klines?symbol="+coin+"USDT&interval=1m&limit=20", "binance"),
+        ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?symbol="+coin+"USDT&interval=1m&limit=20", "binance"),
+        ("Gate.io", "https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair="+coin+"_USDT&interval=1m&limit=20", "gate"),
     ]
     errors = []
-    for source, url in sources:
+    for source, url, fmt in sources:
         try:
             payload = get_json(url, timeout=15)
-            if source == "KuCoin":
-                if payload.get("code") != "200000" or not isinstance(payload.get("data"), list):
-                    raise RuntimeError("KuCoin candles unavailable")
-                rows = sorted(payload["data"], key=lambda x: int(float(x[0])))
-                closes = [float(x[2]) for x in rows if len(x) >= 3]
-            elif source == "Gate.io":
-                rows = sorted(payload, key=lambda x: int(float(x[0])))
-                closes = [float(x[2]) for x in rows if len(x) >= 3]
-            else:
-                if not isinstance(payload, list):
-                    raise RuntimeError("candle response is not a list")
-                closes = [float(x[4]) for x in payload if isinstance(x, list) and len(x) >= 5]
-            if len(closes) < 6 or closes[-2] <= 0 or closes[-6] <= 0:
-                raise RuntimeError("not enough valid 1m candles")
-            # Compare latest completed 1m close with close five minutes earlier.
-            latest, base = closes[-2], closes[-6]
-            print(coin + ": 1m data source=" + source)
-            return latest, (latest/base-1.0)*100.0
+            raw = payload.get("data") if fmt == "kucoin" and isinstance(payload, dict) else payload
+            if fmt == "kucoin" and (payload.get("code") != "200000" or not isinstance(raw, list)):
+                raise RuntimeError("KuCoin candles unavailable")
+            if not isinstance(raw, list):
+                raise RuntimeError("candle response is not a list")
+            bars = []
+            for x in raw:
+                if not isinstance(x, list):
+                    continue
+                try:
+                    if fmt == "kucoin":
+                        op, close, high, low = float(x[1]), float(x[2]), float(x[3]), float(x[4])
+                    elif fmt == "gate":
+                        op, high, low, close = float(x[5]), float(x[3]), float(x[4]), float(x[2])
+                    else:
+                        op, high, low, close = float(x[1]), float(x[2]), float(x[3]), float(x[4])
+                    if min(op, high, low, close) <= 0 or high < low:
+                        continue
+                    bars.append((op, high, low, close))
+                except (TypeError, ValueError, IndexError):
+                    continue
+            # Exclude the forming candle; use the last 14 completed true ranges.
+            if len(bars) < 16:
+                raise RuntimeError("not enough valid 1m OHLC candles")
+            completed = bars[:-1]
+            latest, base = completed[-1][3], completed[-6][3]
+            if base <= 0:
+                raise RuntimeError("invalid 1m reference close")
+            true_ranges = []
+            for i in range(1, len(completed)):
+                _, high, low, _ = completed[i]
+                prev_close = completed[i-1][3]
+                true_ranges.append(max(high-low, abs(high-prev_close), abs(low-prev_close)))
+            atr_values = true_ranges[-14:]
+            atr = sum(atr_values) / len(atr_values) if atr_values else 0.0
+            if atr <= 0:
+                raise RuntimeError("1m ATR unavailable")
+            print(coin + ": 1m data source=" + source + " | ATR=" + str(round(atr, 8)))
+            return latest, (latest/base-1.0)*100.0, atr
         except Exception as exc:
             errors.append(source + ": " + str(exc)[:100])
-    raise RuntimeError("1m underlying candles unavailable: " + " | ".join(errors))
+    raise RuntimeError("1m underlying candles/ATR unavailable: " + " | ".join(errors))
 
 def market_confirmation(coin, side):
     """Fail closed unless 1m direction and 15m EMA trend agree."""
@@ -130,7 +170,7 @@ def main():
             payload=get_json(OPTION_API.format(coin=coin),timeout=25)
             rows=payload.get("rows")
             if not isinstance(rows,list) or not rows: raise RuntimeError("option gateway rows missing")
-            spot, spot_move=underlying_move(coin)
+            spot, spot_move, spot_atr=underlying_move(coin)
             candidates=[]
             for row in rows:
                 name=str(row.get("instrument_name") or row.get("symbol") or "")
@@ -191,21 +231,27 @@ def main():
                     stamp=str(int(now/300))
                     dedupe="sent|"+q["key"]
                     if state.get(dedupe)==stamp: continue
-                    entry=q["ask"]
-                    sl=entry*(1-SL_PCT)
-                    # Retain existing main scanner targets: +25%, +50%, +75% premium.
+                    quote_source = str(payload.get("source") or "")
+                    # Convert quote and underlying ATR to the same USD premium units.
+                    premium_factor = 1.0 if any(k in quote_source.lower() for k in ("paradex", "bybit", "binance")) else spot
+                    entry = q["ask"] * premium_factor
+                    sl = market_movement_sl(entry, spot_atr, q["delta"], premium_factor)
+                    if sl is None:
+                        print(coin+": market ATR × Delta SL unavailable/invalid for "+q["name"]+"; alert safely skipped")
+                        continue
+                    # Keep existing Gamma Blast targets unchanged; only replace fixed -25% SL.
                     tp1, tp2, tp3=entry*1.25,entry*1.50,entry*1.75
                     msg=(
                         "⚡ GAMMA BLAST EARLY ALERT — "+coin+"\n"
                         +("STRONG BUY CALL" if q["side"]=="CALL" else "STRONG BUY PUT")+"\n"
                         +"Contract: "+q["name"]+"\n"
                         +f"Underlying: {spot:.2f} USD | 5m move: {spot_move:+.2f}%\n"
-                        +f"Premium: {q['mark']:.4f} | Previous: {q['old_mark']:.4f} | Change: {change:+.2f}%\n"
-                        +f"Bid: {q['bid']:.4f} | Ask/Entry: {entry:.4f} | Spread: {q['spread']:.2f}%\n"
+                        +f"Premium: {q['mark']*premium_factor:.4f} USD | Previous: {q['old_mark']*premium_factor:.4f} USD | Change: {change:+.2f}%\n"
+                        +f"Bid: {q['bid']*premium_factor:.4f} USD | Ask/Entry: {entry:.4f} USD | Spread: {q['spread']:.2f}%\n"
                         +f"OI: {q['oi']:.2f} | OI change: {q['oi_change'] if q['oi_change'] is not None else 'N/A'}\n"
                         +f"Volume: {q['vol']:.2f} | Volume ratio: {q['vol_ratio'] if q['vol_ratio'] is not None else 'N/A'}\n"
                         +f"Delta: {q['delta'] if q['delta'] else 'N/A'} | Gamma: {q['gamma'] if q['gamma'] else 'N/A'} | IV: {q['iv'] if q['iv'] else 'N/A'}\n"
-                        +f"SL (-25%): {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f}\n"
+                        +f"Market SL (1m ATR × |Delta|): {sl:.4f} USD | ATR: {spot_atr:.6f} | Delta: {q['delta']:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n"
                         +"Quote source: "+str(payload.get("source") or "existing public options gateway")+"\n"
                         +"Independent early detector; alert only, no automatic order. Premium feed is not verified as CoinSwitch."
                     )
