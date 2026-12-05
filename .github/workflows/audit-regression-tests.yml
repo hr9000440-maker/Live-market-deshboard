@@ -1,5 +1,11 @@
 name: Audit Regression Tests
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/signal-auditor.py'
+      - 'tests/test_signal_auditor.py'
+      - '.github/workflows/audit-regression-tests.yml'
   pull_request:
     paths:
       - 'scripts/signal-auditor.py'
