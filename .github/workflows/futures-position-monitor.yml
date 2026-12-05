@@ -1,0 +1,50 @@
+name: Perpetual Futures 5m Live Position Monitor
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'track_futures_positions.py'
+      - '.github/workflows/futures-position-monitor.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '3-58/5 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: futures-positions-ledger
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout dashboard
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Monitor active futures signals every 5 minutes
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
+          TELEGRAM_BOT_TOKAN: ${{ secrets.TELEGRAM_BOT_TOKAN }}
+          TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 track_futures_positions.py
+      - name: Save futures monitoring state
+        if: always()
+        run: |
+          if [[ -n "$(git status --porcelain state/futures_positions.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/futures_positions.json
+            git commit -m "Update futures live monitoring state"
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin main
+              if git push; then
+                exit 0
+              fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not publish futures monitoring state after 5 retries"
+            exit 1
+          fi
