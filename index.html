@@ -356,7 +356,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <button type="button" onclick="loadAllCryptoSignals()">सभी Crypto Signal Refresh करें</button>
 <button type="button" onclick="enableSignalNotifications()">🔔 Trade Signal Notification चालू करें</button>
 <p class="note" id="notificationStatus">Notification: बंद</p>
-<section class="panel" id="telegram-alerts"><h2>✈️ TELEGRAM SIGNAL ALERTS — BTC / ETH / BNB / ZEC / HYPE</h2><p class="note">Bot token और Chat ID केवल इसी device/browser के Local Storage में रहेंगे; GitHub source में नहीं जाएंगे। ⚠️ यह तरीका सुरक्षित backend नहीं है और Telegram alert भेजने के लिए dashboard खुला तथा internet connected रहना चाहिए। 24×7 background alerts के लिए server/GitHub Actions setup आवश्यक है।</p><label for="telegramToken">Telegram Bot Token (गोपनीय रखें)</label><input id="telegramToken" type="password" autocomplete="off" placeholder="BotFather token"><label for="telegramChatId">Telegram Chat ID</label><input id="telegramChatId" type="text" inputmode="numeric" placeholder="Chat ID"><button type="button" onclick="findTelegramChatId()">Chat ID पता करें</button><button type="button" onclick="saveTelegramSettings()">सेटिंग सुरक्षित करें</button><button type="button" onclick="testTelegramAlert()">Test Message भेजें</button><p class="note" id="telegramStatus">अपने bot को Telegram में खोलें, Start दबाएँ और /start भेजें।</p></section>
+<section class="panel" id="telegram-alerts"><h2>✈️ TELEGRAM SIGNAL ALERTS — BTC / ETH / BNB / ZEC / HYPE</h2><p class="note">Bot token और Chat ID केवल इसी device/browser के Local Storage में रहेंगे; GitHub source में नहीं जाएंगे। ⚠️ यह तरीका सुरक्षित backend नहीं है और Telegram alert भेजने के लिए dashboard खुला तथा internet connected रहना चाहिए। 24×7 background alerts के लिए server/GitHub Actions setup आवश्यक है।</p><label for="telegramToken">Telegram Bot Token (गोपनीय रखें)</label><input id="telegramToken" type="password" autocomplete="off" placeholder="BotFather token"><label for="telegramChatId">Telegram Chat ID</label><input id="telegramChatId" type="text" inputmode="numeric" placeholder="Chat ID"><button type="button" onclick="findTelegramChatId()">Chat ID पता करें</button><button type="button" onclick="saveTelegramSettings()">सेटिंग सुरक्षित करें</button><button type="button" onclick="testTelegramAlert()">Test Message भेजें</button><p class="note" id="telegramStatus">अपने bot को Telegram में खोलें, Start दबाएँ और /start भेजें।</p><div class="note" id="optionTelegramDeliveryStatus" style="margin-top:10px;padding:10px;border:1px solid var(--border,#888);border-radius:8px"><b>OPTION TELEGRAM DELIVERY STATUS</b><div id="optionTelegramDeliveryRows">अभी इस browser session में कोई eligible option alert नहीं आया।</div><small>यहाँ browser वाले Telegram alerts का status दिखेगा। Server/GitHub Actions alerts की पुष्टि उसके workflow run logs से होती है।</small></div></section>
 <p class="note">Telegram delivery test: ₹500 affordability filter अस्थायी रूप से बंद है ताकि eligible market signals budget के कारण न रुकें; यह केवल alerts के लिए है, कोई order place नहीं होगा। BTC/ETH: BUY CALL या BUY PUT दिशा का संकेत है। Option premium SL/TP live Delta × 15m ATR से निकलेंगे; जरूरी inputs न मिलें तो levels/alert नहीं बनेगा। Underlying Entry/SL/TP अलग हैं। BNB/ZEC: Entry, SL और targets underlying USDT price levels हैं। Spot data futures basis, fees, funding और slippage से अलग हो सकता है।</p>
 </section>
 
@@ -1043,6 +1043,19 @@ function notifyTradeSignal(s){
 function tgConfig(){return {token:localStorage.getItem('telegramBotToken')||'',chatId:localStorage.getItem('telegramChatId')||''}}
 function saveTelegramSettings(){const token=document.getElementById('telegramToken').value.trim(),chatId=document.getElementById('telegramChatId').value.trim();if(!token){telegramStatus('Bot token भरें।');return}localStorage.setItem('telegramBotToken',token);if(chatId)localStorage.setItem('telegramChatId',chatId);telegramStatus('सेटिंग इसी device में सुरक्षित हैं।')}
 function telegramStatus(s){const e=document.getElementById('telegramStatus');if(e)e.textContent=s}
+function setOptionTelegramDeliveryStatus(coin,status,detail){
+ const key='optionTelegramDelivery_'+coin;
+ const record={coin,status,detail:String(detail||''),time:new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})};
+ try{localStorage.setItem(key,JSON.stringify(record));}catch{}
+ const host=document.getElementById('optionTelegramDeliveryRows');if(!host)return;
+ const rows=['BTC','ETH','BNB','ZEC','DOGE','MNT'].map(symbol=>{
+  let x;try{x=JSON.parse(localStorage.getItem('optionTelegramDelivery_'+symbol)||'null')}catch{}
+  if(!x)return '<div>'+symbol+': अभी कोई नया eligible alert नहीं</div>';
+  const label=x.status==='SENT'?'✅ TELEGRAM SENT':x.status==='PENDING'?'🟡 TELEGRAM PENDING':x.status==='FAILED'?'🔴 TELEGRAM FAILED':'⚠️ ALERT BLOCKED';
+  return '<div><b>'+symbol+' — '+label+'</b> · '+x.detail+' <small>('+x.time+')</small></div>';
+ }).join('');
+ host.innerHTML=rows;
+}
 async function findTelegramChatId(){const token=document.getElementById('telegramToken').value.trim()||tgConfig().token;if(!token){telegramStatus('पहले BotFather token भरें।');return}telegramStatus('Bot और /start message जाँचा जा रहा है…');try{const m=await(await fetch('https://api.telegram.org/bot'+encodeURIComponent(token)+'/getMe')).json();if(!m.ok)throw Error(m.description);const u=await(await fetch('https://api.telegram.org/bot'+encodeURIComponent(token)+'/getUpdates')).json();if(!u.ok)throw Error(u.description);const chats=(u.result||[]).map(x=>x.message?.chat||x.edited_message?.chat).filter(x=>x&&x.type==='private');if(!chats.length){telegramStatus('Bot @'+m.result.username+' सही है। Telegram में bot खोलकर Start और /start भेजें, फिर दोबारा दबाएँ।');return}document.getElementById('telegramToken').value=token;document.getElementById('telegramChatId').value=String(chats[chats.length-1].id);saveTelegramSettings();telegramStatus('Bot @'+m.result.username+' जुड़ गया; Chat ID मिल गई। अब Test Message भेजें।')}catch(e){telegramStatus('Telegram connect error: '+e.message)}}
 async function sendTelegramText(message){const q=tgConfig();if(!q.token||!q.chatId)throw Error('पहले Bot token और Chat ID सेट करें।');const r=await fetch('https://api.telegram.org/bot'+encodeURIComponent(q.token)+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:q.chatId,text:message,disable_web_page_preview:true})});const j=await r.json();if(!j.ok)throw Error(j.description||'Send failed')}
 async function testTelegramAlert(){saveTelegramSettings();try{await sendTelegramText('✅ Telegram connected. ₹500 budget के अंदर BTC/ETH options और BNB/ZEC/HYPE futures के योग्य alerts इस bot पर आएंगे।');telegramStatus('Test message भेज दिया गया।')}catch(e){telegramStatus('Test message नहीं गया: '+e.message)}}
@@ -1079,7 +1092,8 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
  // One best (nearest-strike) contract per coin/direction/5m candle; never relax filters.
  if(!['BTC','ETH','BNB','ZEC','DOGE','MNT'].includes(coin))return;
  if(!['STRONG BUY CALL','STRONG BUY PUT','EARLY BUY CALL','EARLY BUY PUT'].includes(signal))return;
- if(!cryptoOptionDataFresh[coin]||!(Number(underlying)>0))return;
+ if(!cryptoOptionDataFresh[coin]){setOptionTelegramDeliveryStatus(coin,'BLOCKED','लाइव Option quotes पुराने/उपलब्ध नहीं');return;}
+ if(!(Number(underlying)>0)){setOptionTelegramDeliveryStatus(coin,'BLOCKED','Underlying live price उपलब्ध नहीं');return;}
  const sideCode=side==='CALL'?'C':'P';
  const expiryValue=String(expiry||'');
  const candidates=(cryptoOptionData[coin]||[]).filter(x=>{
@@ -1093,8 +1107,9 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
   return da-db;
  });
  const best=candidates[0];
- if(!best||String(best.instrument_name)!==String(contract))return;
- const cfg=tgConfig();if(!cfg.token||!cfg.chatId)return;
+ if(!best){setOptionTelegramDeliveryStatus(coin,'BLOCKED','इस दिशा में valid Bid/Ask, Mark, OI, Volume और 10% तक Spread वाला contract नहीं मिला');return;}
+ if(String(best.instrument_name)!==String(contract))return;
+ const cfg=tgConfig();if(!cfg.token||!cfg.chatId){setOptionTelegramDeliveryStatus(coin,'BLOCKED','इस browser में Telegram Bot Token/Chat ID सेट नहीं');return;}
  const candle=Number(window.cryptoLastGoodSignals?.[coin]?.candleTime||cryptoSignalLock[coin]?.candleTime||0);
  const stamp=String(candle||Math.floor(Date.now()/300000))+'_'+signal+'_'+contract;
  const key='tgDashboardOptionSignal_'+coin;
@@ -1102,9 +1117,9 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
  const direction=isTradeSignal?(side==='CALL'?'🟢 BUY CALL':'🟢 BUY PUT'):(side==='CALL'?'🟡 WATCH CALL':'🟡 WATCH PUT');
  const askUsd=optionUsd(Number(best.ask_price),Number(underlying));
  const bidUsd=optionUsd(Number(best.bid_price),Number(underlying));
- if(!(askUsd>0)||!(bidUsd>0))return;
+ if(!(askUsd>0)||!(bidUsd>0)){setOptionTelegramDeliveryStatus(coin,'BLOCKED','Option Bid/Ask price conversion अमान्य');return;}
  const levels=calculateOptionPremiumRisk(askUsd,window.cryptoLastGoodSignals?.[coin]?.atr,best,underlying);
- if(!levels)return;
+ if(!levels){setOptionTelegramDeliveryStatus(coin,'BLOCKED','Delta/ATR उपलब्ध नहीं; भरोसेमंद SL/TP नहीं बन सके');return;}
  const message=(isTradeSignal?'🟢 TRADE BUY ALERT — '+(side==='CALL'?'BUY CALL':'BUY PUT')+'\n':'🟡 WATCH ALERT — TRADE नहीं\n')+
   'Coin: '+coin+'\n'+direction+'\nContract: '+best.instrument_name+'\n'+
   'Strike: '+cryptoOptionStrike(best)+' | Expiry: '+expiryValue+'\n'+
@@ -1119,7 +1134,14 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
   'RSI: '+fmt(window.cryptoLastGoodSignals?.[coin]?.rv)+' | EMA9: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e9)+' | EMA21: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e21)+'\n'+
   'Signal: '+signal+' | '+(why||'Dashboard confirmed direction')+'\n'+
   (isTradeSignal?'🟢 TRADE BUY: 5m दिशा + live option quote + liquidity checks पास। Broker में BUY order से पहले contract/price फिर जाँचें।':'🟡 WATCH ONLY: अभी BUY order न लें; 5m/option quote checks पूरी नहीं हुईं।')+'\nकोई automatic order नहीं।';
- sendTelegramDeduped(key,stamp,message,e=>telegramStatus('Dashboard option Telegram alert failed: '+e.message));
+ if(localStorage.getItem(key)===stamp){setOptionTelegramDeliveryStatus(coin,'SENT','इसी 5m candle का यह contract पहले भेजा जा चुका है');return;}
+ setOptionTelegramDeliveryStatus(coin,'PENDING',direction+' · '+best.instrument_name+' · Telegram server response की प्रतीक्षा');
+ sendTelegramDeduped(key,stamp,message,e=>{setOptionTelegramDeliveryStatus(coin,'FAILED',e.message);telegramStatus('Dashboard option Telegram alert failed: '+e.message);});
+ // sendTelegramDeduped stores the stamp only after Telegram confirms success.
+ const checkSent=()=>{if(localStorage.getItem(key)===stamp)setOptionTelegramDeliveryStatus(coin,'SENT',direction+' · '+best.instrument_name+' · Telegram ने message स्वीकार किया');};
+ const previous=localStorage.getItem(key);
+ if(previous===stamp)checkSent();
+ else setTimeout(checkSent,1800);
 }
 function notifyCryptoDataError(coin,message){
  const cfg=tgConfig();if(!cfg.token||!cfg.chatId)return;
