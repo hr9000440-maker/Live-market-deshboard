@@ -6,7 +6,7 @@ import sys
 from datetime import datetime, timezone
 
 from options_strong_signals import (
-    OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram
+    OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram, trend_strength
 )
 
 JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
@@ -46,6 +46,9 @@ def strict_jackpot_signal(coin):
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
+    _, atr_value = trend_strength(highs, lows, closes, 14)
+    if not atr_value or atr_value <= 0:
+        raise RuntimeError("Jackpot market SL के लिए valid 15m ATR उपलब्ध नहीं")
     volumes = [float(x[5]) for x in closed]
     e9 = ema(closes[-30:], 9)
     e21 = ema(closes[-50:], 21)
@@ -85,7 +88,7 @@ def strict_jackpot_signal(coin):
         "ema9": e9, "ema21": e21, "candle_time": candle_open,
         "source": source, "volume_ratio": volume_ratio,
         "body_ratio": body_ratio, "spread_pct": spread_pct,
-        "direction_timeframe": "15m LIVE",
+        "direction_timeframe": "15m LIVE", "atr": atr_value,
     }
 
 
@@ -257,8 +260,13 @@ def main():
                 print(coin + ": Jackpot duplicate already sent for this closed candle")
                 continue
 
-            # Jackpot targets are option-premium multiples, not guaranteed outcomes.
-            option["sl"] = option["entry"] * SL_MULTIPLIER
+            # Initial stop uses live underlying 15m ATR × this contract Delta.
+            # Both risk and premium are compared in USD units.
+            option["risk_unit"] = float(signal["atr"]) * abs(float(option["delta"]))
+            if not (0 < option["risk_unit"] < float(option["entry"])):
+                raise RuntimeError("Market-movement SL unavailable: Delta×ATR must be positive and below option premium")
+            option["sl"] = float(option["entry"]) - option["risk_unit"]
+            # Existing Jackpot premium-multiple targets remain unchanged.
             option["tp1"] = option["entry"] * TP1_MULTIPLIER
             option["tp2"] = option["entry"] * TP2_MULTIPLIER
             option["tp3"] = option["entry"] * TP3_MULTIPLIER
@@ -272,7 +280,8 @@ def main():
                 + f"Underlying: {underlying:,.2f} USD\n"
                 + f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD\n"
                 + f"Suggested LIMIT BUY: {option['entry']:.4f} USD (लगभग ₹{option['premium_inr']:.2f} प्रति premium unit)\n"
-                + f"🛑 Initial SL (-25%): {option['sl']:.4f} USD\n"
+                + f"🛑 Market SL (15m ATR × |Delta|): {option['sl']:.4f} USD\n"
+                + f"Underlying ATR: {signal['atr']:.6g} USD | Delta: {abs(float(option['delta'])):.4f} | Risk unit: {option['risk_unit']:.6g} USD\n"
                 + f"🎯 TP1 (2x premium): {option['tp1']:.4f} USD\n"
                 + f"🎯 TP2 (5x premium): {option['tp2']:.4f} USD\n"
                 + f"🚀 JACKPOT TP3 (10x premium): {option['tp3']:.4f} USD\n"
@@ -317,6 +326,9 @@ def main():
                     "premium_inr": option["premium_inr"],
                     "gamma": option["gamma"],
                     "delta": option["delta"],
+                    "signal_atr": signal["atr"],
+                    "risk_unit": option["risk_unit"],
+                    "risk_model": "DELTA_ATR_V1",
                     "sl": option["sl"],
                     "tp1": option["tp1"],
                     "tp2": option["tp2"],
