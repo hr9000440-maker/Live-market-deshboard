@@ -73,9 +73,35 @@ class MissedMoveAuditRegressionTests(unittest.TestCase):
         self.assertEqual(diag["supertrend_direction"],"BUY")
         self.assertTrue(diag["expected_core_pass"])
 
+    def test_existing_missed_move_records_get_indicator_diagnostics_refreshed(self):
+        hourly = []
+        for i in range(240):
+            close = 100.0 + i * 0.5
+            hourly.append({"t": i*3600000, "o": close-0.1, "h": close+0.3,
+                           "l": close-0.3, "c": close, "v": 10})
+        candle_time = 230 * 3600000
+        move_id = "BTC:" + str(candle_time)
+        state = {"market_moves": {move_id: {
+            "coin":"BTC", "candle_time":candle_time, "direction":"BUY / LONG",
+            "pro_1h":{"ready":True,"rsi14":55}
+        }}}
+        original_read = AUDITOR.read_json
+        try:
+            AUDITOR.read_json = lambda path, default: {"trades":[]}
+            alerts = AUDITOR.detect_missed_moves(state, {"BTC":{"1h":hourly,"15m":[{
+                "t":candle_time,"o":100.0,"h":102.0,"l":99.8,"c":101.0,"v":10
+            }]}})
+            self.assertEqual(alerts, [])
+            refreshed = state["market_moves"][move_id]["pro_1h"]
+            self.assertIn("adx14", refreshed)
+            self.assertIn("supertrend_direction", refreshed)
+            self.assertEqual(refreshed["expected_side"],"BUY")
+        finally:
+            AUDITOR.read_json = original_read
+
     def test_directional_diagnostics_only_report_blockers_for_requested_side(self):
         rising = [100.0 * (1.005 ** i) for i in range(240)]
-        bullish_rows = [{"c": value} for value in rising]
+        bullish_rows = [{"o": value-0.1, "h": value+0.2, "l": value-0.2, "c": value, "v": 10} for value in rising]
         buy = AUDITOR.pro_1h_diagnostics(bullish_rows, "BUY / LONG")
         sell = AUDITOR.pro_1h_diagnostics(bullish_rows, "SELL / SHORT")
         self.assertTrue(buy["expected_core_pass"])
