@@ -865,11 +865,11 @@ function saveSignalLock(coin,obj){try{localStorage.setItem('signalLock_'+coin,JS
 async function analyzeCryptoCoin(coin){
  const symbol=coin+'USDT',now=Date.now();
  const feeds=[
-  {name:'Binance Spot 15m',group:'spot',url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval=15m&limit=300',parse:j=>j},
-  {name:'Binance data-api Spot 15m',group:'spot',url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval=15m&limit=300',parse:j=>j},
-  {name:'Gate.io Spot 15m',group:'spot',url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval=15m&limit=300',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,Number(x[5]),Number(x[3]),Number(x[4]),Number(x[2]),Number(x[1]),Number(x[0])*1000+899999])},
-  {name:'Binance Futures 15m',group:'futures',url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval=15m&limit=300',parse:j=>j},
-  {name:'Bybit Futures 15m',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=15&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),Number(x[1]),Number(x[2]),Number(x[3]),Number(x[4]),Number(x[5]),Number(x[0])+899999])}
+  {name:'Binance Spot 115m',group:'spot',url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval=115m&limit=300',parse:j=>j},
+  {name:'Binance data-api Spot 115m',group:'spot',url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval=115m&limit=300',parse:j=>j},
+  {name:'Gate.io Spot 115m',group:'spot',url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval=115m&limit=300',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,Number(x[5]),Number(x[3]),Number(x[4]),Number(x[2]),Number(x[1]),Number(x[0])*1000+899999])},
+  {name:'Binance Futures 115m',group:'futures',url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval=115m&limit=300',parse:j=>j},
+  {name:'Bybit Futures 115m',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=15&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),Number(x[1]),Number(x[2]),Number(x[3]),Number(x[4]),Number(x[5]),Number(x[0])+899999])}
  ];
  const fetchOne=async feed=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
@@ -884,9 +884,9 @@ async function analyzeCryptoCoin(coin){
    valid.sort((x,y)=>Number(x[0])-Number(y[0]));
    const unique=[...new Map(valid.map(x=>[Number(x[0]),x])).values()];
    const closed=unique.filter(x=>Number(x[6])<=now);
-   if(closed.length<220)throw new Error('220 completed 15m candles not available');
+   if(closed.length<220)throw new Error('220 completed 115m candles not available');
    const last=closed.at(-1),age=now-Number(last[6]);
-   if(age<0||age>30*60*1000)throw new Error('latest completed 15m candle is stale');
+   if(age<0||age>30*60*1000)throw new Error('latest completed 115m candle is stale');
    return {rows:closed,source:feed.name};
   }finally{clearTimeout(timer)}
  };
@@ -908,19 +908,19 @@ async function analyzeCryptoCoin(coin){
  const bearish=close<open;
  const side=bullish?'BUY / LONG':bearish?'SELL / SHORT':'WAIT';
  const checks=[];
- if(side==='WAIT')checks.push('इस 15m candle में अभी स्पष्ट directional move नहीं');
- const reason=side==='BUY / LONG'?'15m में तेजी: recent high breakout या सकारात्मक price movement':side==='SELL / SHORT'?'15m में गिरावट: recent low breakdown या नकारात्मक price movement':'15m candle में अभी स्पष्ट directional movement नहीं';
+ if(side==='WAIT')checks.push('इस 115m candle में अभी स्पष्ट directional move नहीं');
+ const reason=side==='BUY / LONG'?'115m में तेजी: recent high breakout या सकारात्मक price movement':side==='SELL / SHORT'?'115m में गिरावट: recent low breakdown या नकारात्मक price movement':'115m candle में अभी स्पष्ट directional movement नहीं';
  const entry=close,riskAtr=atr,sl=side==='BUY / LONG'?entry-1.2*riskAtr:side==='SELL / SHORT'?entry+1.2*riskAtr:null;
  const risk=sl===null?null:Math.abs(entry-sl),t1=sl===null?null:(side==='BUY / LONG'?entry+risk:entry-risk),t2=sl===null?null:(side==='BUY / LONG'?entry+2*risk:entry-2*risk),t3=sl===null?null:(side==='BUY / LONG'?entry+3*risk:entry-3*risk);
  const candleTime=Number(last[0]),prevSide=cryptoSignalLock[coin]?.signal?.side||'WAIT';
  const signal={
   coin:coin,side:side,strong:side!=='WAIT',baseSide:side,signalType:side==='WAIT'?'WAIT':'MOVEMENT 5M',
-  reason:reason,diagnostic:checks.join(' • ')||'movement trigger पूरा; indicators केवल संदर्भ',quality:'DATA: '+winner.source+' • केवल बंद 15m candle • EMA9/21/50/200 • RSI '+rv.toFixed(1)+' • MACD '+(macdValue>macdSignalValue?'bullish':'bearish')+' • ADX '+adx.toFixed(1)+' • Supertrend '+(supertrend?.direction||'N/A'),
+  reason:reason,diagnostic:checks.join(' • ')||'movement trigger पूरा; indicators केवल संदर्भ',quality:'DATA: '+winner.source+' • केवल बंद 115m candle • EMA9/21/50/200 • RSI '+rv.toFixed(1)+' • MACD '+(macdValue>macdSignalValue?'bullish':'bearish')+' • ADX '+adx.toFixed(1)+' • Supertrend '+(supertrend?.direction||'N/A'),
   changeReason:prevSide===side?'सिग्नल वही रहा':'सिग्नल बदला: '+prevSide+' → '+side,previous:prevSide,
   entry:entry,sl:sl,t1:t1,t2:t2,t3:t3,atr:riskAtr,rv:rv,e9:e9,e21:e21,volume:volume,avgVol:avgVol,
   open:open,high:high,low:low,confirmedSide:side,confirmedClose:close,confirmedE9:e9,confirmedE21:e21,
-  confirmedRsi:rv,confirmedAdx:adx,confirmedSupertrend:supertrend,confirmationReason:'केवल बंद 15m candle से अंतिम पुष्टि',
-  fiveRsi:rv,oneClose:close,multiReason:'15m only • केवल बंद 15m candle',
+  confirmedRsi:rv,confirmedAdx:adx,confirmedSupertrend:supertrend,confirmationReason:'केवल बंद 115m candle से अंतिम पुष्टि',
+  fiveRsi:rv,oneClose:close,multiReason:'115m only • केवल बंद 115m candle',
   time:new Date(Number(last[6])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),candleTime:candleTime,source:winner.source
  };
  cryptoSignalLock[coin]={candleTime:candleTime,signal:signal};
@@ -1014,7 +1014,7 @@ function marketDirectionLabel(side){
 function showCoinSignal(s){
  const el=document.getElementById('sig-'+s.coin),info=document.getElementById('siginfo-'+s.coin);
  if(el){el.textContent=marketDirectionLabel(s.side);el.className=s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral';}
- if(info)info.textContent=(s.side==='WAIT'?'❌ Signal नहीं: '+(s.diagnostic||s.reason)+' • ':'✅ '+s.reason+' • ')+'Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' | TP3 '+fmt(s.t3)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 5m अंतिम पुष्टि: '+(s.confirmedSide==='WAIT'?'अभी पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+s.quality+' • '+s.time;
+ if(info)info.textContent=(s.side==='WAIT'?'❌ Signal नहीं: '+(s.diagnostic||s.reason)+' • ':'✅ '+s.reason+' • ')+'Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' | TP3 '+fmt(s.t3)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 15m अंतिम पुष्टि: '+(s.confirmedSide==='WAIT'?'अभी पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+s.quality+' • '+s.time;
 }
 function enableSignalNotifications(){
  if(!('Notification' in window)){document.getElementById('notificationStatus').textContent='इस browser में Notification supported नहीं';return;}
@@ -1035,7 +1035,7 @@ function notifyTradeSignal(s){
  const cfg=tgConfig();
  const tgKey='tgCryptoSent_'+s.coin;
  if(cfg.token&&cfg.chatId&&localStorage.getItem(tgKey)!==stamp){
-  const message='🚦 '+s.coin+' TRADE SIGNAL\n'+direction+'\nEntry: '+fmt(s.entry)+'\nStop Loss: '+fmt(s.sl)+'\nTP1: '+fmt(s.t1)+'\nTP2: '+fmt(s.t2)+'\nTP3: '+fmt(s.t3)+'\nRSI14: '+fmt(s.rv)+'\nEMA9: '+fmt(s.e9)+' | EMA21: '+fmt(s.e21)+'\n5m close: '+s.time+'\nSignal only — dashboard कोई order place नहीं करता।';
+  const message='🚦 '+s.coin+' TRADE SIGNAL\n'+direction+'\nEntry: '+fmt(s.entry)+'\nStop Loss: '+fmt(s.sl)+'\nTP1: '+fmt(s.t1)+'\nTP2: '+fmt(s.t2)+'\nTP3: '+fmt(s.t3)+'\nRSI14: '+fmt(s.rv)+'\nEMA9: '+fmt(s.e9)+' | EMA21: '+fmt(s.e21)+'\n15m close: '+s.time+'\nSignal only — dashboard कोई order place नहीं करता।';
   sendTelegramText(message).then(()=>localStorage.setItem(tgKey,stamp)).catch(e=>telegramStatus('Telegram signal error: '+e.message));
  }
 }
@@ -1076,7 +1076,7 @@ function sendTelegramDeduped(key,stamp,message,onError){
 }
 function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2,tp3,bid,ask,side,strike,expiry,underlying,why){
  // Secondary delivery path for the exact eligible option shown by the dashboard.
- // One best (nearest-strike) contract per coin/direction/5m candle; never relax filters.
+ // One best (nearest-strike) contract per coin/direction/15m candle; never relax filters.
  if(!['BTC','ETH','BNB','ZEC'].includes(coin))return;
  if(!['STRONG BUY CALL','STRONG BUY PUT','EARLY BUY CALL','EARLY BUY PUT'].includes(signal))return;
  if(!cryptoOptionDataFresh[coin]||!(Number(underlying)>0))return;
@@ -1096,7 +1096,7 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
  if(!best||String(best.instrument_name)!==String(contract))return;
  const cfg=tgConfig();if(!cfg.token||!cfg.chatId)return;
  const candle=Number(window.cryptoLastGoodSignals?.[coin]?.candleTime||cryptoSignalLock[coin]?.candleTime||0);
- const stamp=String(candle||Math.floor(Date.now()/300000))+'_'+signal+'_'+contract;
+ const stamp=String(candle||Math.floor(Date.now()/900000))+'_'+signal+'_'+contract;
  const key='tgDashboardOptionSignal_'+coin;
  const isTradeSignal=signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT';
  const direction=isTradeSignal?(side==='CALL'?'🟢 BUY CALL':'🟢 BUY PUT'):(side==='CALL'?'🟡 WATCH CALL':'🟡 WATCH PUT');
@@ -1118,12 +1118,12 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
   'Spread: '+(((Number(best.ask_price)-Number(best.bid_price))/((Number(best.ask_price)+Number(best.bid_price))/2))*100).toFixed(2)+'% (max 10%)\n'+
   'RSI: '+fmt(window.cryptoLastGoodSignals?.[coin]?.rv)+' | EMA9: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e9)+' | EMA21: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e21)+'\n'+
   'Signal: '+signal+' | '+(why||'Dashboard confirmed direction')+'\n'+
-  (isTradeSignal?'🟢 TRADE BUY: 5m दिशा + live option quote + liquidity checks पास। Broker में BUY order से पहले contract/price फिर जाँचें।':'🟡 WATCH ONLY: अभी BUY order न लें; 5m/option quote checks पूरी नहीं हुईं।')+'\nकोई automatic order नहीं।';
+  (isTradeSignal?'🟢 TRADE BUY: 15m दिशा + live option quote + liquidity checks पास। Broker में BUY order से पहले contract/price फिर जाँचें।':'🟡 WATCH ONLY: अभी BUY order न लें; 15m/option quote checks पूरी नहीं हुईं।')+'\nकोई automatic order नहीं।';
  sendTelegramDeduped(key,stamp,message,e=>telegramStatus('Dashboard option Telegram alert failed: '+e.message));
 }
 function notifyCryptoDataError(coin,message){
  const cfg=tgConfig();if(!cfg.token||!cfg.chatId)return;
- const key='tgCryptoDataError_'+coin,stamp=String(Math.floor(Date.now()/300000));
+ const key='tgCryptoDataError_'+coin,stamp=String(Math.floor(Date.now()/900000));
  if(localStorage.getItem(key)===stamp)return;
  sendTelegramText('⚠️ '+coin+' DATA ERROR\\nmarket data fetch failed: '+message+'\\nDashboard refresh/fallback will retry. No signal generated.').then(()=>localStorage.setItem(key,stamp)).catch(e=>telegramStatus('Telegram data-error alert failed: '+e.message));
 }
@@ -1137,7 +1137,7 @@ async function notifyTelegramCryptoSignal(s){
  catch(e){telegramStatus('₹500 budget check: '+e.message+' — alert रोक दिया गया।');return;}
  if(minCostINR>TELEGRAM_BUDGET_INR)return;
  const alerts=[];
- // Send only when the fully closed 5m candle confirms the same direction.
+ // Send only when the fully closed 15m candle confirms the same direction.
  if(s.strong&&s.confirmedSide&&s.confirmedSide!=='WAIT'&&s.confirmedSide===s.side)alerts.push({type:'MOVEMENT 5M',side:s.side,entry:s.entry,sl:s.sl,t1:s.t1,t2:s.t2,t3:s.t3,reason:s.reason,rv:s.rv,e9:s.e9,e21:s.e21,time:s.time,candle:s.candleTime});
  alerts.forEach(a=>{
   const stamp=String(a.candle)+'_'+a.side+'_'+a.type;
@@ -1155,7 +1155,7 @@ async function notifyTelegramCryptoSignal(s){
    'EMA9: '+fmt(a.e9)+'\n'+
    'EMA21: '+fmt(a.e21)+'\n'+
    'Time: '+(a.time||new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+'\n'+
-   'Reason: '+(a.reason||'5m movement signal')+'\n'+
+   'Reason: '+(a.reason||'15m movement signal')+'\n'+
    '⚠️ Signal only — automatic order नहीं।';
   sendTelegramDeduped(key,stamp,msg,e=>telegramStatus('Signal alert भेजने में error: '+e.message));
  });
@@ -1176,7 +1176,7 @@ async function loadAllCryptoSignals(){
     const el=document.getElementById('sig-'+coin),info=document.getElementById('siginfo-'+coin);
     const direction=s.side==='BUY / LONG'?'BUY CALL':s.side==='SELL / SHORT'?'BUY PUT':'WAIT';
     if(el){el.textContent=direction;el.className=direction==='BUY CALL'?'call-text':direction==='BUY PUT'?'put-text':'signal-neutral';}
-    if(info)info.textContent=s.reason+' • Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 5m अंतिम पुष्टि: '+(s.confirmedSide==='WAIT'?'पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+(s.signalType||'TRADE SIGNAL')+' SIGNAL • '+s.time;
+    if(info)info.textContent=s.reason+' • Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 15m अंतिम पुष्टि: '+(s.confirmedSide==='WAIT'?'पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+(s.signalType||'TRADE SIGNAL')+' SIGNAL • '+s.time;
     cryptoTrendSignal[coin]=direction;cryptoSignalStrength[coin]=!!s.strong;
    }else{
     showCoinSignal(s);cryptoTrendSignal[coin]=s.side==='BUY / LONG'?'BUY CALL':s.side==='SELL / SHORT'?'BUY PUT':'WAIT';cryptoSignalStrength[coin]=!!s.strong;
@@ -1202,14 +1202,14 @@ async function loadAllCryptoSignals(){
 }
 async function loadCryptoSignal(){
  const coin=document.getElementById('optCurrency').value,box=document.getElementById('cryptoSignal');
- box.innerHTML='<p class="note">5m बंद कैंडल की movement जाँच जाँची जा रही है…</p>';
+ box.innerHTML='<p class="note">15m बंद कैंडल की movement जाँच जाँची जा रही है…</p>';
  try{
   const s=await analyzeCryptoCoin(coin);
   cryptoTrendSignal[coin]=s.side==='BUY / LONG'?'BUY CALL':s.side==='SELL / SHORT'?'BUY PUT':'WAIT';
   cryptoSignalStrength[coin]=!!s.strong;
   showCoinSignal(s);renderCryptoOptions();
-  box.innerHTML='<div class="grid"><div class="result"><small>5m Market Movement — '+coin+'</small><strong class="'+(s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral')+'">'+marketDirectionLabel(s.side)+'</strong></div><div class="result"><small>RSI 14 / EMA 9 / EMA 21</small><strong>'+fmt(s.rv)+' / '+fmt(s.e9)+' / '+fmt(s.e21)+'</strong></div></div><p class="note">'+s.reason+' • '+s.changeReason+' • 5m candle: '+s.time+'. केवल योग्य trade signal; कोई automatic order नहीं।'
- }catch(e){box.innerHTML='<p class="note">5m signal data उपलब्ध नहीं: '+e.message+'. अभी WAIT रखें।</p>'}
+  box.innerHTML='<div class="grid"><div class="result"><small>15m Market Movement — '+coin+'</small><strong class="'+(s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral')+'">'+marketDirectionLabel(s.side)+'</strong></div><div class="result"><small>RSI 14 / EMA 9 / EMA 21</small><strong>'+fmt(s.rv)+' / '+fmt(s.e9)+' / '+fmt(s.e21)+'</strong></div></div><p class="note">'+s.reason+' • '+s.changeReason+' • 15m candle: '+s.time+'. केवल योग्य trade signal; कोई automatic order नहीं।'
+ }catch(e){box.innerHTML='<p class="note">15m signal data उपलब्ध नहीं: '+e.message+'. अभी WAIT रखें।</p>'}
 }
 const OPTION_TRACK_KEY='manualOptionMovementTracker_v1';
 function getOptionTrackerRows(){try{return JSON.parse(localStorage.getItem(OPTION_TRACK_KEY)||'[]')}catch{return []}}
