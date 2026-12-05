@@ -1120,6 +1120,70 @@ def algo_options_access():
     return jsonify(payload), (200 if payload["enabled"] or payload.get("status") == "unverified" else 502)
 
 
+@app.get("/api/algo/coinswitch-options-live")
+def algo_coinswitch_options_live():
+    """Read-only, CoinSwitch-only Options API probe; never uses fallback venues."""
+    coins = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT", "SOL", "XRP")
+
+    def probe(coin):
+        checked_at = _utc_now()
+        try:
+            from coinswitch_api import fetch_options_market
+            payload = fetch_options_market(coin)
+            rows = payload.get("rows") or []
+            valid_rows = [row for row in rows if isinstance(row, dict)]
+            two_sided = sum(
+                1 for row in valid_rows
+                if float(row.get("bid_price") or 0) > 0
+                and float(row.get("ask_price") or 0) > 0
+            )
+            one_sided = sum(
+                1 for row in valid_rows
+                if float(row.get("bid_price") or 0) > 0
+                or float(row.get("ask_price") or 0) > 0
+            )
+            if two_sided:
+                state = "LIVE_QUOTES"
+            elif valid_rows:
+                state = "CONTRACTS_WITHOUT_TWO_SIDED_QUOTES"
+            else:
+                state = "NO_CONTRACTS"
+            return {
+                "coin": coin, "state": state,
+                "source": str(payload.get("source") or "CoinSwitch PRO Options API"),
+                "contract_count": len(valid_rows),
+                "two_sided_quote_count": two_sided,
+                "one_sided_quote_count": one_sided,
+                "underlying_price": payload.get("underlying"),
+                "checked_at": checked_at,
+                "orders_submitted": False, "funds_transferred": False,
+            }
+        except Exception as exc:
+            message = str(exc)[:180]
+            return {
+                "coin": coin, "state": "UNAVAILABLE",
+                "source": "CoinSwitch PRO Options API",
+                "contract_count": 0, "two_sided_quote_count": 0,
+                "one_sided_quote_count": 0, "error": message,
+                "checked_at": checked_at,
+                "orders_submitted": False, "funds_transferred": False,
+            }
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(probe, coins))
+    live_count = sum(1 for item in results if item["state"] == "LIVE_QUOTES")
+    response = make_response(jsonify({
+        "checked_at": _utc_now(),
+        "source": "CoinSwitch PRO Options API only (no fallback)",
+        "overall_state": "LIVE" if live_count else "NOT_VERIFIED",
+        "coins": results,
+        "orders_submitted": False,
+        "funds_transferred": False,
+    }))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
 @app.get("/api/advisor/big-players")
 def big_player_advisor():
     """Read-only multi-source futures flow analysis for BTC/ETH/BNB/ZEC."""
