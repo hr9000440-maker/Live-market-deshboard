@@ -2,7 +2,7 @@
 """Server-side Telegram delivery for confirmed BTC/ETH/BNB/ZEC/DOGE option signals.
 
 Signal rules, option quote filters, and budget gate mirror index.html.
-Completed 5m candles exclusively determine direction, entry timing and risk metrics. No 1m/5m data is used. No order is ever placed.
+Completed 5m candles exclusively determine direction, entry timing and risk metrics. No 1m/15m data is used. No order is ever placed.
 """
 import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
