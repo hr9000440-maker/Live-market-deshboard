@@ -1078,12 +1078,12 @@ async function telegramFuturesMinOrderINR(symbol,entry){
  return Math.max(minQty*Number(entry),exchangeMin)*TELEGRAM_USD_INR_BUFFER;
 }
 const telegramPendingAlerts=new Set();
-function sendTelegramDeduped(key,stamp,message,onError){
+function sendTelegramDeduped(key,stamp,message,onError,onSuccess){
  const pendingKey=key+'|'+stamp;
  if(localStorage.getItem(key)===stamp||telegramPendingAlerts.has(pendingKey))return;
  telegramPendingAlerts.add(pendingKey);
  sendTelegramText(message)
-  .then(()=>localStorage.setItem(key,stamp))
+  .then(()=>{localStorage.setItem(key,stamp);if(typeof onSuccess==='function')onSuccess();})
   .catch(e=>{if(typeof onError==='function')onError(e);})
   .finally(()=>telegramPendingAlerts.delete(pendingKey));
 }
@@ -1136,12 +1136,9 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
   (isTradeSignal?'🟢 TRADE BUY: 5m दिशा + live option quote + liquidity checks पास। Broker में BUY order से पहले contract/price फिर जाँचें।':'🟡 WATCH ONLY: अभी BUY order न लें; 5m/option quote checks पूरी नहीं हुईं।')+'\nकोई automatic order नहीं।';
  if(localStorage.getItem(key)===stamp){setOptionTelegramDeliveryStatus(coin,'SENT','इसी 5m candle का यह contract पहले भेजा जा चुका है');return;}
  setOptionTelegramDeliveryStatus(coin,'PENDING',direction+' · '+best.instrument_name+' · Telegram server response की प्रतीक्षा');
- sendTelegramDeduped(key,stamp,message,e=>{setOptionTelegramDeliveryStatus(coin,'FAILED',e.message);telegramStatus('Dashboard option Telegram alert failed: '+e.message);});
- // sendTelegramDeduped stores the stamp only after Telegram confirms success.
- const checkSent=()=>{if(localStorage.getItem(key)===stamp)setOptionTelegramDeliveryStatus(coin,'SENT',direction+' · '+best.instrument_name+' · Telegram ने message स्वीकार किया');};
- const previous=localStorage.getItem(key);
- if(previous===stamp)checkSent();
- else setTimeout(checkSent,1800);
+ sendTelegramDeduped(key,stamp,message,
+  e=>{setOptionTelegramDeliveryStatus(coin,'FAILED',e.message);telegramStatus('Dashboard option Telegram alert failed: '+e.message);},
+  ()=>setOptionTelegramDeliveryStatus(coin,'SENT',direction+' · '+best.instrument_name+' · Telegram ने message स्वीकार किया'));
 }
 function notifyCryptoDataError(coin,message){
  const cfg=tgConfig();if(!cfg.token||!cfg.chatId)return;
