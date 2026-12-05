@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
-Uses completed 5m candles exclusively for signal, confirmation and risk; no 1m/5m/1h market candles are used. Hero Zero contracts must have an estimated INR ask premium of ₹1–₹2 plus live bid/ask, OI/volume and <=10% spread.
+Uses completed 5m candles exclusively for signal, confirmation and risk. Scans estimated INR ASK premiums ₹1–₹100 and requires executable live bid/ask, observable OI/volume and <=10% spread.
 """
 import json
 import os
@@ -213,13 +213,13 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             candidates.append({"name": name, "strike": strike, "expiry": expiry,
                                "bid": bid_usd, "ask": ask_usd, "entry": ask_usd,
                                "premium_inr": ask_inr, "spread": spread, "score": score,
-                               "delta": delta, "gamma": gamma})
+                               "oi": oi, "volume": vol, "delta": delta, "gamma": gamma})
         if candidates:
             # Keep the earliest expiry with at least one contract passing every
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | filter rejects: " + ", ".join(f"{k}={v}" for k, v in rejects.items())
-    raise RuntimeError(f"live {wanted} contract ₹1–₹2 ASK premium, 0.2–70% OTM, positive OI+Volume और <=10% spread के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–70% OTM, positive OI/Volume और <=10% spread के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
@@ -377,17 +377,28 @@ def main():
             target_text = (" | ".join(f"TP{i+1}: {v:.6f} USD" for i,v in enumerate(target_values))
                            if target_values else "Greeks unavailable: premium targets not estimated")
             side = "BUY CALL" if is_call else "BUY PUT"
+            target_lines = "\n".join(
+                f"🎯 TP{i+1} ({m:g}× ATR underlying): {target_underlyings[i]:,.4f} USD"
+                + (f" | Option estimate: {target_values[i]:.6f} USD" if target_values else "")
+                for i, m in enumerate((1.5, 3.0, 5.0))
+            )
             msg = (
-                "⚡ ZERO HERO — " + coin + " (केवल बंद 5m कैंडल)\\n" + side + "\\n"
-                + "Contract: " + option["name"] + "\\n"
-                + f"Underlying: {underlying:,.2f} USD | LIMIT ASK: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\\n"
-                + f"Bid: {option['bid']:.6f} | Ask: {option['ask']:.6f} | Spread: {option['spread']*100:.2f}%\\n"
-                + (f"Dynamic option SL: {sl:.6f} USD (5m ATR + Greeks)\\n" if sl is not None else f"Underlying SL: {stop_underlying:.4f} USD (Greeks unavailable)\\n")
-                + target_text + "\\n"
-                + f"5m RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f} | ATR: {sig['atr']:.4f}\\n"
-                + f"5m confirmation RSI: {confirm['rsi']:.1f} | close: {confirm['close']:.4f} | Supertrend: {confirm['supertrend']}\\n"
-                + f"Volume: {sig['volume_ratio']:.2f}x | Data: {sig['source']} | Options: {payload.get('source','unknown')}\\n"
-                + "Hero Zero ASK premium ₹1–₹2; live Bid/Ask, OI/Volume and <=10% spread required. Signal only; no order is placed."
+                "💎 ZERO HERO — TRADE BUY ALERT\n"
+                + f"Coin: {coin}\n🟢 {side}\n"
+                + f"Contract: {option['name']}\n"
+                + f"Strike: {option['strike']:,.4f} | Expiry: {option['expiry']}\n"
+                + f"Underlying: {underlying:,.2f} USD\n"
+                + f"Bid: {option['bid']:.6f} | Ask / Entry: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\n"
+                + f"Premium band: ₹{MIN_PREMIUM_INR:.0f}–₹{MAX_PREMIUM_INR:.0f} | Spread: {option['spread']*100:.2f}% (max {MAX_SPREAD*100:.0f}%)\n"
+                + (f"🛑 Market SL (5m ATR + Delta/Gamma estimate): {sl:.6f} USD option premium\n" if sl is not None else f"🛑 Underlying SL: {stop_underlying:,.4f} USD (Greeks incomplete; option SL not estimated)\n")
+                + target_lines + "\n"
+                + f"Risk basis: 5m ATR {sig['atr']:.4f} | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n"
+                + f"OI: {option['oi']:.4g} | Volume: {option['volume']:.4g} | 5m Volume ratio: {sig['volume_ratio']:.2f}x\n"
+                + f"RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f}\n"
+                + f"5m confirmation RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
+                + "Signal: ZERO HERO STRONG BUY | Dashboard confirmed direction\n"
+                + f"Data: {sig['source']} | Options: {payload.get('source','unknown')}\n"
+                + "5m closed-candle direction + live option quote + liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
