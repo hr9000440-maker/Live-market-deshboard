@@ -1543,42 +1543,60 @@ async function loadMarketDiagnostics(){
 document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadSignalAccuracyAudit();setInterval(loadSignalAccuracyAudit,300000);loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadCryptoOptions,20000);setInterval(loadCryptoSignal,30000);setInterval(loadSavedOptionPositions,20000);setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();}});window.addEventListener('online',()=>{loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();});});
 </script>
 <script>
-/* Keep the viewer on the same dashboard position after a page reload. */
+/* Restore the same visible dashboard section after reload and late data rendering. */
 (function(){
- const KEY='dashboard_view_position_v1';
- let saveFrame=0;
- function savePosition(){
+ const KEY='dashboard_view_position_v2';
+ try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(_){}
+ function visibleAnchor(){
+  const panels=[...document.querySelectorAll('.panel[id]')];
+  if(!panels.length)return null;
+  const y=Math.min(160,Math.max(40,window.innerHeight*0.28));
+  let chosen=null,best=Infinity;
+  for(const el of panels){
+   const r=el.getBoundingClientRect();
+   if(r.bottom<=0||r.top>=window.innerHeight)continue;
+   const score=Math.abs(r.top-y);
+   if(score<best){best=score;chosen={id:el.id,offset:r.top};}
+  }
+  return chosen;
+ }
+ function save(){
   try{
-   const panel=document.elementFromPoint(12,Math.min(140,Math.max(20,window.innerHeight/3)))?.closest('.panel[id]');
+   const a=visibleAnchor();
    sessionStorage.setItem(KEY,JSON.stringify({
-    x:window.scrollX||0,
-    y:window.scrollY||0,
-    panel:panel?.id||'',
-    savedAt:Date.now()
+    x:window.scrollX||0,y:window.scrollY||0,
+    anchor:a,at:Date.now()
    }));
   }catch(_){}
  }
+ let pending=false;
  window.addEventListener('scroll',()=>{
-  if(saveFrame)return;
-  saveFrame=requestAnimationFrame(()=>{saveFrame=0;savePosition();});
+  if(pending)return;
+  pending=true;
+  requestAnimationFrame(()=>{pending=false;save();});
  },{passive:true});
- window.addEventListener('pagehide',savePosition);
- window.addEventListener('beforeunload',savePosition);
- window.addEventListener('pageshow',event=>{
-  try{
-   const nav=performance.getEntriesByType('navigation')[0];
-   if(event.persisted || nav?.type==='reload'){
-    const raw=sessionStorage.getItem(KEY);
-    if(!raw)return;
-    const saved=JSON.parse(raw);
-    if(Date.now()-Number(saved.savedAt||0)>6*60*60*1000)return;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-     window.scrollTo({left:Number(saved.x)||0,top:Number(saved.y)||0,behavior:'instant'});
-    }));
+ window.addEventListener('pagehide',save);
+ window.addEventListener('beforeunload',save);
+ function restore(){
+  let state;
+  try{state=JSON.parse(sessionStorage.getItem(KEY)||'null');}catch(_){return;}
+  if(!state||Date.now()-Number(state.at||0)>6*60*60*1000)return;
+  const apply=()=>{
+   let target=null;
+   if(state.anchor?.id)target=document.getElementById(state.anchor.id);
+   if(target){
+    const top=target.getBoundingClientRect().top;
+    window.scrollTo(Number(state.x)||0,(window.scrollY+top)-Number(state.anchor.offset||0));
+   }else{
+    window.scrollTo(Number(state.x)||0,Number(state.y)||0);
    }
-  }catch(_){}
- });
- document.addEventListener('DOMContentLoaded',savePosition,{once:true});
+  };
+  requestAnimationFrame(()=>{apply();});
+  [250,700,1400,2500,4500,7000].forEach(ms=>setTimeout(apply,ms));
+ }
+ window.addEventListener('pageshow',restore);
+ window.addEventListener('load',restore,{once:true});
+ document.addEventListener('DOMContentLoaded',()=>{if(!sessionStorage.getItem(KEY))save();},{once:true});
 })();
 </script>
 <script src="/diagnostics.js" defer></script>
