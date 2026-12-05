@@ -461,7 +461,7 @@ def main():
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             source = str(payload.get("source") or "")
-            if (coin == "MNT" and "bybit" not in source.lower()) or (coin != "MNT" and "coinswitch" not in source.lower()):
+            if "coinswitch" not in source.lower():
                 print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed")
                 continue
             underlying = float(payload.get("underlying") or 0)
