@@ -59,6 +59,6 @@ Generated UTC: 2026-12-05T07:01:40.749810+00:00
 - Indicator cohort में केवल नए signals शामिल होंगे जिनमें signalMetrics रिकॉर्ड है; पुराने records में यह डेटा नहीं है।
 - कम-से-कम 5 परिणाम वाले समूह भी केवल समीक्षा संकेत हैं, प्रमाणित trading edge नहीं।
 - Missed-move audit uses large completed 15m underlying candles and matching recorded paper signals; it may flag moves that were not realistically tradable after spread/slippage.
-- The independent PRO diagnostic reports EMA/RSI/MACD blockers only; ADX and Supertrend remain unverified there and are never guessed.
+- The independent PRO diagnostic calculates EMA/RSI/MACD, Wilder ADX14 and standard Supertrend(3,10) from completed Binance 1H OHLC candles. These are independent estimates and must be checked against the exact TradingView symbol/feed/settings before treating them as identical.
 
 **सुरक्षा नियम:** यह रिपोर्ट केवल विश्लेषण करती है। यह BUY/SELL thresholds, SL/TP, timeframe, expiry या exchange source अपने आप नहीं बदलती और कोई order नहीं लगाती।
