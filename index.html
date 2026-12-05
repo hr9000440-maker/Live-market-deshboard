@@ -1542,6 +1542,45 @@ async function loadMarketDiagnostics(){
 }
 document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadSignalAccuracyAudit();setInterval(loadSignalAccuracyAudit,300000);loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadCryptoOptions,20000);setInterval(loadCryptoSignal,30000);setInterval(loadSavedOptionPositions,20000);setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();}});window.addEventListener('online',()=>{loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();});});
 </script>
+<script>
+/* Keep the viewer on the same dashboard position after a page reload. */
+(function(){
+ const KEY='dashboard_view_position_v1';
+ let saveFrame=0;
+ function savePosition(){
+  try{
+   const panel=document.elementFromPoint(12,Math.min(140,Math.max(20,window.innerHeight/3)))?.closest('.panel[id]');
+   sessionStorage.setItem(KEY,JSON.stringify({
+    x:window.scrollX||0,
+    y:window.scrollY||0,
+    panel:panel?.id||'',
+    savedAt:Date.now()
+   }));
+  }catch(_){}
+ }
+ window.addEventListener('scroll',()=>{
+  if(saveFrame)return;
+  saveFrame=requestAnimationFrame(()=>{saveFrame=0;savePosition();});
+ },{passive:true});
+ window.addEventListener('pagehide',savePosition);
+ window.addEventListener('beforeunload',savePosition);
+ window.addEventListener('pageshow',event=>{
+  try{
+   const nav=performance.getEntriesByType('navigation')[0];
+   if(event.persisted || nav?.type==='reload'){
+    const raw=sessionStorage.getItem(KEY);
+    if(!raw)return;
+    const saved=JSON.parse(raw);
+    if(Date.now()-Number(saved.savedAt||0)>6*60*60*1000)return;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     window.scrollTo({left:Number(saved.x)||0,top:Number(saved.y)||0,behavior:'instant'});
+    }));
+   }
+  }catch(_){}
+ });
+ document.addEventListener('DOMContentLoaded',savePosition,{once:true});
+})();
+</script>
 <script src="/diagnostics.js" defer></script>
 </body>
 </html>
