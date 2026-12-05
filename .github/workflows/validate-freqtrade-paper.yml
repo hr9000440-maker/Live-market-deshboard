@@ -1,0 +1,32 @@
+name: Validate Freqtrade Paper Strategy
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'freqtrade_paper_strategy.py'
+      - 'options_strong_signals.py'
+      - 'option_risk.py'
+      - '.github/workflows/validate-freqtrade-paper.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile strategy and dependencies
+        run: python -m py_compile freqtrade_paper_strategy.py options_strong_signals.py option_risk.py
+      - name: Verify imports and candle helper availability
+        run: |
+          python - <<'PY'
+          import freqtrade_paper_strategy as strategy
+          assert callable(strategy.candles_1h)
+          assert callable(strategy.candles_5m)
+          assert callable(strategy._futures_candles)
+          print("Paper strategy imports and futures candle helpers: OK")
+          PY

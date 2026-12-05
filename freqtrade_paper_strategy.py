@@ -8,9 +8,130 @@ This experiment is separate from the existing live alert scanners.
 import json
 import os
 import time
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 
-from options_strong_signals import candles_1h, candles_5m, ema, rsi, macd, trend_strength
+# Import only indicator helpers that actually exist in options_strong_signals.py.
+# Futures candle retrieval is implemented locally below so this paper experiment
+# does not depend on missing/undefined candle_1h/candles_5m imports.
+from options_strong_signals import ema, rsi, macd, trend_strength
+
+
+def _get_json(url, timeout=12):
+    req = urllib.request.Request(url, headers={"User-Agent": "LiveMarketPaperTest/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _futures_candles(coin, timeframe, limit=120):
+    """Fetch completed USDT perpetual candles; normalize rows to [ts,o,h,l,c,v]."""
+    settings = {
+        "1h": {"ms": 3600000, "bybit": "60", "binance": "1h", "okx": "1H"},
+        "5m": {"ms": 300000, "bybit": "5", "binance": "5m", "okx": "5m"},
+    }
+    if timeframe not in settings:
+        raise RuntimeError("Unsupported paper timeframe: " + str(timeframe))
+    cfg = settings[timeframe]
+    now_ms = int(time.time() * 1000)
+    errors = []
+
+    # Bybit linear perpetual is primary.
+    try:
+        payload = _get_json(
+            "https://api.bybit.com/v5/market/kline?" + urllib.parse.urlencode({
+                "category": "linear", "symbol": coin + "USDT",
+                "interval": cfg["bybit"], "limit": limit
+            })
+        )
+        if not isinstance(payload, dict) or payload.get("retCode") != 0:
+            raise RuntimeError("Bybit response: " + str((payload or {}).get("retMsg", "invalid")))
+        raw = list(reversed((payload.get("result") or {}).get("list") or []))
+        rows = []
+        for item in raw:
+            if len(item) < 6:
+                continue
+            ts = int(item[0])
+            if ts + cfg["ms"] > now_ms:
+                continue
+            op, hi, lo, cl, vol = map(float, item[1:6])
+            if min(op, hi, lo, cl) <= 0 or vol < 0 or hi < max(op, cl, lo) or lo > min(op, cl, hi):
+                continue
+            rows.append([ts, op, hi, lo, cl, vol])
+        if len(rows) < 55:
+            raise RuntimeError("too few completed Bybit candles")
+        if now_ms - (rows[-1][0] + cfg["ms"]) > cfg["ms"] * 2:
+            raise RuntimeError("Bybit latest candle stale")
+        return rows[-limit:], "Bybit linear USDT perpetual"
+    except Exception as exc:
+        errors.append("Bybit: " + str(exc)[:120])
+
+    # Binance USD-M is the first fallback.
+    for host in ("https://fapi.binance.com", "https://fapi1.binance.com", "https://fapi2.binance.com"):
+        try:
+            raw = _get_json(host + "/fapi/v1/klines?" + urllib.parse.urlencode({
+                "symbol": coin + "USDT", "interval": cfg["binance"], "limit": limit
+            }))
+            if not isinstance(raw, list):
+                raise RuntimeError("invalid Binance candle list")
+            rows = []
+            for item in raw:
+                if len(item) < 8:
+                    continue
+                ts = int(item[0])
+                if int(item[6]) > now_ms:
+                    continue
+                op, hi, lo, cl, vol = map(float, item[1:6])
+                if min(op, hi, lo, cl) <= 0 or vol < 0 or hi < max(op, cl, lo) or lo > min(op, cl, hi):
+                    continue
+                rows.append([ts, op, hi, lo, cl, vol])
+            rows.sort(key=lambda row: row[0])
+            if len(rows) < 55:
+                raise RuntimeError("too few completed Binance candles")
+            if now_ms - (rows[-1][0] + cfg["ms"]) > cfg["ms"] * 2:
+                raise RuntimeError("Binance latest candle stale")
+            return rows[-limit:], "Binance USD-M perpetual"
+        except Exception as exc:
+            errors.append(host.split("//")[-1] + ": " + str(exc)[:100])
+
+    # OKX swap is an independent final fallback.
+    try:
+        payload = _get_json(
+            "https://www.okx.com/api/v5/market/candles?" + urllib.parse.urlencode({
+                "instId": coin + "-USDT-SWAP", "bar": cfg["okx"], "limit": limit
+            })
+        )
+        if not isinstance(payload, dict) or payload.get("code") != "0":
+            raise RuntimeError("OKX response: " + str((payload or {}).get("msg", "invalid")))
+        rows = []
+        for item in reversed(payload.get("data") or []):
+            if len(item) < 6:
+                continue
+            ts = int(item[0])
+            confirmed = len(item) > 8 and str(item[8]) == "1"
+            if not confirmed and ts + cfg["ms"] > now_ms:
+                continue
+            op, hi, lo, cl, vol = map(float, item[1:6])
+            if min(op, hi, lo, cl) <= 0 or vol < 0 or hi < max(op, cl, lo) or lo > min(op, cl, hi):
+                continue
+            rows.append([ts, op, hi, lo, cl, vol])
+        if len(rows) < 55:
+            raise RuntimeError("too few completed OKX candles")
+        if now_ms - (rows[-1][0] + cfg["ms"]) > cfg["ms"] * 2:
+            raise RuntimeError("OKX latest candle stale")
+        return rows[-limit:], "OKX USDT swap perpetual"
+    except Exception as exc:
+        errors.append("OKX: " + str(exc)[:120])
+
+    raise RuntimeError(timeframe + " futures feeds failed: " + " | ".join(errors)[-500:])
+
+
+def candles_1h(coin):
+    return _futures_candles(coin, "1h")
+
+
+def candles_5m(coin):
+    return _futures_candles(coin, "5m")
 
 COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 STATE_PATH = "state/freqtrade_paper_strategy.json"
