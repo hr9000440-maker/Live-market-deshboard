@@ -8,7 +8,7 @@ if (!tokens.length || !chatId) {
   process.exit(1);
 }
 
-// Eight-coin confirmed 15m spot-direction alerts. Five-minute workflow polling never changes the candle timeframe; no 1m/5m/1h trigger is used.
+// Eight-coin confirmed 5m spot-direction alerts. Five-minute workflow polling never changes the candle timeframe; no 1m/5m/1h trigger is used.
 const coins = ['BTC', 'ETH', 'ZEC', 'BNB', 'SOL', 'DOGE', 'XRP', 'HYPE'];
 const statePath = 'state/signals.json';
 let state = {};
@@ -110,10 +110,10 @@ async function getLiveSpotPrice(coin) {
 async function analyze(coin) {
   const symbol = coin + 'USDT';
   const endpoints = [
-    `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=15m&limit=100`,
-    `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=15m&limit=100`,
+    `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=5m&limit=100`,
+    `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=5m&limit=100`,
     `https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=15&limit=100`,
-    `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${coin}_USDT&interval=15m&limit=100`
+    `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${coin}_USDT&interval=5m&limit=100`
   ];
   let rows, errors = [];
   for (const url of endpoints) {
@@ -129,29 +129,32 @@ async function analyze(coin) {
         : { t:+x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4], v:+x[5] }).sort((a,b)=>a.t-b.t);
       if (normalized.length < 60 || normalized.some(x => ![x.t,x.o,x.h,x.l,x.c,x.v].every(Number.isFinite) || x.c<=0 || x.h<x.l || x.v<0)) throw new Error('Invalid/incomplete candles');
       const unique = [...new Map(normalized.map(x => [x.t, x])).values()];
-      const completed = unique.filter(x => x.t + 900000 <= Date.now());
-      if (completed.length < 60) throw new Error('Not enough completed 15m candles');
+      const completed = unique.filter(x => x.t + 300000 <= Date.now());
+      if (completed.length < 60) throw new Error('Not enough completed 5m candles');
       const latestClosed = completed[completed.length - 1];
-      const ageMs = Date.now() - (latestClosed.t + 900000);
-      // A completed 15m candle can naturally be 0–59 minutes old between 15-minute closes.
-      // Allow one full 15m interval plus a 5-minute clock/network tolerance; never use an unfinished candle.
-      if (ageMs < 0 || ageMs > 65 * 60 * 1000) throw new Error('Latest completed 15m candle is stale (' + Math.round(ageMs / 60000) + 'm old)');
+      const ageMs = Date.now() - (latestClosed.t + 300000);
+      // A completed 5m candle can naturally be 0–59 minutes old between 15-minute closes.
+      // Allow one full 5m interval plus a 5-minute clock/network tolerance; never use an unfinished candle.
+      if (ageMs < 0 || ageMs > 10 * 60 * 1000) throw new Error('Latest completed 5m candle is stale (' + Math.round(ageMs / 60000) + 'm old)');
       rows = completed;
       break;
     } catch (e) { errors.push(e.message); }
   }
   if (!rows) throw new Error(coin + ' feed failed: ' + errors.join(' / '));
 
-  // Only completed 15m candles are eligible; source fallback already checked freshness.
+  // Only completed 5m candles are eligible; source fallback already checked freshness.
   const closed = rows;
   const last = closed.at(-1), prev = closed.at(-2);
   const closes = closed.map(x=>x.c);
   const e9 = ema(closes.slice(-40), 9), e21 = ema(closes.slice(-60), 21), e50 = ema(closes.slice(-80), 50);
   const rv = rsi(closes, 14);
   const avgVol = closed.slice(-21,-1).reduce((a,x)=>a+x.v,0)/20;
-  const volumeOK = last.v >= avgVol * 0.8;
-  const bullishCandle = last.c > last.o && last.c > prev.c && (last.c-last.l) >= (last.h-last.l)*0.55;
-  const bearishCandle = last.c < last.o && last.c < prev.c && (last.h-last.c) >= (last.h-last.l)*0.55;
+  const volumeOK = true; // volume is diagnostic only; never blocks a movement signal
+  const priorHigh = Math.max(...closed.slice(-4,-1).map(x=>x.h));
+  const priorLow = Math.min(...closed.slice(-4,-1).map(x=>x.l));
+  const movePct = (last.c-last.o)/Math.max(last.o,1e-12);
+  const bullishCandle = last.c > last.o && (last.c > priorHigh || movePct >= 0.0005);
+  const bearishCandle = last.c < last.o && (last.c < priorLow || movePct <= -0.0005);
   const atrRows = closed.slice(-15);
   const ranges = atrRows.map((x,i) => {
     const p = closed[closed.length-15+i-1]?.c ?? x.c;
@@ -159,15 +162,14 @@ async function analyze(coin) {
   });
   const atr = ranges.reduce((a,b)=>a+b,0)/ranges.length;
   const atrPct = atr/last.c*100;
-  // Keep the confirmed 15m EMA9/EMA21 trend, candle, RSI and volume checks.
-  // Do not require EMA50 alignment: it can lag a fresh strong move and suppress valid early signals.
-  const buy = last.c > e9 && e9 > e21 && rv >= 50 && rv <= 70 && bullishCandle && volumeOK && atrPct <= 3.5;
-  const sell = last.c < e9 && e9 < e21 && rv >= 30 && rv <= 50 && bearishCandle && volumeOK && atrPct <= 3.5;
+  // Movement-first: no fixed volume, RSI, EMA, MACD, ADX or ATR% eligibility gates.
+  const buy = bullishCandle;
+  const sell = bearishCandle;
   const side = buy ? 'BUY / LONG' : sell ? 'SELL / SHORT' : 'WAIT';
   if (side === 'WAIT') return { coin, side, candleTime: last.t, diagnostics: { rsi: Number(rv.toFixed(1)), belowEma9: last.c < e9, ema9BelowEma21: e9 < e21, bearishCandle, aboveVolumeThreshold: volumeOK, atrPct: Number(atrPct.toFixed(3)) } };
 
   // Refresh entry against a live spot ticker immediately before alerting.
-  // If the original 15m setup has already reached TP1, suppress it instead of sending a stale entry.
+  // If the original 5m setup has already reached TP1, suppress it instead of sending a stale entry.
   const livePrice = await getLiveSpotPrice(coin);
   const originalRisk = 1.5 * atr;
   const originalTp1 = side === 'BUY / LONG' ? last.c + originalRisk : last.c - originalRisk;
@@ -198,10 +200,10 @@ async function analyze(coin) {
       const key = coin + ':' + s.candleTime + ':' + s.side;
       if (state[key]) { console.log(coin + ': duplicate skipped'); continue; }
       const direction = s.side;
-      const when = new Date(s.candleTime + 900000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      const when = new Date(s.candleTime + 300000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
       const message = [
         '🚨 HIGH-CONFIDENCE SPOT DIRECTION SIGNAL (NOT AN OPTIONS TRADE)',
-        'Timeframe: 15m — closed candle confirmation',
+        'Timeframe: 5m — movement trigger',
         'Coin: ' + coin,
         'Signal: ' + direction,
         'Live Entry (spot at alert time): ' + fmt(s.entry),
@@ -228,7 +230,7 @@ async function analyze(coin) {
       if (!perf || typeof perf !== 'object' || Array.isArray(perf) || !Array.isArray(perf.trades)) {
         throw new Error('Performance history must contain a trades array; refusing to reset it');
       }
-      if (!perf.trades.some(t => t.key === key)) perf.trades.push({ key, coin, side: s.side, signalType: 'SPOT_DIRECTION', timeframe: '15m', telegramDelivered: true, telegramMessageAcceptedAt: new Date().toISOString(), candleTime: s.candleTime, entry: s.entry, sl: s.sl, tp1: s.tp1, tp2: s.tp2, status: 'OPEN', createdAt: new Date().toISOString(), signalMetrics: { rsi14: Number(s.rv.toFixed(2)), ema9: s.e9, ema21: s.e21, atrPct: Number(s.atrPct.toFixed(3)), volumeRatio: Number((s.lastVol / s.avgVol).toFixed(3)), candleBodyRatio: Number((Math.abs(s.last.c - s.last.o) / Math.max(s.last.h - s.last.l, Number.EPSILON)).toFixed(3)), closeVsEma9Pct: Number(((s.last.c / s.e9 - 1) * 100).toFixed(3)), closeVsEma21Pct: Number(((s.last.c / s.e21 - 1) * 100).toFixed(3)) } });
+      if (!perf.trades.some(t => t.key === key)) perf.trades.push({ key, coin, side: s.side, signalType: 'SPOT_DIRECTION', timeframe: '5m', telegramDelivered: true, telegramMessageAcceptedAt: new Date().toISOString(), candleTime: s.candleTime, entry: s.entry, sl: s.sl, tp1: s.tp1, tp2: s.tp2, status: 'OPEN', createdAt: new Date().toISOString(), signalMetrics: { rsi14: Number(s.rv.toFixed(2)), ema9: s.e9, ema21: s.e21, atrPct: Number(s.atrPct.toFixed(3)), volumeRatio: Number((s.lastVol / s.avgVol).toFixed(3)), candleBodyRatio: Number((Math.abs(s.last.c - s.last.o) / Math.max(s.last.h - s.last.l, Number.EPSILON)).toFixed(3)), closeVsEma9Pct: Number(((s.last.c / s.e9 - 1) * 100).toFixed(3)), closeVsEma21Pct: Number(((s.last.c / s.e21 - 1) * 100).toFixed(3)) } });
       fs.mkdirSync('state', { recursive: true });
       fs.writeFileSync(perfPath, JSON.stringify(perf, null, 2) + '\n');
       signals++;
@@ -248,6 +250,6 @@ async function analyze(coin) {
       try { await telegram('⚠️ DASHBOARD SIGNAL HEALTH\n' + errors.join('\n') + '\nHealthy coins continue; failed coins retry next scan.'); state[key]=new Date().toISOString(); } catch (e) { console.error('Health alert failed: '+e.message); }
     }
   }
-  console.log(`Scan complete: ${signals} new signal(s), ${errors.length} data error(s), 8 coins checked using 15m Spot candles (BTC/ETH/ZEC/BNB/SOL/DOGE/XRP/HYPE). Option-premium alerts are a separate feed.`);
+  console.log(`Scan complete: ${signals} new signal(s), ${errors.length} data error(s), 8 coins checked using 5m Spot candles (BTC/ETH/ZEC/BNB/SOL/DOGE/XRP/HYPE). Option-premium alerts are a separate feed.`);
   fs.writeFileSync(statePath, JSON.stringify(Object.fromEntries(Object.entries(state).sort((a,b)=>a[1].localeCompare(b[1])).slice(-500)), null, 2) + '\n');
 })().catch(e => { console.error(e); process.exit(1); });
