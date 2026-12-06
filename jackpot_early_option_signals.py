@@ -366,9 +366,8 @@ def main():
             confirm = {"rsi": sig["rsi"], "supertrend": sig["supertrend"],
                        "source": sig["source"]}
             source = str(payload.get("source") or "")
-            if "coinswitch" not in source.lower():
-                print(coin + ": CoinSwitch PRO option quotes not verified; no Hero Zero alert")
-                continue
+            if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or not payload.get("rows"):
+                raise RuntimeError("किसी उपलब्ध venue से option-chain rows नहीं मिलीं")
             option = best_zero_hero_option(coin, sig["direction"], underlying, payload)
             key = coin + "|" + option["name"] + "|" + sig["direction"]
             stamp = str(sig["candle_time"])
@@ -409,13 +408,14 @@ def main():
                 + f"15m RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
                 + f"1H market direction (context only): {sig['market_bias_1h']}\n"
                 + "Signal: ZERO HERO STRONG BUY | Dashboard confirmed direction\n"
-                + f"Data: {sig['source']} | Options: {payload.get('source','unknown')}\n"
+                + f"Data: {sig['source']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
                 + "15m closed-candle direction + live option quote + liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
             audit_events.append({"id":key+"|"+stamp,"source":"ZERO_HERO","coin":coin,
                 "contract":option["name"],"direction":side,"signal_time":int(sig["candle_time"]),
+                "option_data_source":str(payload.get("source") or "unknown"),"accuracy_tracking_only":True,
                 "sent_at":int(time.time()*1000),"underlying_entry":float(sig["price"]),
                 "option_entry":entry,"underlying_sl":float(stop_underlying),
                 "underlying_targets":target_underlyings,"option_sl":sl,"option_targets":tp_values,
@@ -424,7 +424,7 @@ def main():
             positions = state.setdefault("__positions__", [])
             position_id = key + "|" + stamp
             if not any(p.get("key")==position_id for p in positions):
-                positions.append({"key":position_id,"coin":coin,"contract":option["name"],
+                positions.append({"key":position_id,"coin":coin,"contract":option["name"],"option_data_source":str(payload.get("source") or "unknown"),"accuracy_tracking_only":True,
                     "direction":"CALL" if is_call else "PUT","entry":entry,
                     "entry_premium":entry,"underlying_entry":sig["price"],
                     "underlying_sl":stop_underlying,"underlying_targets":target_underlyings,
