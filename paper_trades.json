@@ -20,10 +20,11 @@
       "ema21": 821.9325722339987,
       "opened_at": "2026-12-06T15:31:43.852753+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796570100000
+      "signal_candle": 1796570100000,
+      "tp1_hit_at": "2026-12-06T17:13:17.188164+00:00"
     },
     {
       "id": "BNB:BUY:1796567400000",
@@ -1564,7 +1565,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-06T16:23:21.598101+00:00",
+  "last_update": "2026-12-06T17:13:29.514292+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1796570100000",
