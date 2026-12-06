@@ -11,7 +11,7 @@ from datetime import datetime, timezone, timedelta
 
 from options_strong_signals import OPTION_API, get_json, telegram, expiry_ms
 
-COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 STATE_PATH = "state/zero_hero_movement.json"
 COOLDOWN_MS = 15 * 60 * 1000
 TOP_MOVERS_PER_COIN = 5
@@ -65,7 +65,9 @@ def scan_coin(coin, state, now):
     payload = get_json(OPTION_API.format(coin=coin), timeout=25)
     source = str(payload.get("source") or "unknown")
     if "coinswitch" not in source.lower():
-        raise RuntimeError("CoinSwitch live option source not verified; external-source alerts suppressed")
+        details = payload.get("details") if isinstance(payload.get("details"), list) else []
+        print(coin + ": PAUSED — CoinSwitch option quotes are not verified; source=" + (source or "unknown") + "; details=" + str(details[-2:]) + "; no alert sent")
+        return 0
     underlying = float(payload.get("underlying") or 0)
     rows = payload.get("rows")
     if underlying <= 0 or not isinstance(rows, list):
@@ -97,7 +99,7 @@ def scan_coin(coin, state, now):
         except (TypeError, ValueError):
             continue
         # Only reject impossible/unexecutable quotes; no premium or spread band.
-        if bid < 0 or ask <= 0 or ask < bid:
+        if bid <= 0 or ask <= 0 or ask < bid:
             continue
         observed = (bid + ask) / 2.0 if ask > 0 else mark
         if observed <= 0:
