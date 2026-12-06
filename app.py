@@ -308,6 +308,22 @@ def crypto_options(coin):
         source = str(cs_payload.get("source") or "CoinSwitch PRO Options API")
     except Exception as exc:
         errors.append("CoinSwitch Options API: " + str(exc)[:180])
+    # Keep CoinSwitch first choice, but a catalogue without an executable
+    # two-sided quote must not suppress the already-supported public venues.
+    if rows:
+        has_executable_quote = any(
+            isinstance(row, dict)
+            and float(row.get("bid_price") or 0) > 0
+            and float(row.get("ask_price") or 0) >= float(row.get("bid_price") or 0)
+            and float(row.get("ask_price") or 0) > 0
+            and (float(row.get("open_interest") or 0) > 0 or float(row.get("volume") or 0) > 0)
+            for row in rows
+        )
+        if not has_executable_quote:
+            errors.append("CoinSwitch returned contracts without executable live bid/ask plus OI/volume; trying public venue fallback")
+            rows = []
+            underlying = None
+            source = None
     if not rows and coin in ("DOGE", "MNT"):
         # Bybit public MNT/DOGE options market data. Read-only; no account key or order API.
         # Discover requested coin contracts, with a fallback to the documented All listing.
