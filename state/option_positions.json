@@ -1259,8 +1259,10 @@
     "peak": 1046.7531,
     "stage": 0,
     "status": "PENDING_ENTRY",
-    "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-06T13:17:35.278337+00:00"
+    "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
+    "created_at": "2026-12-06T13:17:35.278337+00:00",
+    "last_premium": 664.5147000000001,
+    "last_checked": "2026-12-06T13:40:12.435897+00:00"
   },
   {
     "key": "ETH|ETH-7DEC26-1440-P|EARLY BUY PUT|1796562000000",
@@ -1300,6 +1302,8 @@
     "stage": 0,
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-06T13:17:41.129446+00:00"
+    "created_at": "2026-12-06T13:17:41.129446+00:00",
+    "last_premium": 40.96047,
+    "last_checked": "2026-12-06T13:40:12.625904+00:00"
   }
 ]
