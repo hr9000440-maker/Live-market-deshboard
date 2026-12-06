@@ -266,7 +266,7 @@ def main():
                 print(coin + ": Jackpot duplicate already sent for this closed candle")
                 continue
 
-            # Dynamic market-movement risk: underlying 115m ATR translated by live option Delta.
+            # Dynamic market-movement risk: underlying 15m ATR translated by live option Delta.
             risk_unit = signal["atr"] * option["delta"]
             if risk_unit <= 0:
                 raise RuntimeError("15m ATR × option Delta unavailable; dynamic SL/TP safely skipped")
@@ -293,7 +293,7 @@ def main():
                 + ("Risk notes: " + ", ".join(option["risk_notes"]) + "\n" if option["risk_notes"] else "Risk notes: कोई अतिरिक्त quote/Gamma/Delta चेतावनी नहीं; नुकसान का जोखिम बना रहता है।\n")
                 + f"RSI14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 + f"Volume: {signal['volume_ratio']:.2f}x 20-candle average | EMA gap: {signal['spread_pct']:.2f}%\n"
-                + f"115m closed-candle source: {signal['source']} | Option source: {quote_source}\n"
+                + f"15m closed-candle source: {signal['source']} | Option source: {quote_source}\n"
                 + "₹1–₹100 premium band; live OTM quote only. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
                 + "Signal only — कोई order अपने-आप place नहीं होगा।"
             )
