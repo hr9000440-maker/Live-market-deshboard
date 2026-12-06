@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "BNB:BUY:1796542200000",
       "coin": "BNB",
@@ -19,12 +20,16 @@
       "ema9": 437.24077493778,
       "ema21": 436.39878792611887,
       "opened_at": "2026-12-06T07:50:14.722763+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796542200000,
-      "tp1_hit_at": "2026-12-06T10:27:43.379039+00:00"
+      "tp1_hit_at": "2026-12-06T10:27:43.379039+00:00",
+      "exit": 445.42857142857144,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-06T13:03:15.279668+00:00",
+      "pnl_inr": 7.63
     },
     {
       "id": "ETH:BUY:1796534100000",
@@ -43,12 +48,16 @@
       "ema9": 1386.4984877635907,
       "ema21": 1373.006535340792,
       "opened_at": "2026-12-06T05:37:13.702655+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796534100000,
-      "tp1_hit_at": "2026-12-06T07:50:14.722763+00:00"
+      "tp1_hit_at": "2026-12-06T07:50:14.722763+00:00",
+      "exit": 1428.4721428571427,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-06T13:03:15.279668+00:00",
+      "pnl_inr": 14.46
     },
     {
       "id": "BTC:SELL:1796428800000",
@@ -67,15 +76,17 @@
       "ema9": 45892.63695999097,
       "ema21": 47185.394621730695,
       "opened_at": "2026-12-05T00:17:16.600197+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796428800000,
-      "tp1_hit_at": "2026-12-05T01:49:55.542675+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-05T01:49:55.542675+00:00",
+      "exit": 46358.22285714286,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-06T13:03:15.279668+00:00",
+      "pnl_inr": -18.19
+    },
     {
       "id": "ZEC:SELL:1796548500000",
       "coin": "ZEC",
@@ -1430,7 +1441,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-06T11:19:27.303147+00:00",
+  "last_update": "2026-12-06T13:03:25.334414+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1796548500000",
