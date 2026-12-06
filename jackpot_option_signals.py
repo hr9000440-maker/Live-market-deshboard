@@ -294,6 +294,7 @@ def main():
                 + f"RSI14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 + f"Volume: {signal['volume_ratio']:.2f}x 20-candle average | EMA gap: {signal['spread_pct']:.2f}%\n"
                 + f"15m closed-candle source: {signal['source']} | Option source: {quote_source}\n"
+                + f"1H market direction (context only): {signal['market_bias_1h']}\n"
                 + "₹1–₹100 premium band; live OTM quote only. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
                 + "Signal only — कोई order अपने-आप place नहीं होगा।"
             )
