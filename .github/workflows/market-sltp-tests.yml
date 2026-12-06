@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
       - name: Compile Python files
-        run: python -m py_compile option_risk.py options_strong_signals.py track_option_positions.py scripts/dashboard-health-check.py scripts/check_inline_js.py
+        run: python -m py_compile app.py option_risk.py options_strong_signals.py jackpot_option_signals.py jackpot_early_option_signals.py gamma_blast_early_scanner.py track_option_positions.py scripts/dashboard-health-check.py scripts/check_inline_js.py
       - name: Run market SLTP tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Check dashboard JavaScript syntax
