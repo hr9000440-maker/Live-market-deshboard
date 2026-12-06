@@ -2,7 +2,7 @@
 """Server-side Telegram delivery for confirmed BTC/ETH/BNB/ZEC/DOGE option signals.
 
 Signal rules, option quote filters, and budget gate mirror index.html.
-Completed 115m candles determine direction, entry timing and risk metrics. Completed 1H candles provide market-direction context only and never block a 115m signal. No order is ever placed.
+Completed 15m candles determine direction, entry timing and risk metrics. Completed 1H candles provide market-direction context only and never block a 15m signal. No order is ever placed.
 """
 import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -75,13 +75,13 @@ def rsi(values, period=14):
     return 100.0 - (100.0 / (1.0 + avg_gain / avg_loss))
 
 
-def candles(coin, interval="115m"):
-    """Read SPOT candles; 115m drives signals and 1h is trend context only."""
-    if interval not in ("115m", "1h"):
+def candles(coin, interval="15m"):
+    """Read SPOT candles; 15m drives signals and 1h is trend context only."""
+    if interval not in ("15m", "1h"):
         raise ValueError("Unsupported candle interval: " + str(interval))
     symbol = coin + "USDT"
-    duration_ms = 900000 if interval == "115m" else 3600000
-    kucoin_type = "115min" if interval == "115m" else "1hour"
+    duration_ms = 900000 if interval == "15m" else 3600000
+    kucoin_type = "15min" if interval == "15m" else "1hour"
     errors = []
     try:
         url = "https://api.kucoin.com/api/v1/market/candles?" + urllib.parse.urlencode({
@@ -128,7 +128,7 @@ def candles(coin, interval="115m"):
 
 
 def hourly_market_bias(coin):
-    """Read-only 1H market direction; never confirms, blocks, or delays a 115m signal."""
+    """Read-only 1H market direction; never confirms, blocks, or delays a 15m signal."""
     rows, source = candles(coin, "1h")
     now_ms = int(time.time() * 1000)
     closed = [x for x in rows if int(float(x[0])) + 3600000 <= now_ms]
@@ -199,14 +199,14 @@ def supertrend_direction(highs, lows, closes, atr_values, multiplier=3.0):
 
 
 def confirmed_signal(coin):
-    """Option direction and risk use completed 115m candles; 1H is context only."""
-    rows, source = candles(coin, "115m")
+    """Option direction and risk use completed 15m candles; 1H is context only."""
+    rows, source = candles(coin, "15m")
     now_ms = int(time.time() * 1000)
     closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
     if len(closed) < 35:
-        raise RuntimeError("115m signal: कम-से-कम 35 completed 115m candles उपलब्ध नहीं")
+        raise RuntimeError("15m signal: कम-से-कम 35 completed 15m candles उपलब्ध नहीं")
     if now_ms - (int(float(closed[-1][0])) + 900000) > 30 * 60 * 1000:
-        raise RuntimeError("115m candle stale; signal safely paused")
+        raise RuntimeError("15m candle stale; signal safely paused")
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
