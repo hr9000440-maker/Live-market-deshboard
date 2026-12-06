@@ -1,15 +1,16 @@
 {
-  "generated_at_utc": "2026-12-06T12:57:19.393247+00:00",
-  "total_signals": 38,
+  "generated_at_utc": "2026-12-06T14:02:24.265589+00:00",
+  "total_signals": 40,
   "status_counts": {
     "STOPPED": 21,
     "TRAIL_STOPPED": 2,
     "TARGET_HIT": 9,
-    "EXPIRED": 6
+    "EXPIRED": 6,
+    "PENDING_ENTRY": 2
   },
   "active_signals": 0,
-  "closed_or_resolved_signals": 38,
-  "signals_with_quality_metrics": 26,
+  "closed_or_resolved_signals": 40,
+  "signals_with_quality_metrics": 28,
   "legacy_or_incomplete_metric_records": 12,
   "records_missing_valid_entry": 0,
   "by_coin": {
@@ -17,7 +18,8 @@
       "TRAIL_STOPPED": 1,
       "STOPPED": 12,
       "TARGET_HIT": 6,
-      "EXPIRED": 4
+      "EXPIRED": 4,
+      "PENDING_ENTRY": 1
     },
     "DOGE": {
       "STOPPED": 1
@@ -26,7 +28,8 @@
       "STOPPED": 8,
       "TARGET_HIT": 3,
       "EXPIRED": 2,
-      "TRAIL_STOPPED": 1
+      "TRAIL_STOPPED": 1,
+      "PENDING_ENTRY": 1
     }
   },
   "positions": [
@@ -1016,6 +1019,58 @@
       "atr_pct": 1.977723340401772,
       "confirmation": "CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं",
       "market_data_source": "Binance Spot 1h completed 1h PRO",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "BTC",
+      "contract": "BTC-7DEC26-46500-C",
+      "direction": "EARLY BUY CALL",
+      "status": "PENDING_ENTRY",
+      "stage": 0,
+      "entry": 1046.7531,
+      "peak": 1046.7531,
+      "last_premium": 664.5147000000001,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": -36.52,
+      "signal_time": "2026-12-06T13:17:35.278337+00:00",
+      "has_quality_metrics": true,
+      "rsi": 74.35487378314271,
+      "volume_ratio": 1.7428406724473346,
+      "candle_body_ratio": 0.32422922252010566,
+      "macd": 642.5652940214568,
+      "macd_signal": 443.6000325525205,
+      "macd_hist": 198.96526146893632,
+      "adx": 63.954990585537765,
+      "atr": 502.4214285714297,
+      "atr_pct": 1.0763282759161032,
+      "confirmation": "GOOD — ADX/MACD/Volume aligned",
+      "market_data_source": "KuCoin Spot 15m completed 15m",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-7DEC26-1440-P",
+      "direction": "EARLY BUY PUT",
+      "status": "PENDING_ENTRY",
+      "stage": 0,
+      "entry": 35.69075,
+      "peak": 35.69075,
+      "last_premium": 40.96047,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": 14.76,
+      "signal_time": "2026-12-06T13:17:41.129446+00:00",
+      "has_quality_metrics": true,
+      "rsi": 66.50196659715701,
+      "volume_ratio": 1.6223399330391155,
+      "candle_body_ratio": 0.13599999999999757,
+      "macd": 11.403701435404628,
+      "macd_signal": 9.31715721703628,
+      "macd_hist": 2.0865442183683474,
+      "adx": 38.403624641246026,
+      "atr": 11.877142857142903,
+      "atr_pct": 0.8284086164858727,
+      "confirmation": "CAUTION — MACD momentum signal की दिशा में confirm नहीं",
+      "market_data_source": "KuCoin Spot 15m completed 15m",
       "option_quote_source": "Deribit public options API"
     }
   ],
