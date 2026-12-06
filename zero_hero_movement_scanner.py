@@ -130,6 +130,13 @@ def scan_coin(coin, state, now):
             })
 
     movers.sort(key=lambda x: x["premium_change"], reverse=True)
+    # Dynamic gamma ranking: compare only currently rising, quoted contracts.
+    # This is a relative reference, not a fixed premium, candle, or indicator gate.
+    gamma_values = sorted(
+        float(x["gamma"]) for x in movers
+        if x.get("gamma") not in (None, "") and float(x["gamma"]) > 0
+    )
+    gamma_mid = gamma_values[(len(gamma_values) - 1) // 2] if gamma_values else None
     sent = 0
     for item in movers[:TOP_MOVERS_PER_COIN]:
         last = int(state["last_alert"].get(item["key"]) or 0)
@@ -156,7 +163,7 @@ def scan_coin(coin, state, now):
         state["last_alert"][item["key"]] = now
         sent += 1
 
-    print(f"{coin}: scanned {scanned} live-quoted contracts across all listed premium values; rising-premium candidates={len(movers)}; alerts={sent}")
+    print(f"{coin}: scanned {scanned} live-quoted contracts across all listed premium values; rising-premium candidates={len(movers)}; dynamic gamma reference={gamma_mid}; alerts={sent}")
     return sent
 
 
