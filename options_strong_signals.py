@@ -2,7 +2,7 @@
 """Server-side Telegram delivery for confirmed BTC/ETH/BNB/ZEC/DOGE option signals.
 
 Signal rules, option quote filters, and budget gate mirror index.html.
-Completed 15m candles determine direction, entry timing and risk metrics. Completed 1H candles provide market-direction context only and never block a 15m signal. No order is ever placed.
+Completed 15m candles determine direction, entry timing and risk metrics. CoinSwitch is preferred when executable quotes exist; supported public venues remain enabled for reference-only accuracy tracking. Completed 1H candles provide market-direction context only. No order is ever placed.
 """
 import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
