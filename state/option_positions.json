@@ -1261,8 +1261,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-06T13:17:35.278337+00:00",
-    "last_premium": 664.5147000000001,
-    "last_checked": "2026-12-06T13:40:12.435897+00:00"
+    "last_premium": 688.2723,
+    "last_checked": "2026-12-06T14:28:20.545038+00:00"
   },
   {
     "key": "ETH|ETH-7DEC26-1440-P|EARLY BUY PUT|1796562000000",
@@ -1303,8 +1303,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-06T13:17:41.129446+00:00",
-    "last_premium": 40.96047,
-    "last_checked": "2026-12-06T13:40:12.625904+00:00"
+    "last_premium": 32.79041,
+    "last_checked": "2026-12-06T14:28:22.132096+00:00"
   },
   {
     "key": "BTC|BTC-7DEC26-46000-C|EARLY BUY CALL|1796564700000",
@@ -1333,18 +1333,30 @@
     "accuracy_tracking_only": true,
     "entry": 1035.098325,
     "sl": 759.6884571428566,
-    "tp1": 1448.2131267857148,
-    "tp2": 1723.6229946428582,
-    "tp3": 2136.7377964285733,
-    "delta": 0.5115,
+    "tp1": 1384.2607077857149,
+    "tp2": 1649.4187596428583,
+    "tp3": 2047.1558374285732,
+    "delta": 0.49246,
     "delta_source": "LIVE_GREEKS",
-    "risk_unit": 275.4098678571433,
+    "risk_unit": 265.15805185714333,
     "risk_model": "DELTA_ATR_V1",
     "peak": 1035.098325,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "ACTIVE",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-06T14:09:29.291677+00:00"
+    "created_at": "2026-12-06T14:09:29.291677+00:00",
+    "paper_entry_price": 986.5236299999999,
+    "planned_sl": 759.6884571428566,
+    "planned_tp1": 1384.2607077857149,
+    "planned_tp2": 1649.4187596428583,
+    "planned_tp3": 2047.1558374285732,
+    "entry_confirmed_at": "2026-12-06T14:28:22.132203+00:00",
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "entry_level_alerted": true,
+    "last_5m_snapshot_bucket": "2026-12-06T14:25Z",
+    "last_5m_snapshot_premium": 917.6964,
+    "last_premium": 917.6964,
+    "last_checked": "2026-12-06T14:28:22.132261+00:00"
   },
   {
     "key": "ETH|ETH-7DEC26-1420-C|EARLY BUY CALL|1796564700000",
@@ -1384,6 +1396,8 @@
     "stage": 0,
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-06T14:09:35.625094+00:00"
+    "created_at": "2026-12-06T14:09:35.625094+00:00",
+    "last_premium": 29.226235000000003,
+    "last_checked": "2026-12-06T14:28:23.069607+00:00"
   }
 ]
