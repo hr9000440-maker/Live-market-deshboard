@@ -77,7 +77,7 @@ STATE_PATH = "state/jackpot_early_signals.json"
 BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
-MIN_PREMIUM_INR = 1.0
+MIN_PREMIUM_INR = 0.01
 MAX_PREMIUM_INR = 200.0
 MAX_SPREAD = 0.10
 
@@ -230,7 +230,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | filter rejects: " + ", ".join(f"{k}={v}" for k, v in rejects.items())
-    raise RuntimeError(f"live {wanted} contract ₹1–₹100 ASK premium, 0.2–70% OTM, positive OI/Volume और <=10% spread के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract ₹0–₹200 ASK premium, 0.2–70% OTM, positive OI/Volume और <=10% spread के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
