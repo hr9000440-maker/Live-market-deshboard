@@ -96,32 +96,32 @@ for symbol in COINS:
         prev_price,prev_e9=closes[-2],e9[-2]
         bullish=(price>e9[-1] and rv>=40 and rv<=82 and (price>prev_price or e9[-1]>=e21[-1]))
         bearish=(price<e9[-1] and rv>=18 and rv<=60 and (price<prev_price or e9[-1]<=e21[-1]))
-        direction="WAIT"
-        if bullish: direction="BUY / LONG"
-        elif bearish: direction="SELL / SHORT"
+        direction="NEUTRAL"
+        if bullish: direction="BULLISH"
+        elif bearish: direction="BEARISH"
 
         trs=[]
         for i in range(max(1,len(closes)-14),len(closes)):
             trs.append(max(highs[i]-lows[i],abs(highs[i]-closes[i-1]),abs(lows[i]-closes[i-1])))
         atr=sum(trs)/len(trs) if trs else 0
-        sl=price-1.2*atr if direction=="BUY / LONG" else price+1.2*atr if direction=="SELL / SHORT" else None
-        risk=abs(price-sl) if sl is not None else None
-        targets=[price+risk,price+2*risk,price+3*risk] if direction=="BUY / LONG" else [price-risk,price-2*risk,price-3*risk] if direction=="SELL / SHORT" else [None,None,None]
+        sl=None
+        targets=[None,None,None]
 
         prev=state.get(symbol,{})
-        new_signal=direction!="WAIT" and (prev.get("direction")!=direction or prev.get("candle")!=candle_ts)
+        new_signal=direction!="NEUTRAL" and (prev.get("direction")!=direction or prev.get("candle")!=candle_ts)
         delivered=True
         if new_signal:
             candle_time=datetime.datetime.fromtimestamp(candle_ts/1000,datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-            msg=(f"🚦 1-HOUR TRADE SIGNAL — {symbol}\n{direction}\nClosed 1H candle: {candle_time}\n"
-                 f"Entry: {price:.8g}\nStop Loss: {sl:.8g}\nTP1: {targets[0]:.8g}\nTP2: {targets[1]:.8g}\nTP3: {targets[2]:.8g}\n"
-                 f"EMA9: {e9[-1]:.8g} | EMA21: {e21[-1]:.8g} | RSI14: {rv:.1f}\nSignal only — no order placement.\nChecked: {now}")
+            msg=(f"🧭 1H MARKET DIRECTION — {symbol}\n{direction}\nClosed 1H candle: {candle_time}\n"
+                 f"Price: {price:.8g}\nEMA9: {e9[-1]:.8g} | EMA21: {e21[-1]:.8g} | RSI14: {rv:.1f}\n"
+                 "यह केवल बाजार की दिशा का संदर्भ है; BUY/SELL ट्रेड सिग्नल 15m कैंडल से बनता है। कोई order place नहीं होता।\n"
+                 f"Checked: {now}")
             delivered=send(msg)
         if not new_signal or delivered:
             state[symbol]={"direction":direction,"candle":candle_ts,"price":price,"ema9":e9[-1],"ema21":e21[-1],"rsi":rv,"entry":price,"sl":sl,"tp1":targets[0],"tp2":targets[1],"tp3":targets[2],"checked":now}
         else:
             print(f"{symbol}: delivery failed; will retry")
-        print(f"{symbol}: {direction}; price={price}; RSI={rv:.1f}")
+        print(f"{symbol}: 1H market bias={direction}; price={price}; RSI={rv:.1f}")
     except Exception as exc:
         data_errors+=1
         print(f"{symbol}: DATA ERROR: {exc}")
