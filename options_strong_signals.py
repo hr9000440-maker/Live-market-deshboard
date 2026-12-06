@@ -212,7 +212,11 @@ def confirmed_signal(coin):
     lows = [float(x[3]) for x in closed]
     volumes = [float(x[5]) for x in closed]
     close = closes[-1]
-    hourly_bias = hourly_market_bias(coin)
+    try:
+        hourly_bias = hourly_market_bias(coin)
+    except Exception as exc:
+        hourly_bias = {"direction": "UNAVAILABLE", "source": "1H feed unavailable"}
+        print(f"{coin}: 1H trend context unavailable; 15m signal continues: {str(exc)[:120]}")
     history = closes[-220:]
     # EMA/RSI/MACD/ADX are context only; short history must not block a directional 15m alert.
     e9, e21 = ema(history, 9), ema(history, 21)
@@ -524,6 +528,7 @@ def main():
                 f"Quality: volume {signal['volume_ratio']:.2f}x average | candle body {signal['body_ratio']*100:.0f}%\n"
                 f"MACD: {signal['macd']:.4f} | Signal: {signal['macd_signal']:.4f} | Histogram: {signal['macd_hist']:.4f}\\n"
                 f"ADX 14: {signal['adx']:.1f} (trend strength) | ATR 14: {signal['atr']:.4f} ({signal['atr_pct']:.2f}% volatility)\\n"
+                f"1H market direction (context only): {signal[\"market_bias_1h\"]}\\n"
                 f"Confirmation: {confirmation}\\n"
                 f"15m signal source: {signal['source']}\n"
                 "LIMIT price is a suggestion at current ASK; quote may change. Signal only — कोई order अपने-आप place नहीं होगा।"
