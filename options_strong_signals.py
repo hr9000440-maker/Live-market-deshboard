@@ -574,6 +574,19 @@ def main():
                 reason = "provider access denied/unavailable" if provider_access_denied else "no eligible live option quote"
                 print(coin + ": SKIPPED — " + reason + "; no alert sent: " + message)
                 continue
+            # A transient per-coin public market-data outage must not cancel
+            # scans for the remaining assets. Keep Telegram delivery failures fatal.
+            isolated_feed_outage = (
+                coin in ("MNT", "DOGE")
+                and ("Public data request failed after retries" in message
+                     or "HTTP 502" in message or "HTTP 503" in message
+                     or "market data unavailable" in message.lower())
+            )
+            if isolated_feed_outage:
+                skipped += 1
+                print(coin + ": SKIPPED — temporary public market-data outage; other coins continue: " + message,
+                      file=sys.stderr)
+                continue
             errors += 1
             print(coin + ": ERROR: " + message, file=sys.stderr)
             import traceback
