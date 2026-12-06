@@ -14,7 +14,7 @@ OPTION_API = "https://live-market-deshboard.onrender.com/api/options/{coin}"
 BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR_BUFFER = 95.0
-STATE_PATH = "state/option_telegram_signals.json"
+STATE_PATH = "state/option_telegram_signals.json"  # persistent dedupe across fallback-provider accuracy scans
 
 
 def get_json(url, timeout=20):
