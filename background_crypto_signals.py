@@ -227,7 +227,7 @@ def main():
            f"TP3 (5× ATR): {chosen['tp3']:.8g}\nTP4 (8× ATR): {chosen['tp4']:.8g}\n"
            f"ATR 14: {chosen['atr']:.8g} | 15m move vs previous close: {chosen['move_pct']:.3f}%\n"
            f"RSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\n"
-           f"Closed 15m candle UTC: {chosen['candle']}\n"
+           f"1H market direction (context only): {chosen['market_bias_1h']}\nClosed 15m candle UTC: {chosen['candle']}\n"
            "Targets are ATR-based projections, not guaranteed; monitor each new 15m close. Signal only; no orders." + budget_warning)
       one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
                 f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP4 {chosen['tp4']:.8g} | "
