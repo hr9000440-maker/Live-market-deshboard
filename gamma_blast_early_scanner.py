@@ -207,9 +207,8 @@ def main():
             underlying=float(payload.get("underlying") or 0)
             if underlying<=0: raise RuntimeError("underlying quote missing")
             source = str(payload.get("source") or "")
-            if "coinswitch" not in source.lower():
-                print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed; no Gamma Blast trade alert")
-                continue
+            if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or not payload.get("rows"):
+                raise RuntimeError("किसी उपलब्ध venue से option-chain rows नहीं मिलीं")
             side=trig["side"] if trig else None
             # Snapshot each side independently; a missing CALL must not block a valid PUT (or vice versa).
             available_sides=set()
@@ -260,11 +259,12 @@ def main():
                     f"MACD histogram: {trig['macd_hist']:.6g} | ADX: {trig['adx']:.1f} | Supertrend: {trig['supertrend']}\n"
                     + (f"Option risk: 1R = 15m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n" if risk_unit > 0 else f"Delta unavailable; underlying SL: {underlying_sl:.4f} | underlying TP1/2/3: {underlying_targets[0]:.4f}/{underlying_targets[1]:.4f}/{underlying_targets[2]:.4f} USD\n")
                     + f"1H market direction (context only): {trig['market_bias_1h']}\n"
-                     + f"Sources: {trig['sources']} + {payload.get('source','unknown')}\n"
+                     + f"Underlying source: {trig['sources']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
                     + "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m closed-candle trigger; no order is placed."
                 )
                 telegram(message)
                 state["alerts"][alert_key]=candle_stamp
+                state["alerts"][alert_key+"|source"]=str(payload.get("source") or "unknown")
                 sent+=1
             if trig and side not in available_sides:
                 print(coin+": "+trig["direction"]+" trigger found, but matching option side failed liquidity/quote filters")
