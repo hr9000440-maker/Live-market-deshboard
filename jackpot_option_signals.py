@@ -354,6 +354,11 @@ def main():
             if "कोई OTM live-provider contract नहीं मिला" in message:
                 print(coin + ": SKIPPED — " + message + "; no alert sent")
                 continue
+            # A stale/future candle is a coin-local safety skip, not a reason
+            # to suppress valid scans for the other supported assets.
+            if "5m market candle stale/future" in message:
+                print(coin + ": SKIPPED — stale/future 5m candle; other coins continue")
+                continue
             errors += 1
             print(coin + ": JACKPOT ERROR: " + message, file=sys.stderr)
 
