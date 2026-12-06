@@ -293,9 +293,9 @@ def main():
                 + ("Risk notes: " + ", ".join(option["risk_notes"]) + "\n" if option["risk_notes"] else "Risk notes: कोई अतिरिक्त quote/Gamma/Delta चेतावनी नहीं; नुकसान का जोखिम बना रहता है।\n")
                 + f"RSI14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 + f"Volume: {signal['volume_ratio']:.2f}x 20-candle average | EMA gap: {signal['spread_pct']:.2f}%\n"
-                + f"15m closed-candle source: {signal['source']} | Option source: {quote_source}\n"
+                + f"15m closed-candle source: {signal['source']} | REFERENCE OPTION FEED: {quote_source} (CoinSwitch execution price नहीं)\n"
                 + f"1H market direction (context only): {signal['market_bias_1h']}\n"
-                + "₹1–₹100 premium band; live OTM quote only. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
+                + "₹1–₹100 premium band; external venue quote is for accuracy/paper tracking only, not CoinSwitch execution. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
                 + "Signal only — कोई order अपने-आप place नहीं होगा।"
             )
 
