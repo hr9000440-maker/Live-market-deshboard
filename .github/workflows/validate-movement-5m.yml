@@ -1,5 +1,15 @@
-name: Validate movement-first 5m scanners
+name: Validate movement-first 15m scanners
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'background_crypto_signals.py'
+      - 'options_strong_signals.py'
+      - 'jackpot_option_signals.py'
+      - 'gamma_blast_early_scanner.py'
+      - 'jackpot_early_option_signals.py'
+      - 'monitor.py'
+      - 'index.html'
   pull_request:
     paths:
       - 'background_crypto_signals.py'
