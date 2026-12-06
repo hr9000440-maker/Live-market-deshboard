@@ -99,7 +99,9 @@ def scan_coin(coin, state, now):
         # Only reject impossible/unexecutable quotes; no premium or spread band.
         if bid < 0 or ask <= 0 or ask < bid:
             continue
-        observed = mark if mark > 0 else (bid + ask) / 2.0
+        observed = (bid + ask) / 2.0 if ask > 0 else mark
+        if observed <= 0:
+            observed = mark
         if observed <= 0:
             continue
         scanned += 1
