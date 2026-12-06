@@ -528,7 +528,7 @@ def main():
                 f"Quality: volume {signal['volume_ratio']:.2f}x average | candle body {signal['body_ratio']*100:.0f}%\n"
                 f"MACD: {signal['macd']:.4f} | Signal: {signal['macd_signal']:.4f} | Histogram: {signal['macd_hist']:.4f}\\n"
                 f"ADX 14: {signal['adx']:.1f} (trend strength) | ATR 14: {signal['atr']:.4f} ({signal['atr_pct']:.2f}% volatility)\\n"
-                f"1H market direction (context only): {signal[\"market_bias_1h\"]}\\n"
+                f"1H market direction (context only): {signal['market_bias_1h']}\n"
                 f"Confirmation: {confirmation}\\n"
                 f"15m signal source: {signal['source']}\n"
                 "LIMIT price is a suggestion at current ASK; quote may change. Signal only — कोई order अपने-आप place नहीं होगा।"
