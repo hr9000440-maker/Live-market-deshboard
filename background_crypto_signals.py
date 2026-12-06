@@ -12,13 +12,13 @@ except Exception:
 def save_state():
     with open(STATE_FILE,"w") as f: json.dump(STATE,f)
 
-def candles(symbol, interval="115m"):
+def candles(symbol, interval="15m"):
     """Return completed perpetual-futures candles for the requested timeframe."""
-    if interval not in ("115m", "1h"):
+    if interval not in ("15m", "1h"):
         raise ValueError("Unsupported futures interval: " + str(interval))
     pair = symbol + "USDT"
-    duration_ms = 900000 if interval == "115m" else 3600000
-    bybit_interval = "15" if interval == "115m" else "60"
+    duration_ms = 900000 if interval == "15m" else 3600000
+    bybit_interval = "15" if interval == "15m" else "60"
     gate_interval = interval
     errors = []
     try:
@@ -71,7 +71,7 @@ def candles(symbol, interval="115m"):
 
 
 def hourly_market_bias(symbol):
-    """Read-only 1H trend context; never gates a 115m trade signal."""
+    """Read-only 1H trend context; never gates a 15m trade signal."""
     rows = candles(symbol, "1h")
     if len(rows) < 30:
         raise RuntimeError("1H trend context has too few completed candles")
@@ -120,7 +120,7 @@ def minimum_order_cost_inr(coin, entry):
     return minimum_usd*USD_INR_BUFFER
 
 def analyze(coin):
-    rows=candles(coin, "115m"); c=[float(x[4]) for x in rows]
+    rows=candles(coin, "15m"); c=[float(x[4]) for x in rows]
     o=[float(x[1]) for x in rows]; h=[float(x[2]) for x in rows]; l=[float(x[3]) for x in rows]
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
     hourly_bias=hourly_market_bias(coin)
@@ -144,7 +144,7 @@ def analyze(coin):
     return {"side":side,"entry":entry,"sl":sl,"tp1":tp1,"tp2":tp2,"tp3":tp3,"tp4":tp4,
       "atr":atr,"move_pct":((entry-previous_close)/max(previous_close,1e-12))*100,
       "rsi":rv,"ema9":e9,"ema21":e21,"open":o[-1],"previous_close":previous_close,
-      "candle":int(rows[-1][0]),"interval":"115m","market_bias_1h":hourly_bias["direction"]}
+      "candle":int(rows[-1][0]),"interval":"15m","market_bias_1h":hourly_bias["direction"]}
 
 def send(msg):
     names = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN", "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
