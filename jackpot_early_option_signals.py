@@ -406,7 +406,8 @@ def main():
                 + (f"Risk unit: {risk_unit:.6f} USD | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n" if risk_unit > 0 else f"Risk: Delta unavailable; premium R targets not estimated | Gamma: {gamma:.6g}\n")
                 + f"OI: {option['oi']:.4g} | Volume: {option['volume']:.4g} | 15m Volume ratio: {sig['volume_ratio']:.2f}x\n"
                 + f"RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f}\n"
-                + f"15m confirmation RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
+                + f"15m RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
+                + f"1H market direction (context only): {sig['market_bias_1h']}\n"
                 + "Signal: ZERO HERO STRONG BUY | Dashboard confirmed direction\n"
                 + f"Data: {sig['source']} | Options: {payload.get('source','unknown')}\n"
                 + "15m closed-candle direction + live option quote + liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
