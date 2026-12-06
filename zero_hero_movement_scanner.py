@@ -151,8 +151,22 @@ def scan_coin(coin, state, now):
             f"{item['underlying_change']:+.4f}% since previous scan"
             if item["underlying_change"] is not None else "baseline not yet available"
         )
+        try:
+            gamma_value = float(item.get("gamma") or 0)
+        except (TypeError, ValueError):
+            gamma_value = 0.0
+        aligned_underlying = (
+            item["underlying_change"] is not None
+            and ((item["side"] == "CALL" and item["underlying_change"] > 0)
+                 or (item["side"] == "PUT" and item["underlying_change"] < 0))
+        )
+        is_gamma_blast = bool(
+            gamma_mid is not None and gamma_value > 0
+            and gamma_value >= gamma_mid and aligned_underlying
+        )
+        alert_type = "GAMMA BLAST — LIVE MOVEMENT ALERT" if is_gamma_blast else "ZERO HERO — LIVE MOVEMENT ALERT"
         message = (
-            "🚀 ZERO HERO — LIVE MOVEMENT ALERT\n"
+            "🚀 " + alert_type + "\n"
             f"Coin: {coin} | Side: BUY {item['side']}\n"
             f"Contract: {item['name']} | Expiry: {item['expiry']}\n"
             f"Underlying: {underlying:.8g} USD | Move: {underlying_text}\n"
