@@ -484,9 +484,8 @@ def main():
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             source = str(payload.get("source") or "")
-            if "coinswitch" not in source.lower():
-                print(coin + ": CoinSwitch PRO option quotes are not verified; external reference source " + (source or "unknown") + " suppressed")
-                continue
+            if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or not payload.get("rows"):
+                raise RuntimeError("किसी उपलब्ध venue से option-chain rows नहीं मिलीं")
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
                 raise RuntimeError("Options gateway underlying price unavailable")
@@ -523,7 +522,7 @@ def main():
                 f"🏁 Final target (4R): {option['tp3']:.4f} USD\n"
                 f"Risk unit: {option['risk_unit']:.4f} USD | Delta: {option['delta']:.4f} ({option['delta_source']})\n"
                 f"Spread: {option['spread']*100:.2f}% (max 10%) | {cost_line}\n"
-                f"Option quote source: {quote_source} (CoinSwitch price not live-verified)\n"
+                f"REFERENCE OPTION FEED: {quote_source} — CoinSwitch execution price नहीं; accuracy/paper tracking only\n"
                 f"RSI 14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
                 f"Quality: volume {signal['volume_ratio']:.2f}x average | candle body {signal['body_ratio']*100:.0f}%\n"
                 f"MACD: {signal['macd']:.4f} | Signal: {signal['macd_signal']:.4f} | Histogram: {signal['macd_hist']:.4f}\\n"
@@ -568,7 +567,7 @@ def main():
                     "signal_atr_pct": signal["atr_pct"],
                     "signal_confirmation": confirmation,
                     "market_data_source": signal["source"],
-                    "source": quote_source, "entry": option["entry"],
+                    "source": quote_source, "execution_venue": "NOT COINSWITCH", "accuracy_tracking_only": True, "entry": option["entry"],
                     "sl": option["sl"], "tp1": option["tp1"],
                     "tp2": option["tp2"], "tp3": option["tp3"],
                     "delta": option["delta"], "delta_source": option["delta_source"],
