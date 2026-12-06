@@ -24,7 +24,7 @@ MIN_OTM_PCT = 0.2
 SNAPSHOT_LIMIT = 12
 
 def klines(coin, limit=300):
-    """Fetch spot 115m candles only and return completed rows."""
+    """Fetch spot 15m candles only and return completed rows."""
     symbol = coin + "USDT"
     duration_ms = 900000
     urls = [
