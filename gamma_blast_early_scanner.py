@@ -2,11 +2,11 @@
 """Independent Gamma Blast early detector. Alert-only; never places orders.
 # Completed-5m deployment verification trigger: 2026-12-04
 
-Uses completed 5m underlying candles exclusively for direction and ATR, plus live option bid/ask, OI/volume and premium movement.
+Uses completed 15m underlying candles exclusively for direction and ATR, plus live option bid/ask, OI/volume and premium movement.
 """
 import json, os, time
 from datetime import datetime, timezone
-from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms
+from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms, hourly_market_bias
 from option_risk import resolve_option_delta
 from jackpot_early_option_signals import macd, adx_value, supertrend_direction
 
@@ -24,12 +24,12 @@ MIN_OTM_PCT = 0.2
 SNAPSHOT_LIMIT = 12
 
 def klines(coin, limit=300):
-    """Fetch spot 5m candles only and return completed rows."""
+    """Fetch spot 115m candles only and return completed rows."""
     symbol = coin + "USDT"
-    duration_ms = 300000
+    duration_ms = 900000
     urls = [
-        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?symbol=" + coin + "-USDT&type=5min", True),
-        ("Binance", "https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=5m&limit=" + str(limit), False),
+        ("KuCoin", "https://api.kucoin.com/api/v1/market/candles?symbol=" + coin + "-USDT&type=15min", True),
+        ("Binance", "https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=15m&limit=" + str(limit), False),
         ("Binance data-api", "https://data-api.binance.vision/api/v3/klines?symbol=" + symbol + "&interval=5m&limit=" + str(limit), False),
     ]
     errors = []
@@ -55,7 +55,7 @@ def klines(coin, limit=300):
                 rows.append([ts,op,high,low,close,vol,ts+duration_ms-1])
             rows.sort(key=lambda row: row[0])
             closed = [row for row in rows if row[0]+duration_ms <= now_ms]
-            if len(closed) >= 220 and now_ms-(closed[-1][0]+duration_ms) <= 10*60*1000:
+            if len(closed) >= 220 and now_ms-(closed[-1][0]+duration_ms) <= 30*60*1000:
                 return closed, name + " completed 5m"
             errors.append(name + ": insufficient/stale completed 5m candles")
         except Exception as exc:
@@ -102,11 +102,16 @@ def market_trigger(coin):
     ml, ms, mh = macd(closes)
     adx = adx_value(highs, lows, closes)
     st = supertrend_direction(highs, lows, closes)
+    try:
+        h1 = hourly_market_bias(coin).get("direction", "UNAVAILABLE")
+    except Exception as exc:
+        h1 = "UNAVAILABLE"
+        print(f"{coin}: 1H trend context unavailable; 15m Gamma scan continues: {str(exc)[:120]}")
     return {"side":"C" if "CALL" in direction else "P","direction":direction,
         "price":close,"rsi":rv,"ema9":e9,"ema21":e21,"atr":atr,
         "volume_ratio":vol_ratio,"candle_time":int(last[0]),"sources":source,
         "body_ratio":body,"macd":ml,"macd_signal":ms,"macd_hist":mh,
-        "adx":adx,"supertrend":st}
+        "adx":adx,"supertrend":st,"market_bias_1h":h1}
 
 
 def pick_contract(payload, side, underlying):
@@ -228,7 +233,7 @@ def main():
                 vol_delta=max(0,opt["volume"]-float(prev.get("volume") or 0)) if prev else 0.0
                 oi_delta=(opt["oi"]/float(prev.get("oi") or opt["oi"])-1) if prev and float(prev.get("oi") or 0)>0 else 0.0
                 # No separate premium-momentum/indicator confirmation gate: the same
-                # completed-5m movement trigger as standard options is sufficient.
+                # completed-15m movement trigger as standard options is sufficient.
                 if opt["spread"] > MAX_SPREAD or (opt["oi"]<=0 and opt["volume"]<=0): continue
                 alert_key=key+"|"+trig["direction"]
                 candle_stamp=str(trig["candle_time"])
