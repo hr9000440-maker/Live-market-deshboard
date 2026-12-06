@@ -47,7 +47,7 @@ jobs:
             git add state/option_positions.json
             git commit -m "Update strong option position ledger"
             for attempt in 1 2 3 4 5; do
-              git pull --rebase origin main
+              git pull --rebase --autostash origin main
               if git push origin HEAD:main; then
                 exit 0
               fi
