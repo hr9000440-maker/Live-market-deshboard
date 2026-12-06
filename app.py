@@ -311,14 +311,20 @@ def crypto_options(coin):
     # Keep CoinSwitch first choice, but a catalogue without an executable
     # two-sided quote must not suppress the already-supported public venues.
     if rows:
-        has_executable_quote = any(
-            isinstance(row, dict)
-            and float(row.get("bid_price") or 0) > 0
-            and float(row.get("ask_price") or 0) >= float(row.get("bid_price") or 0)
-            and float(row.get("ask_price") or 0) > 0
-            and (float(row.get("open_interest") or 0) > 0 or float(row.get("volume") or 0) > 0)
-            for row in rows
-        )
+        has_executable_quote = False
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            try:
+                bid = float(row.get("bid_price") or 0)
+                ask = float(row.get("ask_price") or 0)
+                oi = float(row.get("open_interest") or 0)
+                volume = float(row.get("volume") or 0)
+            except (TypeError, ValueError):
+                continue
+            if bid > 0 and ask >= bid and ask > 0 and (oi > 0 or volume > 0):
+                has_executable_quote = True
+                break
         if not has_executable_quote:
             errors.append("CoinSwitch returned contracts without executable live bid/ask plus OI/volume; trying public venue fallback")
             rows = []
