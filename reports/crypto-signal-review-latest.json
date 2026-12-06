@@ -1,14 +1,14 @@
 {
-  "generated_at_utc": "2026-12-06T12:51:54.939745+00:00",
+  "generated_at_utc": "2026-12-06T18:44:23.160937+00:00",
   "total_signals": 72,
   "missed_move_audit": {
-    "detected_large_moves": 818,
-    "missed_moves_without_matching_signal": 783,
+    "detected_large_moves": 852,
+    "missed_moves_without_matching_signal": 817,
     "by_coin": {
-      "BNB": 93,
-      "BTC": 146,
-      "ETH": 112,
-      "ZEC": 432
+      "BNB": 100,
+      "BTC": 153,
+      "ETH": 119,
+      "ZEC": 445
     },
     "thresholds": {
       "15m_body_move_pct": 0.75,
