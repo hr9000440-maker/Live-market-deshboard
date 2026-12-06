@@ -123,7 +123,11 @@ def analyze(coin):
     rows=candles(coin, "15m"); c=[float(x[4]) for x in rows]
     o=[float(x[1]) for x in rows]; h=[float(x[2]) for x in rows]; l=[float(x[3]) for x in rows]
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
-    hourly_bias=hourly_market_bias(coin)
+    try:
+        hourly_bias=hourly_market_bias(coin)
+    except Exception as exc:
+        hourly_bias={"direction":"UNAVAILABLE"}
+        print(f"{coin}: 1H trend context unavailable; 15m futures signal continues: {str(exc)[:120]}")
     tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(max(1,len(rows)-14),len(rows))]
     atr=sum(tr)/max(1,len(tr)); side="WAIT"
     previous_close=c[-2]
@@ -211,7 +215,7 @@ def main():
       # it is venue/account-specific and Binance exchangeInfo may return HTTP 451
       # in restricted regions. Such metadata must never add noise or affect signals.
       budget_warning = "\nℹ️ Minimum order rules not checked (signal-only alert; no orders placed).";
-      typ="MOVEMENT 5M"
+      typ="MOVEMENT 15M"
       stamp=f"{typ}|{chosen['side']}|{chosen['candle']}"
       key=f"signal_{coin}"
       if STATE.get(key)==stamp:
