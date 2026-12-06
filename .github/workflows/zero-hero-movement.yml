@@ -1,0 +1,61 @@
+name: Zero Hero Unbounded Movement Scanner
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'zero_hero_movement_scanner.py'
+      - 'options_strong_signals.py'
+      - '.github/workflows/zero-hero-movement.yml'
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: zero-hero-movement-scanner
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Restore movement snapshots
+        uses: actions/cache/restore@v4
+        with:
+          path: state/zero_hero_movement.json
+          key: zero-hero-movement-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: zero-hero-movement-
+      - name: Validate scanner syntax
+        run: python3 -m py_compile zero_hero_movement_scanner.py options_strong_signals.py
+      - name: Run unbounded premium movement scan
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
+          TELEGRAM_BOT_TOKAN: ${{ secrets.TELEGRAM_BOT_TOKAN }}
+          TELEGRAM_BOT_FATHER: ${{ secrets.TELEGRAM_BOT_FATHER }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 zero_hero_movement_scanner.py
+      - name: Commit movement snapshots
+        if: always()
+        run: |
+          if [[ -n "$(git status --porcelain state/zero_hero_movement.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/zero_hero_movement.json
+            git commit -m "Update Zero Hero movement snapshots"
+            git push origin HEAD:main
+          fi
+      - name: Ensure snapshot state exists
+        if: always()
+        run: |
+          mkdir -p state
+          if [[ ! -f state/zero_hero_movement.json ]]; then printf '{}\n' > state/zero_hero_movement.json; fi
+      - name: Save movement snapshots
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state/zero_hero_movement.json
+          key: zero-hero-movement-${{ github.run_id }}-${{ github.run_attempt }}
