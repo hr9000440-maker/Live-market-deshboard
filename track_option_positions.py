@@ -279,14 +279,25 @@ def main():
             effective_stop = max(sl, active_trail) if stage >= 1 else sl
             if premium <= effective_stop:
                 if stage >= 1:
-                    msg=(f"📣 OPTION RESULT — 🔒 TRAILING SL HIT — EXIT\n{coin} {p['contract']}\n"
-                         f"Entry: {entry:.4f} USD\nPeak Premium: {peak:.4f} USD\n"
-                         f"Current Premium: {premium:.4f} USD\nTrailing SL: {effective_stop:.4f} USD\n"
-                         f"Result: {move_pct:+.2f}% premium change\n"
-                         "Signal closed for tracking. No order was placed.")
+                    msg=(f"📣 OPTION RESULT — 🔒 TRAILING SL HIT — EXIT\\n"
+                         f"Coin: {coin}\\n"
+                         f"Contract: {p['contract']}\\n"
+                         f"Entry: {entry:.4f} USD\\n"
+                         f"सबसे अच्छा Premium: {peak:.4f} USD\\n"
+                         f"अभी का Premium: {premium:.4f} USD\\n"
+                         f"Trailing SL: {effective_stop:.4f} USD\\n"
+                         f"Entry से बदलाव: {move_pct:+.2f}%\\n"
+                         "यह tracking में बंद हुआ है। कोई ऑर्डर नहीं लगाया गया।")
                     p["status"]="TRAIL_STOPPED"
                 else:
-                    msg=f"📣 OPTION RESULT — 🛑 INITIAL SL HIT — EXIT\n{coin} {p['contract']}\nEntry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nSL: {sl:.4f} USD\nResult: {move_pct:+.2f}% premium change\nSignal closed for tracking. No order was placed."
+                    msg=(f"📣 OPTION RESULT — 🛑 INITIAL SL HIT — EXIT\\n"
+                         f"Coin: {coin}\\n"
+                         f"Contract: {p['contract']}\\n"
+                         f"Entry: {entry:.4f} USD\\n"
+                         f"अभी का Premium: {premium:.4f} USD\\n"
+                         f"Stop Loss: {sl:.4f} USD\\n"
+                         f"Entry से बदलाव: {move_pct:+.2f}%\\n"
+                         "यह tracking में बंद हुआ है। कोई ऑर्डर नहीं लगाया गया।")
                     p["status"]="STOPPED"
                 p["risk_stage"]=3
             elif premium>=tp3 and stage<3:
