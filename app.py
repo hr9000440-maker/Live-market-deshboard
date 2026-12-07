@@ -300,7 +300,7 @@ def deribit_options(coin):
             return response
     try:
         from deribit_api import fetch_options_chain
-        payload = fetch_options_chain(coin, max_contracts=60)
+        payload = fetch_options_chain(coin, max_contracts=200)
         with _deribit_options_lock:
             _deribit_options_cache[coin] = (time.monotonic(), payload)
         response = make_response(jsonify(payload))
