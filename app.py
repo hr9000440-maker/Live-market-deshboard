@@ -1689,3 +1689,46 @@ def files(filename):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "10000"))
     app.run(host="0.0.0.0", port=port)
+
+
+
+@app.get("/api/ai-hacker/paper-audit")
+def ai_hacker_paper_audit():
+    """Separate read-only AI Hacker audit; never creates or submits live signals."""
+    from ai_hacker_data_bridge import audit_coin
+    from ai_hacker_news import analyze_news
+    results = {}
+    with app.test_client() as client:
+        for coin in ("BTC", "ETH", "BNB", "ZEC"):
+            option_payload = None
+            try:
+                option_response = client.get("/api/options/" + coin)
+                if option_response.status_code == 200:
+                    option_payload = option_response.get_json(silent=True)
+            except Exception:
+                option_payload = None
+            try:
+                fundamentals, news_report = analyze_news(coin)
+                results[coin] = audit_coin(
+                    _fetch_json, coin, option_payload=option_payload,
+                    fundamentals=fundamentals
+                )
+                results[coin]["fundamental_news"] = news_report
+            except Exception as exc:
+                results[coin] = {
+                    "coin": coin,
+                    "mode": "PAPER_ONLY",
+                    "status": "DATA_REJECTED",
+                    "eligible": False,
+                    "score": 0,
+                    "errors": [str(exc)[:180]],
+                }
+    return jsonify({
+        "mode": "AI_HACKER_SEPARATE_PAPER_LAB",
+        "updated_at": _utc_now(),
+        "live_orders": "DISABLED",
+        "live_scanner_modified": False,
+        "fundamental_data": "MULTI_SOURCE_RSS_NEWS_RISK_CHECK; ON_CHAIN_NOT_CONNECTED",
+        "coins": results,
+        "note": "यह केवल अलग Paper Lab की डेटा/गुणवत्ता जाँच है। Option proxy में upstream quote timestamp उपलब्ध न होने पर chain को valid नहीं माना जाता। Fundamental provider जुड़ने तक कोई strong candidate जारी नहीं होगा।",
+    })
