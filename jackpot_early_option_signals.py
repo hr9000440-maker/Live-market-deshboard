@@ -314,9 +314,17 @@ def monitor_positions(coin, payload, underlying, sig, state):
         call = pos["direction"] == "CALL"
         old_best = float(pos["best_underlying"])
         old_stop = float(pos["trail_underlying"])
-        best = max(old_best, market) if call else min(old_best, market)
+        # Trail only from the latest completed 5m candle, not noisy live ticks.
+        last5 = closed5[-1] if closed5 else None
+        best = (max(old_best, float(last5[2])) if call else min(old_best, float(last5[3]))) if last5 else old_best
         candidate = best - 1.2 * atr if call else best + 1.2 * atr
         stop = max(old_stop, candidate) if call else min(old_stop, candidate)
+        # SL is confirmed only by a completed 5m close; candle wicks/live ticks do not force exit.
+        sl_check_price = float(last5[4]) if last5 else market
+        rows15, _ = candles(coin, "15m")
+        now15 = int(time.time() * 1000)
+        closed15 = [x for x in rows15 if int(float(x[0])) + 900000 <= now15]
+        tp_check_price = float(closed15[-1][4]) if closed15 else market
         pos.update({"best_underlying": best, "trail_underlying": stop, "atr": atr, "last_bid": bid})
         targets = pos["targets"]
         stage = int(pos.get("target_stage", 0))
@@ -328,7 +336,7 @@ def monitor_positions(coin, payload, underlying, sig, state):
         entry_premium = float(pos.get("entry_premium") or 0)
         profit_pct = ((bid_usd / entry_premium) - 1.0) * 100.0 if entry_premium > 0 else None
         profit_text = f"{profit_pct:+.2f}%" if profit_pct is not None else "N/A"
-        while stage < len(targets) and (market >= targets[stage] if call else market <= targets[stage]):
+        while stage < len(targets) and (tp_check_price >= targets[stage] if call else tp_check_price <= targets[stage]):
             hit_target = stage + 1
             stage += 1
             next_target = targets[stage] if stage < len(targets) else (best + 5.0 * atr if call else best - 5.0 * atr)
@@ -346,7 +354,7 @@ def monitor_positions(coin, payload, underlying, sig, state):
         pos["target_stage"] = stage
         if stage >= len(targets):
             targets.append(best + (5.0 * atr if call else -5.0 * atr))
-        stopped = market <= stop if call else market >= stop
+        stopped = sl_check_price <= stop if call else sl_check_price >= stop
         if stopped:
             pos["status"] = "CLOSED"
             telegram(
