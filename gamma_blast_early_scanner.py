@@ -6,7 +6,7 @@ Uses completed 15m underlying candles exclusively for direction and ATR, plus li
 """
 import json, os, time
 from datetime import datetime, timezone
-from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms, hourly_market_bias, candles
+from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms, hourly_market_bias, candles, five_minute_reversal_signal
 from option_risk import resolve_option_delta
 from jackpot_early_option_signals import macd, adx_value, supertrend_direction
 
@@ -237,7 +237,11 @@ def main():
     sent=0
     for coin in COINS:
         try:
-            trig=market_trigger(coin)
+            trig=five_minute_reversal_signal(coin)
+            if trig:
+                print(coin + ": 5m reversal breakout overrides opposite 15m bias for early reversal capture")
+            else:
+                trig=market_trigger(coin)
             payload=get_json(OPTION_API.format(coin=coin),timeout=20)
             underlying=float(payload.get("underlying") or 0)
             if underlying<=0: raise RuntimeError("underlying quote missing")
