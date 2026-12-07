@@ -77,11 +77,11 @@ def rsi(values, period=14):
 
 def candles(coin, interval="15m"):
     """Read SPOT candles; 15m drives signals and 1h is trend context only."""
-    if interval not in ("1m", "15m", "1h"):
+    if interval not in ("1m", "5m", "15m", "1h"):
         raise ValueError("Unsupported candle interval: " + str(interval))
     symbol = coin + "USDT"
-    duration_ms = {"1m": 60000, "15m": 900000, "1h": 3600000}[interval]
-    kucoin_type = {"1m": "1min", "15m": "15min", "1h": "1hour"}[interval]
+    duration_ms = {"1m": 60000, "5m": 300000, "15m": 900000, "1h": 3600000}[interval]
+    kucoin_type = {"1m": "1min", "5m": "5min", "15m": "15min", "1h": "1hour"}[interval]
     errors = []
     try:
         url = "https://api.kucoin.com/api/v1/market/candles?" + urllib.parse.urlencode({
