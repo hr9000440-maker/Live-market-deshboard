@@ -39,7 +39,7 @@ def _number(value):
         return 0.0
 
 
-def fetch_options_chain(currency="ETH", max_contracts=60):
+def fetch_options_chain(currency="ETH", max_contracts=200):
     currency = str(currency).upper()
     if currency not in ("ETH", "BTC"):
         raise ValueError("Unsupported Deribit options currency")
