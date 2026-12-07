@@ -1999,13 +1999,13 @@
     "delta_source": "IV_BLACK_SCHOLES_ESTIMATE",
     "risk_unit": 223.44935582122253,
     "risk_model": "DELTA_ATR_V1",
-    "peak": 941.5799650000001,
-    "stage": 0,
+    "peak": 1204.819665,
+    "stage": 1,
     "status": "ACTIVE",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-06T18:53:29.528018+00:00",
-    "last_premium": 791.5546800000001,
-    "last_checked": "2026-12-07T01:58:13.003461+00:00",
+    "last_premium": 1204.819665,
+    "last_checked": "2026-12-07T02:59:20.619940+00:00",
     "paper_entry_price": 858.43996,
     "planned_sl": 758.8833475939248,
     "planned_tp1": 1193.613993731834,
@@ -2014,8 +2014,9 @@
     "entry_confirmed_at": "2026-12-07T00:32:53.986786+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_5m_snapshot_bucket": "2026-12-07T01:55Z",
-    "last_5m_snapshot_premium": 791.5546800000001
+    "last_5m_snapshot_bucket": "2026-12-07T02:55Z",
+    "last_5m_snapshot_premium": 1204.819665,
+    "trail": 1024.09671525
   },
   {
     "key": "ETH|ETH-7DEC26-1440-C|EARLY BUY CALL|1796581800000",
@@ -2268,8 +2269,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-06T20:31:32.746597+00:00",
-    "last_premium": 13.728069999999999,
-    "last_checked": "2026-12-07T01:58:14.116600+00:00"
+    "last_premium": 4.70256,
+    "last_checked": "2026-12-07T02:59:23.215044+00:00"
   },
   {
     "key": "BTC|BTC-7DEC26-46500-P|STRONG BUY PUT|1796590800000",
@@ -2363,8 +2364,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-06T21:24:54.875430+00:00",
-    "last_premium": 9.39289,
-    "last_checked": "2026-12-07T01:58:14.116727+00:00"
+    "last_premium": 2.9391,
+    "last_checked": "2026-12-07T02:59:23.215110+00:00"
   },
   {
     "key": "BTC|BTC-7DEC26-46500-P|STRONG BUY PUT|1796594400000",
@@ -2405,8 +2406,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-06T22:15:35.403926+00:00",
-    "last_premium": 419.05836,
-    "last_checked": "2026-12-07T01:58:14.116779+00:00"
+    "last_premium": 146.468273,
+    "last_checked": "2026-12-07T02:59:23.215156+00:00"
   },
   {
     "key": "ETH|ETH-7DEC26-1440-C|EARLY BUY CALL|1796594400000",
@@ -2445,10 +2446,10 @@
     "peak": 23.74746,
     "stage": 0,
     "status": "PENDING_ENTRY",
-    "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
+    "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-06T22:15:39.237285+00:00",
-    "last_premium": 14.4506,
-    "last_checked": "2026-12-07T01:58:14.116805+00:00"
+    "last_premium": 30.86055,
+    "last_checked": "2026-12-07T02:59:23.215172+00:00"
   },
   {
     "key": "BTC|BTC-7DEC26-46000-P|EARLY BUY PUT|1796597100000",
@@ -2489,8 +2490,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-06T23:02:22.408130+00:00",
-    "last_premium": 232.8102,
-    "last_checked": "2026-12-07T01:58:14.116828+00:00"
+    "last_premium": 70.871745,
+    "last_checked": "2026-12-07T02:59:23.215196+00:00"
   },
   {
     "key": "ETH|ETH-7DEC26-1440-P|EARLY BUY PUT|1796597100000",
@@ -2531,8 +2532,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-06T23:02:27.268594+00:00",
-    "last_premium": 9.39289,
-    "last_checked": "2026-12-07T01:58:14.116848+00:00"
+    "last_premium": 2.9391,
+    "last_checked": "2026-12-07T02:59:23.215217+00:00"
   },
   {
     "key": "BTC|BTC-7DEC26-46500-P|EARLY BUY PUT|1796599800000",
@@ -2679,8 +2680,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-07T00:30:45.184530+00:00",
-    "last_premium": 675.14958,
-    "last_checked": "2026-12-07T01:58:14.977550+00:00"
+    "last_premium": 307.11089499999997,
+    "last_checked": "2026-12-07T02:59:23.215233+00:00"
   },
   {
     "key": "ETH|ETH-7DEC26-1460-P|EARLY BUY PUT|1796602500000",
@@ -2774,8 +2775,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-07T01:55:55.488814+00:00",
-    "last_premium": 1187.33202,
-    "last_checked": "2026-12-07T01:58:15.818484+00:00"
+    "last_premium": 1677.297965,
+    "last_checked": "2026-12-07T02:59:23.215246+00:00"
   },
   {
     "key": "ETH|ETH-7DEC26-1360-C|EARLY BUY CALL|1796607000000",
@@ -2816,8 +2817,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-07T01:55:59.209852+00:00",
-    "last_premium": 81.64589,
-    "last_checked": "2026-12-07T01:58:15.818529+00:00"
+    "last_premium": 106.54237499999999,
+    "last_checked": "2026-12-07T02:59:23.215260+00:00"
   },
   {
     "key": "BTC|BTC-7DEC26-48000-P|EARLY BUY PUT|1796610600000",
@@ -2846,18 +2847,31 @@
     "accuracy_tracking_only": true,
     "entry": 1220.7013,
     "sl": 924.4675902285351,
-    "tp1": 1665.0518646571973,
-    "tp2": 1961.2855744286621,
-    "tp3": 2405.636139085859,
-    "delta": 0.8193922505236683,
+    "tp1": 1396.4959176076331,
+    "tp2": 1666.0235760127218,
+    "tp3": 2070.315063620355,
+    "delta": 0.7455224281169696,
     "delta_source": "IV_BLACK_SCHOLES_ESTIMATE",
-    "risk_unit": 296.2337097714648,
+    "risk_unit": 269.5276584050887,
     "risk_model": "DELTA_ATR_V1",
     "peak": 1220.7013,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "STOPPED",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-07T02:52:41.446078+00:00"
+    "created_at": "2026-12-07T02:52:41.446078+00:00",
+    "paper_entry_price": 992.2044300000001,
+    "planned_sl": 924.4675902285351,
+    "planned_tp1": 1396.4959176076331,
+    "planned_tp2": 1666.0235760127218,
+    "planned_tp3": 2070.315063620355,
+    "entry_confirmed_at": "2026-12-07T02:59:23.215297+00:00",
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "entry_level_alerted": true,
+    "last_5m_snapshot_bucket": "2026-12-07T02:55Z",
+    "last_5m_snapshot_premium": 897.70877,
+    "risk_stage": 3,
+    "last_premium": 897.70877,
+    "last_checked": "2026-12-07T02:59:23.215342+00:00"
   },
   {
     "key": "ETH|ETH-7DEC26-1540-P|EARLY BUY PUT|1796610600000",
@@ -2886,17 +2900,30 @@
     "accuracy_tracking_only": true,
     "entry": 85.35618,
     "sl": 74.95698251338675,
-    "tp1": 100.95497622991986,
-    "tp2": 111.3541737165331,
-    "tp3": 126.95296994645297,
-    "delta": 0.9649308378352699,
+    "tp1": 90.9614569479062,
+    "tp2": 101.14787824651034,
+    "tp3": 116.42751019441656,
+    "delta": 0.9451875542183064,
     "delta_source": "IV_BLACK_SCHOLES_ESTIMATE",
-    "risk_unit": 10.399197486613243,
+    "risk_unit": 10.18642129860414,
     "risk_model": "DELTA_ATR_V1",
     "peak": 85.35618,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "STOPPED",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-07T02:52:45.427372+00:00"
+    "created_at": "2026-12-07T02:52:45.427372+00:00",
+    "paper_entry_price": 75.68182499999999,
+    "planned_sl": 74.95698251338675,
+    "planned_tp1": 90.9614569479062,
+    "planned_tp2": 101.14787824651034,
+    "planned_tp3": 116.42751019441656,
+    "entry_confirmed_at": "2026-12-07T02:59:24.370102+00:00",
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "entry_level_alerted": true,
+    "last_5m_snapshot_bucket": "2026-12-07T02:55Z",
+    "last_5m_snapshot_premium": 66.864525,
+    "risk_stage": 3,
+    "last_premium": 66.864525,
+    "last_checked": "2026-12-07T02:59:24.370156+00:00"
   }
 ]
