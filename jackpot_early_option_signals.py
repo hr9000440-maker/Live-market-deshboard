@@ -144,7 +144,7 @@ def one_minute_entry_confirmation(coin, direction):
     if len(closed) < 5:
         raise RuntimeError("1m entry candles unavailable")
     last = closed[-1]
-    if now_ms - (int(float(last[0])) + 60000) > 3 * 60 * 1000:
+    if now_ms - (int(float(last[0])) + 60000) > 6 * 60 * 1000:
         raise RuntimeError("1m entry candle stale")
     op, high, low, close = (float(last[i]) for i in (1, 2, 3, 4))
     prior = closed[-4:-1]
