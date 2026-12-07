@@ -115,6 +115,7 @@ def market_trigger(coin):
 
 def pick_contract(payload, side, underlying):
     rows = payload.get("rows") or []
+    now_ms = int(time.time() * 1000)
     expiries = sorted({str(x.get('expiry') or str(x.get('instrument_name') or '').split('-')[1]) for x in rows if x.get('expiry') or len(str(x.get('instrument_name') or '').split('-')) > 1}, key=expiry_ms)
     expiries = [e for e in expiries if expiry_ms(e) > now_ms]
     if not expiries: raise RuntimeError("listed future expiry missing")
