@@ -237,11 +237,8 @@ def main():
     sent=0
     for coin in COINS:
         try:
-            trig=five_minute_reversal_signal(coin)
-            if trig:
-                print(coin + ": 5m reversal breakout overrides opposite 15m bias for early reversal capture")
-            else:
-                trig=market_trigger(coin)
+            # Keep direction anchored to completed 15m candles; 5m is entry timing only.
+            trig=market_trigger(coin)
             payload=get_json(OPTION_API.format(coin=coin),timeout=20)
             underlying=float(payload.get("underlying") or 0)
             if underlying<=0: raise RuntimeError("underlying quote missing")
