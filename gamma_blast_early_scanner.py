@@ -126,6 +126,8 @@ def pick_contract(payload, side, underlying):
         parts = name.split("-")
         row_expiry = str(x.get("expiry") or (parts[1] if len(parts) > 2 else ""))
         expiry_rank = expiry_ms(row_expiry)
+        if row_expiry and 'T' not in row_expiry and not row_expiry.isdigit() and len(row_expiry) <= 10:
+            expiry_rank += 24 * 60 * 60 * 1000 - 1
         if not row_expiry or expiry_rank <= now_ms: continue
         typ = str(x.get("option_type") or "").upper()
         if typ not in (side, "CALL" if side == "C" else "PUT") and not name.endswith("-"+side): continue
