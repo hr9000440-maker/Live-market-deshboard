@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
-Uses completed 15m candles exclusively for signal, confirmation and risk. Scans estimated INR ASK premiums ₹1–₹200 and requires executable live bid/ask, observable OI/volume and <=10% spread.
+Uses completed 15m candles for direction/targets and completed 5m candles for entry/SL. Scans estimated INR ASK premiums ₹1–₹200 and requires executable live bid/ask, observable OI/volume and <=10% spread.
 """
 import json
 import os
@@ -306,7 +306,11 @@ def monitor_positions(coin, payload, underlying, sig, state):
         if bid <= 0 or ask < bid:
             continue
         market = float(underlying)
-        atr = float(sig["atr"]) if sig and float(sig.get("atr") or 0) > 0 else float(pos["atr"])
+        rows5, _ = candles(coin, "5m")
+        now5 = int(time.time() * 1000)
+        closed5 = [x for x in rows5 if int(float(x[0])) + 300000 <= now5]
+        tr5 = [max(float(closed5[i][2])-float(closed5[i][3]), abs(float(closed5[i][2])-float(closed5[i-1][4])), abs(float(closed5[i][3])-float(closed5[i-1][4]))) for i in range(1, len(closed5))]
+        atr = (sum(tr5[-14:]) / min(14, len(tr5))) if len(tr5) >= 14 else float(pos["atr"])
         call = pos["direction"] == "CALL"
         old_best = float(pos["best_underlying"])
         old_stop = float(pos["trail_underlying"])
@@ -472,7 +476,7 @@ def main():
                     "entry_premium":entry,"underlying_entry":sig["price"],
                     "underlying_sl":stop_underlying,"underlying_targets":target_underlyings,
                     "targets":target_underlyings,"best_underlying":sig["price"],
-                    "trail_underlying":stop_underlying,"atr":sig["atr"],
+                    "trail_underlying":stop_underlying,"atr":entry_5m["atr"],
                     "target_stage":0,"status":"ACTIVE","option_sl":sl,
                     "option_targets":tp_values,"risk_unit":tp_risk_unit,"sl_risk_unit":sl_risk_unit,
                     "risk_model":"DELTA_ATR_5M_SL_15M_TP","sl_timeframe":"5m","tp_timeframe":"15m","created_at":int(time.time()*1000),
