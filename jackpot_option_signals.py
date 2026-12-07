@@ -94,6 +94,36 @@ def strict_jackpot_signal(coin):
     }
 
 
+def completed_5m_entry_and_atr(coin, side):
+    """Require a completed 5m breakout and return its 5m ATR for initial SL sizing."""
+    rows, source = candles(coin, "5m")
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
+    if len(closed) < 20:
+        raise RuntimeError("5m entry/SL candles unavailable")
+    last = closed[-1]
+    if now_ms - (int(float(last[0])) + 300000) > 10 * 60 * 1000:
+        raise RuntimeError("5m entry candle stale")
+    op, high, low, close = (float(last[i]) for i in (1, 2, 3, 4))
+    prior = closed[-4:-1]
+    prior_high = max(float(x[2]) for x in prior)
+    prior_low = min(float(x[3]) for x in prior)
+    rng = high - low
+    if rng <= 0:
+        return None
+    body = abs(close - op) / rng
+    confirmed = (close > op and close > prior_high and body >= 0.35) if side == "C" else (close < op and close < prior_low and body >= 0.35)
+    if not confirmed:
+        return None
+    trs = []
+    for i in range(1, len(closed)):
+        prev_close = float(closed[i-1][4])
+        hi, lo = float(closed[i][2]), float(closed[i][3])
+        trs.append(max(hi-lo, abs(hi-prev_close), abs(lo-prev_close)))
+    atr5 = sum(trs[-14:]) / min(14, len(trs))
+    return {"time": int(float(last[0])), "close": close, "atr": atr5, "source": source}
+
+
 def best_jackpot_option(coin, direction, underlying, payload):
     """Choose liquid, live-quoted OTM contracts with positive executable premium; no upper cap."""
     source = str(payload.get("source") or "")
@@ -270,6 +300,11 @@ def main():
             if underlying <= 0:
                 raise RuntimeError("Options gateway underlying price unavailable")
 
+            side_code = "C" if "CALL" in signal["direction"] else "P"
+            entry_5m = completed_5m_entry_and_atr(coin, side_code)
+            if not entry_5m:
+                print(coin + ": 15m direction ready; waiting for completed 5m entry breakout")
+                continue
             option = best_jackpot_option(coin, signal["direction"], underlying, payload)
             key = "JACKPOT|" + coin + "|" + option["name"] + "|" + signal["direction"]
             stamp = str(signal["candle_time"])
@@ -277,14 +312,15 @@ def main():
                 print(coin + ": Jackpot duplicate already sent for this closed candle")
                 continue
 
-            # Dynamic market-movement risk: underlying 15m ATR translated by live option Delta.
-            risk_unit = signal["atr"] * option["delta"]
-            if risk_unit <= 0:
-                raise RuntimeError("15m ATR × option Delta unavailable; dynamic SL/TP safely skipped")
-            option["sl"] = max(0.0, option["entry"] - risk_unit)
-            # Jackpot profit targets are true premium multiples; the initial SL
-            # remains market-movement based (15m ATR × live/estimated Delta).
-            option.update(jackpot_profit_targets(option["entry"]))
+            # 5m ATR sizes the initial stop; 15m ATR sizes profit targets.
+            sl_risk_unit = entry_5m["atr"] * option["delta"]
+            tp_risk_unit = signal["atr"] * option["delta"]
+            if sl_risk_unit <= 0 or tp_risk_unit <= 0:
+                raise RuntimeError("5m SL ATR or 15m TP ATR × option Delta unavailable; skip safely")
+            option["sl"] = max(0.0, option["entry"] - sl_risk_unit)
+            option["tp1"] = option["entry"] + 1.5 * tp_risk_unit
+            option["tp2"] = option["entry"] + 2.5 * tp_risk_unit
+            option["tp3"] = option["entry"] + 4.0 * tp_risk_unit)
             quote_source = str(payload.get("source") or "unknown")
             alert_status, quality_checks, quality_failed = classify_alert_status(option)
             status_line = ("🟢 TRADE READY — PAPER ONLY" if alert_status == "TRADE READY"
@@ -303,10 +339,10 @@ def main():
                 + f"Underlying: {underlying:,.2f} USD\n"
                 + f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD\n"
                 + f"Suggested LIMIT BUY: {option['entry']:.4f} USD (लगभग ₹{option['premium_inr']:.2f} प्रति premium unit)\n"
-                + f"🛑 Dynamic initial SL (15m ATR × Delta): {option['sl']:.4f} USD\n"
-                + f"🎯 TP1 (2x premium): {option['tp1']:.4f} USD\n"
-                + f"🎯 TP2 (5x premium): {option['tp2']:.4f} USD\n"
-                + f"🚀 JACKPOT TP3 (10x premium): {option['tp3']:.4f} USD\n"
+                + f"🛑 Dynamic initial SL (5m ATR × Delta): {option['sl']:.4f} USD\n"
+                + f"🎯 TP1 (15m ATR × Delta): {option['tp1']:.4f} USD\n"
+                + f"🎯 TP2 (15m ATR × Delta): {option['tp2']:.4f} USD\n"
+                + f"🚀 JACKPOT TP3 (15m ATR × Delta): {option['tp3']:.4f} USD\n"
                 + f"Spread: {option['spread']*100:.2f}% (max 10%) | OTM | Gamma: {option['gamma']:.6g} | Delta: {option['delta']:.4f}\n"
                 + f"🧾 Risk Advisor Check: {option['risk_level']} | ₹1–₹2 eligible contracts in scan: {option['premium_1_to_2_candidates']}\n"
                 + ("Risk notes: " + ", ".join(option["risk_notes"]) + "\n" if option["risk_notes"] else "Risk notes: कोई अतिरिक्त quote/Gamma/Delta चेतावनी नहीं; नुकसान का जोखिम बना रहता है।\n")
@@ -342,6 +378,8 @@ def main():
                     "signal_key": key,
                     "signal_candle_time": stamp,
                     "signal_type": "JACKPOT",
+                    "entry_timeframe": "5m", "sl_timeframe": "5m", "tp_timeframe": "15m",
+                    "sl_risk_unit": sl_risk_unit, "tp_risk_unit": tp_risk_unit,
                     "coin": coin,
                     "contract": option["name"],
                     "source": quote_source,
