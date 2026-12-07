@@ -246,10 +246,20 @@ def five_minute_reversal_signal(coin):
         if atr5 <= 0 or atr15 <= 0:
             return None
         side = "C" if bullish else "P"
+        ml15, ms15, mh15 = macd(c15)
+        h1 = "UNAVAILABLE"
+        try:
+            h1 = hourly_market_bias(coin).get("direction", "UNAVAILABLE")
+        except Exception:
+            pass
         return {
             "side": side, "direction": "REVERSAL BUY CALL" if bullish else "REVERSAL BUY PUT",
             "phase": "5M REVERSAL BREAKOUT", "price": close, "atr": atr15,
             "atr5": atr5, "rsi": rsi_now, "macd_hist": m_hist,
+            "macd": ml15, "macd_signal": ms15, "adx": 0.0, "supertrend": "REVERSAL",
+            "ema9": ema(c15[-50:], 9), "ema21": ema(c15[-50:], 21),
+            "volume_ratio": 0.0, "body_ratio": body, "spread_pct": 0.0,
+            "market_bias_1h": h1,
             "candle_time": int(float(last[0])), "timeframe": "5m",
             "source": source5 + " completed 5m / " + source15 + " completed 15m ATR",
             "sources": source5 + " completed 5m / " + source15 + " completed 15m ATR",
