@@ -115,34 +115,6 @@ def market_trigger(coin):
 
 
 
-def one_minute_entry_confirmation(coin, side):
-    """15m selects direction; a completed 1m breakout times the entry."""
-    rows, source = candles(coin, "1m")
-    now_ms = int(time.time() * 1000)
-    closed = [x for x in rows if int(float(x[0])) + 60000 <= now_ms]
-    if len(closed) < 5:
-        raise RuntimeError("1m entry candles unavailable")
-    last = closed[-1]
-    if now_ms - (int(float(last[0])) + 60000) > 6 * 60 * 1000:
-        raise RuntimeError("1m entry candle stale")
-    op, high, low, close = (float(last[i]) for i in (1, 2, 3, 4))
-    prior = closed[-4:-1]
-    prior_high = max(float(x[2]) for x in prior)
-    prior_low = min(float(x[3]) for x in prior)
-    candle_range = high - low
-    if candle_range <= 0:
-        return None
-    body_ratio = abs(close - op) / candle_range
-    if side == "C":
-        confirmed = close > op and close > prior_high and body_ratio >= 0.35
-    else:
-        confirmed = close < op and close < prior_low and body_ratio >= 0.35
-    if not confirmed:
-        return None
-    return {"time": int(float(last[0])), "close": close,
-            "body_ratio": body_ratio, "source": source + " completed 1m"}
-
-
 def five_minute_entry_and_atr(coin, side):
     """15m chooses side; completed 5m breakout confirms entry and sizes SL."""
     rows, source = candles(coin, "5m")
@@ -328,7 +300,7 @@ def main():
                     + (f"5m SL risk = {sl_risk_unit:.4f} USD | 15m TP risk = {tp_risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n" if sl_risk_unit > 0 and tp_risk_unit > 0 else f"Delta unavailable; underlying SL: {underlying_sl:.4f} | underlying TP1/2/3: {underlying_targets[0]:.4f}/{underlying_targets[1]:.4f}/{underlying_targets[2]:.4f} USD\n")
                     + f"1H market direction (context only): {trig['market_bias_1h']}\n"
                      + f"Underlying source: {trig['sources']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
-                    + "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m direction + 1m completed-candle entry trigger; no order is placed."
+                    + "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m direction + completed 5m entry; 5m ATR SL + 15m ATR TP; no order is placed."
                 )
                 telegram(message)
                 state["alerts"][alert_key]=candle_stamp
