@@ -280,6 +280,42 @@ def _fetch_json(url, timeout=12, retries=3):
                        " attempts: " + " | ".join(errors))
 
 
+# Deribit public ETH options feed: market-data-only, no API key or order permissions.
+_deribit_options_cache = {}
+_deribit_options_lock = threading.RLock()
+
+@app.get("/api/deribit/options/<coin>")
+def deribit_options(coin):
+    """Read-only Deribit option chain with live quotes and Greeks; never places orders."""
+    coin = str(coin).upper()
+    if coin not in ("ETH", "BTC"):
+        return jsonify({"error": "Deribit options endpoint currently supports ETH and BTC only"}), 400
+    now = time.monotonic()
+    with _deribit_options_lock:
+        cached = _deribit_options_cache.get(coin)
+        if cached and now - cached[0] < 10:
+            response = make_response(jsonify(cached[1]))
+            response.headers["Cache-Control"] = "no-store, max-age=0"
+            response.headers["X-Deribit-Cache"] = "HIT"
+            return response
+    try:
+        from deribit_api import fetch_options_chain
+        payload = fetch_options_chain(coin, max_contracts=60)
+        with _deribit_options_lock:
+            _deribit_options_cache[coin] = (time.monotonic(), payload)
+        response = make_response(jsonify(payload))
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["X-Deribit-Cache"] = "MISS"
+        return response
+    except Exception as exc:
+        return jsonify({
+            "error": "Deribit public options data unavailable",
+            "details": str(exc)[:220],
+            "source": "Deribit public API",
+            "mode": "READ_ONLY_NO_ORDERS",
+        }), 503
+
+
 @app.get("/api/options/<coin>")
 def crypto_options(coin):
     """Read-only public option-chain proxy; keeps browser CORS out of the data path."""
