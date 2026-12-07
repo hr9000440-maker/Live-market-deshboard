@@ -198,6 +198,67 @@ def supertrend_direction(highs, lows, closes, atr_values, multiplier=3.0):
     return "BUY" if direction == 1 else "SELL"
 
 
+
+def five_minute_reversal_signal(coin):
+    """Catch completed-5m reversal breakouts even while the 15m trend still points the other way."""
+    try:
+        rows5, source5 = candles(coin, "5m")
+        now_ms = int(time.time() * 1000)
+        closed5 = [x for x in rows5 if int(float(x[0])) + 300000 <= now_ms]
+        if len(closed5) < 35 or now_ms - (int(float(closed5[-1][0])) + 300000) > 10 * 60 * 1000:
+            return None
+        closes = [float(x[4]) for x in closed5]
+        highs = [float(x[2]) for x in closed5]
+        lows = [float(x[3]) for x in closed5]
+        last = closed5[-1]
+        op, high, low, close = (float(last[i]) for i in (1, 2, 3, 4))
+        rng = high - low
+        if rng <= 0:
+            return None
+        body = abs(close - op) / rng
+        prior_high, prior_low = max(highs[-4:-1]), min(lows[-4:-1])
+        rsi_now = rsi(closes[-80:], 14)
+        rsi_prev = rsi(closes[:-1][-80:], 14)
+        rsi_hist = [rsi(closes[:i], 14) for i in range(max(15, len(closes)-8), len(closes)+1)]
+        m_line, m_sig, m_hist = macd(closes)
+        prev_hist = macd(closes[:-1])[2]
+        prev2_hist = macd(closes[:-2])[2]
+        tr5 = [max(highs[i]-lows[i], abs(highs[i]-closes[i-1]), abs(lows[i]-closes[i-1])) for i in range(1, len(closed5))]
+        atr5 = sum(tr5[-14:]) / min(14, len(tr5))
+        # Reversal setup: recently stretched momentum + improving RSI/MACD + closed-candle breakout.
+        bullish = (min(rsi_hist[:-1] or [50]) <= 35 and rsi_now > rsi_prev
+                   and m_hist > prev_hist > prev2_hist and close > op
+                   and close > prior_high and body >= 0.35)
+        bearish = (max(rsi_hist[:-1] or [50]) >= 65 and rsi_now < rsi_prev
+                   and m_hist < prev_hist < prev2_hist and close < op
+                   and close < prior_low and body >= 0.35)
+        if not bullish and not bearish:
+            return None
+        rows15, source15 = candles(coin, "15m")
+        closed15 = [x for x in rows15 if int(float(x[0])) + 900000 <= now_ms]
+        if len(closed15) < 20:
+            return None
+        h15 = [float(x[2]) for x in closed15]
+        l15 = [float(x[3]) for x in closed15]
+        c15 = [float(x[4]) for x in closed15]
+        tr15 = [max(h15[i]-l15[i], abs(h15[i]-c15[i-1]), abs(l15[i]-c15[i-1])) for i in range(1, len(c15))]
+        atr15 = sum(tr15[-14:]) / min(14, len(tr15))
+        if atr5 <= 0 or atr15 <= 0:
+            return None
+        side = "C" if bullish else "P"
+        return {
+            "side": side, "direction": "REVERSAL BUY CALL" if bullish else "REVERSAL BUY PUT",
+            "phase": "5M REVERSAL BREAKOUT", "price": close, "atr": atr15,
+            "atr5": atr5, "rsi": rsi_now, "macd_hist": m_hist,
+            "candle_time": int(float(last[0])), "timeframe": "5m",
+            "source": source5 + " completed 5m / " + source15 + " completed 15m ATR",
+            "sources": source5 + " completed 5m / " + source15 + " completed 15m ATR",
+            "direction_timeframe": "5m reversal override", "entry_timeframe": "5m",
+        }
+    except Exception as exc:
+        print(str(coin) + ": reversal scan unavailable; regular scan continues: " + str(exc)[:140])
+        return None
+
 def confirmed_signal(coin):
     """Option direction and risk use completed 15m candles; 1H is context only."""
     rows, source = candles(coin, "15m")
