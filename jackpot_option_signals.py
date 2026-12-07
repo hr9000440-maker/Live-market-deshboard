@@ -229,6 +229,20 @@ def best_jackpot_option(coin, direction, underlying, payload):
     selected["risk_notes"] = risk_notes
     return selected
 
+
+def classify_alert_status(option):
+    """Separate watch alerts from paper-ready alerts using quote/Greeks quality."""
+    checks = {
+        "spread_ok": float(option.get("spread") or 0) <= 0.05,
+        "gamma_available": float(option.get("gamma") or 0) > 0,
+        "delta_valid": 0 < float(option.get("delta") or 0) < 1,
+        "open_interest_available": float(option.get("oi") or 0) > 0,
+        "volume_available": float(option.get("volume") or 0) > 0,
+    }
+    ready = all(checks.values())
+    failed = [name for name, passed in checks.items() if not passed]
+    return ("TRADE READY" if ready else "EARLY ALERT"), checks, failed
+
 def main():
     state = {}
     try:
@@ -272,9 +286,17 @@ def main():
             # remains market-movement based (15m ATR × live/estimated Delta).
             option.update(jackpot_profit_targets(option["entry"]))
             quote_source = str(payload.get("source") or "unknown")
+            alert_status, quality_checks, quality_failed = classify_alert_status(option)
+            status_line = ("🟢 TRADE READY — PAPER ONLY" if alert_status == "TRADE READY"
+                           else "🟡 EARLY ALERT — WAIT; TRADE NOT CONFIRMED")
+            quality_line = ("Quote quality checks: spread ≤5%, Gamma, Delta, OI and volume passed"
+                            if alert_status == "TRADE READY"
+                            else "Early-alert reasons: " + ", ".join(quality_failed))
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             message = (
-                "💎 JACKPOT " + coin + " — " + signal["phase"] + " (15m)\n"
+                "💎 GAMMA BLAST / ZERO HERO — " + signal["phase"] + " (15m)\n"
+                + status_line + "\n"
+                + quality_line + "\n"
                 + side + "\n"
                 + "Contract: " + option["name"] + "\n"
                 + f"Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\n"
@@ -333,7 +355,11 @@ def main():
                     "tp3": option["tp3"],
                     "peak": option["entry"],
                     "stage": 0,
-                    "status": "ACTIVE",
+                    "status": "PENDING_ENTRY",
+                    "alert_status": alert_status,
+                    "quality_checks": quality_checks,
+                    "tracking_state": "WAITING_FOR_PAPER_ENTRY_LEVEL",
+                    "entry_confirmed": False,
                     "created_at": datetime.now(timezone.utc).isoformat(),
                 })
                 os.makedirs("state", exist_ok=True)
