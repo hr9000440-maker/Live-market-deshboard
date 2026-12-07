@@ -3,30 +3,6 @@
   "budget_inr": 500,
   "open_trades": [
     {
-      "id": "ZEC:BUY:1796570100000",
-      "coin": "ZEC",
-      "side": "BUY",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "OKX USDT swap",
-      "entry": 828.15,
-      "sl": 804.3505714285714,
-      "tp1": 847.9828571428571,
-      "tp2": 867.8157142857143,
-      "tp3": 887.6485714285714,
-      "qty": 0.0063553195613558445,
-      "budget_inr": 500,
-      "rsi": 54.2,
-      "ema9": 826.1212169766189,
-      "ema21": 821.9325722339987,
-      "opened_at": "2026-12-06T15:31:43.852753+00:00",
-      "status": "OPEN",
-      "tp1_hit": true,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796570100000,
-      "tp1_hit_at": "2026-12-06T17:13:17.188164+00:00"
-    },
-    {
       "id": "BNB:BUY:1796567400000",
       "coin": "BNB",
       "side": "BUY",
@@ -100,6 +76,34 @@
     }
   ],
   "closed_trades": [
+    {
+      "id": "ZEC:BUY:1796570100000",
+      "coin": "ZEC",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 828.15,
+      "sl": 804.3505714285714,
+      "tp1": 847.9828571428571,
+      "tp2": 867.8157142857143,
+      "tp3": 887.6485714285714,
+      "qty": 0.0063553195613558445,
+      "budget_inr": 500,
+      "rsi": 54.2,
+      "ema9": 826.1212169766189,
+      "ema21": 821.9325722339987,
+      "opened_at": "2026-12-06T15:31:43.852753+00:00",
+      "status": "CLOSED",
+      "tp1_hit": true,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796570100000,
+      "tp1_hit_at": "2026-12-06T17:13:17.188164+00:00",
+      "exit": 804.3505714285714,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-07T03:45:25.730191+00:00",
+      "pnl_inr": -14.37
+    },
     {
       "id": "ZEC:BUY:1796567400000",
       "coin": "ZEC",
@@ -1565,7 +1569,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-06T17:13:29.514292+00:00",
+  "last_update": "2026-12-07T03:45:32.996129+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1796570100000",
