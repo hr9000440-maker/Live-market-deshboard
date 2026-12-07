@@ -14,8 +14,7 @@ COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 STATE = "state/gamma_blast_snapshots.json"
 USD_INR = 95.0
 # Executable ASK premium converted to INR; not total lot cost.
-MIN_PREMIUM_INR = 1.0
-MAX_PREMIUM_INR = 200.0
+MIN_PREMIUM_INR = 0.01  # reject only zero/unexecutable premium; no upper cap
 MAX_SPREAD = 0.10
 MIN_PREMIUM_MOVE = 0.04
 MIN_VOLUME_RATIO = 0.0  # volume is observed, never a signal eligibility gate
@@ -116,16 +115,19 @@ def market_trigger(coin):
 
 def pick_contract(payload, side, underlying):
     rows = payload.get("rows") or []
-    expiry = choose_expiry(rows)
-    if not expiry: raise RuntimeError("listed expiry missing")
+    expiries = sorted({str(x.get('expiry') or str(x.get('instrument_name') or '').split('-')[1]) for x in rows if x.get('expiry') or len(str(x.get('instrument_name') or '').split('-')) > 1}, key=expiry_ms)
+    expiries = [e for e in expiries if expiry_ms(e) > now_ms]
+    if not expiries: raise RuntimeError("listed future expiry missing")
     candidates = []
     rejects = {"quote":0,"liquidity":0,"otm":0,"spread":0,"premium":0,"greeks":0}
     now_ms = int(time.time() * 1000)
     for x in rows:
         name = str(x.get("instrument_name") or "")
         parts = name.split("-")
-        row_expiry = str(x.get("expiry") or (parts[1] if len(parts) > 2 else expiry))
+        row_expiry = str(x.get("expiry") or (parts[1] if len(parts) > 2 else ""))
         expiry_rank = expiry_ms(row_expiry)
+        if row_expiry and 'T' not in row_expiry and not row_expiry.isdigit() and len(row_expiry) <= 10:
+            expiry_rank += 24 * 60 * 60 * 1000 - 1
         if not row_expiry or expiry_rank <= now_ms: continue
         typ = str(x.get("option_type") or "").upper()
         if typ not in (side, "CALL" if side == "C" else "PUT") and not name.endswith("-"+side): continue
@@ -165,7 +167,7 @@ def pick_contract(payload, side, underlying):
         factor = 1 if is_usd else underlying
         bid_usd, ask_usd, mark_usd = bid*factor, ask*factor, mark*factor
         bid_inr, ask_inr, mark_inr = bid_usd*USD_INR, ask_usd*USD_INR, mark_usd*USD_INR
-        if not (MIN_PREMIUM_INR <= ask_inr <= MAX_PREMIUM_INR):
+        if ask_inr < MIN_PREMIUM_INR:
             rejects["premium"] += 1
             continue
         candidates.append({
@@ -178,8 +180,8 @@ def pick_contract(payload, side, underlying):
         })
     if not candidates:
         print("OPTION FILTER REJECTIONS | "+payload.get("source", "unknown")+" | "+side+" | "+str(rejects))
-        raise RuntimeError("No executable ₹1–₹200 option passed live quote, OI/volume availability, 0.2–70% OTM and <=10% spread")
-    return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["otm"]-1.0), x["spread"]))
+        raise RuntimeError("No executable positive-premium option passed live quote, OI/volume availability, 0.2–70% OTM and <=10% spread")
+    return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["otm"]-1.0), x["spread"], -x["gamma"], -(x["oi"]+x["volume"])))
 
 def load_state():
     try:
@@ -251,7 +253,7 @@ def main():
                     "💎 GAMMA BLAST — MOVEMENT-BASED OPTION ALERT\n"
                     f"Coin: {coin} | {trig['direction']}\nContract: {opt['name']}\n"
                     f"Underlying: {underlying:.2f} USD | Entry reference (ASK): ₹{opt['ask_inr']:.2f} estimated / {entry:.6f} USD\n"
-                    f"Premium band: ₹{MIN_PREMIUM_INR:.0f}–₹{MAX_PREMIUM_INR:.0f} | Mark: ₹{opt['mark_inr']:.2f} | Bid: ₹{opt['bid_inr']:.2f} | Spread: {opt['spread']*100:.2f}%\n"
+                    f"Premium: ₹{opt['ask_inr']:.2f} estimated (no upper cap) | Mark: ₹{opt['mark_inr']:.2f} | Bid: ₹{opt['bid_inr']:.2f} | Spread: {opt['spread']*100:.2f}%\n"
                     f"Premium momentum: +{prem_change*100:.1f}% in {age:.1f} min | OTM: {opt['otm']:.2f}%\n"
                     f"OI: {opt['oi']:.0f} | OI change since snapshot: {oi_delta*100:+.2f}% | Volume: {opt['volume']:.4g} | Volume change: +{vol_delta:.4g}\n"
                     f"Delta: {opt['delta']:.4f} ({opt['delta_source']}) | Gamma: {opt['gamma']:.6g}\n"

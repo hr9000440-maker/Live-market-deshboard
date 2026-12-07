@@ -77,8 +77,7 @@ STATE_PATH = "state/jackpot_early_signals.json"
 BINANCE = "https://api.binance.com/api/v3/klines"
 GATE = "https://api.gateio.ws/api/v4/spot/candlesticks"
 USD_INR = 95.0
-MIN_PREMIUM_INR = 0.01
-MAX_PREMIUM_INR = 200.0
+MIN_PREMIUM_INR = 0.01  # only excludes zero/unexecutable quotes; no upper premium cap
 MAX_SPREAD = 0.10
 
 
@@ -213,7 +212,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             bid_usd = bid if quote_is_usd else bid * underlying
             ask_usd = ask if quote_is_usd else ask * underlying
             ask_inr = ask_usd * USD_INR
-            if not MIN_PREMIUM_INR <= ask_inr <= MAX_PREMIUM_INR:
+            if not ask_inr >= MIN_PREMIUM_INR:
                 rejects["premium"] += 1
                 continue
             liquidity = min(oi + vol, 1000000.0)
@@ -230,7 +229,7 @@ def best_zero_hero_option(coin, direction, underlying, payload):
             # existing premium, OTM, liquidity and spread condition.
             return min(candidates, key=lambda x: x["score"])
     detail = " | filter rejects: " + ", ".join(f"{k}={v}" for k, v in rejects.items())
-    raise RuntimeError(f"live {wanted} contract ₹0–₹200 ASK premium, 0.2–70% OTM, positive OI/Volume और <=10% spread के साथ नहीं मिला" + detail)
+    raise RuntimeError(f"live {wanted} contract positive ASK premium, 0.2–70% OTM, positive OI/Volume और <=10% spread के साथ नहीं मिला" + detail)
 
 
 def monitor_positions(coin, payload, underlying, sig, state):
@@ -399,7 +398,7 @@ def main():
                 + f"Strike: {option['strike']:,.4f} | Expiry: {option['expiry']}\n"
                 + f"Underlying: {underlying:,.2f} USD\n"
                 + f"Bid: {option['bid']:.6f} | Ask / Entry: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\n"
-                + f"Premium band: ₹{MIN_PREMIUM_INR:.0f}–₹{MAX_PREMIUM_INR:.0f} | Spread: {option['spread']*100:.2f}% (max {MAX_SPREAD*100:.0f}%)\n"
+                + f"Premium: ₹{option['premium_inr']:.2f} estimated (no upper cap) | Spread: {option['spread']*100:.2f}% (max {MAX_SPREAD*100:.0f}%)\n"
                 + (f"🛑 SL (1× Delta-ATR): {sl:.6f} USD option premium\n" if sl is not None else f"🛑 Underlying SL: {stop_underlying:,.4f} USD (Delta unavailable; option SL not estimated)\n")
                 + target_lines + "\n"
                 + (f"Risk unit: {risk_unit:.6f} USD | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n" if risk_unit > 0 else f"Risk: Delta unavailable; premium R targets not estimated | Gamma: {gamma:.6g}\n")
