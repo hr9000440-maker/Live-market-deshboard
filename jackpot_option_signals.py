@@ -320,7 +320,7 @@ def main():
             option["sl"] = max(0.0, option["entry"] - sl_risk_unit)
             option["tp1"] = option["entry"] + 1.5 * tp_risk_unit
             option["tp2"] = option["entry"] + 2.5 * tp_risk_unit
-            option["tp3"] = option["entry"] + 4.0 * tp_risk_unit)
+            option["tp3"] = option["entry"] + 4.0 * tp_risk_unit
             quote_source = str(payload.get("source") or "unknown")
             alert_status, quality_checks, quality_failed = classify_alert_status(option)
             status_line = ("🟢 TRADE READY — PAPER ONLY" if alert_status == "TRADE READY"
