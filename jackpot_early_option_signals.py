@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent four-coin Zero Hero scanner. Alert-only; never places orders.
 
-Uses completed 15m candles for direction/targets and completed 5m candles for entry/SL. Scans estimated INR ASK premiums ₹1–₹200 and requires executable live bid/ask, observable OI/volume and <=10% spread.
+Uses completed 5m movement-first breakout as a direction override (even when 15m is neutral/opposite); otherwise uses completed 15m direction. Entry/SL use completed 5m candles and targets use 15m ATR. Requires executable live bid/ask, observable OI/volume and <=10% spread.
 """
 import json
 import os
@@ -10,7 +10,7 @@ import time
 import urllib.parse
 from datetime import datetime, timezone
 
-from options_strong_signals import OPTION_API, candles, expiry_ms, ema, get_json, rsi, telegram, hourly_market_bias
+from options_strong_signals import OPTION_API, candles, expiry_ms, ema, get_json, rsi, telegram, hourly_market_bias, five_minute_reversal_signal
 
 
 def macd(values, fast=12, slow=26, signal=9):
@@ -401,16 +401,23 @@ def main():
     for coin in COINS:
         sig = None
         try:
-            sig = fifteen_minute_signal(coin)
+            # A completed 5m breakout is the primary early trigger and may override a neutral/opposite 15m candle.
+            # If no 5m breakout is confirmed, retain the independent completed-15m Zero Hero scan.
+            sig_5m = five_minute_reversal_signal(coin)
+            if sig_5m:
+                sig = sig_5m
+                print(coin + ": completed 5m movement-first breakout selected; 15m ATR remains the TP basis")
+            else:
+                sig = fifteen_minute_signal(coin)
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             underlying = float(payload.get("underlying") or 0)
             if underlying <= 0:
                 raise RuntimeError("Options underlying unavailable")
             monitor_positions(coin, payload, underlying, sig, state)
             if not sig:
-                print(coin + ": no qualified 15m Zero Hero trigger; active positions monitored")
+                print(coin + ": no qualified completed 5m breakout or 15m Zero Hero trigger; active positions monitored")
                 continue
-            # 15m chooses CALL/PUT direction; completed 5m candle confirms entry and sizes SL.
+            # The same completed 5m breakout confirms entry and sizes SL; TP remains based on 15m ATR.
             entry_5m = five_minute_entry_and_sl(coin, sig["direction"])
             if not entry_5m:
                 print(coin + ": waiting for completed 5m entry confirmation; active positions monitored")
@@ -464,7 +471,7 @@ def main():
                 + f"1H market direction (context only): {sig['market_bias_1h']}\n"
                 + "Signal: ZERO HERO STRONG BUY | Dashboard confirmed direction\n"
                 + f"Data: {sig['source']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
-                + "15m closed-candle direction + 5m completed-candle entry + 5m ATR SL + 15m ATR TP + live option quote/liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
+                + "Completed 5m breakout override (or 15m direction fallback) + 5m completed-candle entry + 5m ATR SL + 15m ATR TP + live option quote/liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
