@@ -1,24 +1,24 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-07T04:11:42.646568+00:00
+Generated (UTC): 2026-12-07T06:15:06.122376+00:00
 
 ## Summary
-- Total tracked signals: **74**
-- Active: **1**
+- Total tracked signals: **76**
+- Active: **3**
 - STOPPED: **44**
 - Trailing SL stopped: **3**
 - Final target hit: **9**
 - Other statuses: **17**
-- Records with quality metrics: **62/74**
+- Records with quality metrics: **64/76**
 - Records missing a valid entry: **0**
 
 ## By coin
 
 | Coin | Active | SL stopped | Trailing SL | Target hit | Other |
 |---|---:|---:|---:|---:|---:|
-| BTC | 1 | 24 | 1 | 6 | 9 |
+| BTC | 2 | 24 | 1 | 6 | 9 |
 | DOGE | 0 | 1 | 0 | 0 | 0 |
-| ETH | 0 | 19 | 2 | 3 | 8 |
+| ETH | 1 | 19 | 2 | 3 | 8 |
 
 ## Per-signal detail
 
@@ -76,28 +76,30 @@ Generated (UTC): 2026-12-07T04:11:42.646568+00:00
 | ETH | ETH-7DEC26-1440-P | TRAIL_STOPPED | 1 | +27.44% | -15.43% | 61.6 | 0.44 | 48% | 33.4 | 0.82178 | 0.84% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
 | BTC | BTC-7DEC26-46500-P | STOPPED | 0 | +0.00% | -20.71% | 56.4 | 0.70 | 11% | 31.3 | -75.68135 | 0.88% | CAUTION — Volume average से कम: participation कमजोर |
 | ETH | ETH-7DEC26-1450-P | STOPPED | 0 | +0.00% | -24.58% | 55.0 | 0.61 | 25% | 36.4 | -1.23876 | 0.78% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-7DEC26-46000-C | ACTIVE | 1 | +27.96% | +27.96% | 49.9 | 0.45 | 75% | 25.5 | -134.32849 | 0.79% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-7DEC26-46000-C | ACTIVE | 2 | +74.83% | +74.83% | 49.9 | 0.45 | 75% | 25.5 | -134.32849 | 0.79% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
 | ETH | ETH-7DEC26-1440-C | STOPPED | 0 | +12.19% | -43.48% | 56.9 | 0.77 | 95% | 34.8 | -1.89572 | 0.70% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
 | BTC | BTC-7DEC26-46000-C | STOPPED | 0 | +0.00% | -18.48% | 49.2 | 0.26 | 4% | 23.2 | -131.76700 | 0.64% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
 | ETH | ETH-7DEC26-1450-P | STOPPED | 0 | +0.00% | -20.89% | 51.7 | 0.63 | 67% | 29.8 | -2.12607 | 0.65% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-7DEC26-46500-P | STOPPED | 0 | +0.00% | -19.91% | 59.3 | 0.70 | 44% | 24.3 | -19.83658 | 0.62% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-7DEC26-1450-P | PENDING_ENTRY | 0 | +0.00% | -80.40% | 59.2 | 0.56 | 37% | 25.0 | -0.64530 | 0.55% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-7DEC26-1450-P | PENDING_ENTRY | 0 | +0.00% | -96.29% | 59.2 | 0.56 | 37% | 25.0 | -0.64530 | 0.55% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-7DEC26-46500-P | STOPPED | 0 | +0.00% | -23.93% | 53.5 | 0.52 | 92% | 18.7 | -9.90906 | 0.61% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर |
-| ETH | ETH-7DEC26-1440-P | PENDING_ENTRY | 0 | +0.00% | -87.64% | 51.0 | 0.29 | 95% | 18.1 | -0.90393 | 0.58% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर |
-| BTC | BTC-7DEC26-46500-P | PENDING_ENTRY | 0 | +0.00% | -84.21% | 50.6 | 1.34 | 27% | 21.7 | -37.79218 | 0.58% | GOOD — ADX/MACD/Volume aligned |
-| ETH | ETH-7DEC26-1440-C | PENDING_ENTRY | 0 | +0.00% | +29.95% | 49.2 | 1.25 | 4% | 14.3 | -1.89807 | 0.53% | CAUTION — ADX 20 से कम: trend कमजोर; MACD momentum signal की दिशा में confirm नहीं |
-| BTC | BTC-7DEC26-46000-P | PENDING_ENTRY | 0 | +0.00% | -91.87% | 38.0 | 0.90 | 26% | 18.2 | -111.71167 | 0.72% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर |
-| ETH | ETH-7DEC26-1440-P | PENDING_ENTRY | 0 | +0.00% | -90.64% | 37.5 | 0.94 | 44% | 15.3 | -3.08940 | 0.60% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर |
+| ETH | ETH-7DEC26-1440-P | PENDING_ENTRY | 0 | +0.00% | -97.50% | 51.0 | 0.29 | 95% | 18.1 | -0.90393 | 0.58% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर |
+| BTC | BTC-7DEC26-46500-P | PENDING_ENTRY | 0 | +0.00% | -97.94% | 50.6 | 1.34 | 27% | 21.7 | -37.79218 | 0.58% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-7DEC26-1440-C | PENDING_ENTRY | 0 | +0.00% | +78.20% | 49.2 | 1.25 | 4% | 14.3 | -1.89807 | 0.53% | CAUTION — ADX 20 से कम: trend कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-7DEC26-46000-P | PENDING_ENTRY | 0 | +0.00% | -99.45% | 38.0 | 0.90 | 26% | 18.2 | -111.71167 | 0.72% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर |
+| ETH | ETH-7DEC26-1440-P | PENDING_ENTRY | 0 | +0.00% | -98.11% | 37.5 | 0.94 | 44% | 15.3 | -3.08940 | 0.60% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर |
 | BTC | BTC-7DEC26-46500-P | STOPPED | 0 | +0.00% | -25.57% | 50.8 | 0.42 | 41% | 20.2 | -48.76805 | 0.71% | CAUTION — Volume average से कम: participation कमजोर |
 | ETH | ETH-7DEC26-1460-P | STOPPED | 0 | +0.00% | -50.39% | 44.0 | 0.45 | 74% | 18.7 | -2.00608 | 0.62% | CAUTION — ADX 20 से कम: trend कमजोर; Volume average से कम: participation कमजोर |
-| BTC | BTC-7DEC26-47000-P | PENDING_ENTRY | 0 | +0.00% | -69.20% | 52.5 | 0.69 | 52% | 20.6 | -4.51348 | 0.70% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-7DEC26-47000-P | PENDING_ENTRY | 0 | +0.00% | -96.17% | 52.5 | 0.69 | 52% | 20.6 | -4.51348 | 0.70% | CAUTION — Volume average से कम: participation कमजोर |
 | ETH | ETH-7DEC26-1460-P | STOPPED | 0 | +0.00% | -48.51% | 43.7 | 1.23 | 49% | 28.0 | -1.47894 | 0.62% | GOOD — ADX/MACD/Volume aligned |
-| BTC | BTC-7DEC26-45500-C | PENDING_ENTRY | 0 | +0.00% | +57.43% | 46.2 | 1.16 | 13% | 19.7 | -35.63357 | 0.78% | CAUTION — ADX 20 से कम: trend कमजोर; MACD momentum signal की दिशा में confirm नहीं |
-| ETH | ETH-7DEC26-1360-C | PENDING_ENTRY | 0 | +0.00% | +28.84% | 45.6 | 1.23 | 4% | 37.4 | -0.73067 | 0.72% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-7DEC26-45500-C | PENDING_ENTRY | 0 | +0.00% | +101.54% | 46.2 | 1.16 | 13% | 19.7 | -35.63357 | 0.78% | CAUTION — ADX 20 से कम: trend कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| ETH | ETH-7DEC26-1360-C | PENDING_ENTRY | 0 | +0.00% | +47.24% | 45.6 | 1.23 | 4% | 37.4 | -0.73067 | 0.72% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
 | BTC | BTC-7DEC26-48000-P | STOPPED | 0 | +0.00% | -26.46% | 62.0 | 0.87 | 22% | 28.5 | 75.17012 | 0.77% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
 | ETH | ETH-7DEC26-1540-P | STOPPED | 0 | +0.00% | -21.66% | 65.1 | 0.97 | 7% | 42.5 | 3.01534 | 0.74% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
-| BTC | BTC-7DEC26-45000-C | PENDING_ENTRY | 0 | +0.00% | n/a | 60.0 | 1.07 | 70% | 34.8 | 60.48923 | 0.87% | GOOD — ADX/MACD/Volume aligned |
-| ETH | ETH-7DEC26-1380-C | PENDING_ENTRY | 0 | +0.00% | n/a | 66.1 | 0.55 | 22% | 45.6 | 3.34738 | 0.82% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-7DEC26-45000-C | ACTIVE | 0 | +19.58% | +19.58% | 60.0 | 1.07 | 70% | 34.8 | 60.48923 | 0.87% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-7DEC26-1380-C | ACTIVE | 0 | +11.84% | +11.84% | 66.1 | 0.55 | 22% | 45.6 | 3.34738 | 0.82% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-7DEC26-45500-C | PENDING_ENTRY | 0 | +0.00% | +10.60% | 66.7 | 0.82 | 53% | 49.3 | 61.85057 | 0.74% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-7DEC26-1380-C | PENDING_ENTRY | 0 | +0.00% | +0.56% | 73.6 | 1.58 | 68% | 55.7 | 2.51225 | 0.73% | GOOD — ADX/MACD/Volume aligned |
 
 ## Audit limitations
 
