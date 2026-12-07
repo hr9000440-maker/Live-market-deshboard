@@ -143,6 +143,36 @@ def one_minute_entry_confirmation(coin, side):
             "body_ratio": body_ratio, "source": source + " completed 1m"}
 
 
+def five_minute_entry_and_atr(coin, side):
+    """15m chooses side; completed 5m breakout confirms entry and sizes SL."""
+    rows, source = candles(coin, "5m")
+    now_ms = int(time.time() * 1000)
+    closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
+    if len(closed) < 20:
+        raise RuntimeError("5m entry/SL candles unavailable")
+    last = closed[-1]
+    if now_ms - (int(float(last[0])) + 300000) > 10 * 60 * 1000:
+        raise RuntimeError("5m entry candle stale")
+    op, high, low, close = (float(last[i]) for i in (1, 2, 3, 4))
+    prior = closed[-4:-1]
+    prior_high = max(float(x[2]) for x in prior)
+    prior_low = min(float(x[3]) for x in prior)
+    rng = high - low
+    if rng <= 0:
+        return None
+    body = abs(close - op) / rng
+    confirmed = (close > op and close > prior_high and body >= 0.35) if side == "C" else (close < op and close < prior_low and body >= 0.35)
+    if not confirmed:
+        return None
+    trs = []
+    for i in range(1, len(closed)):
+        prev_close = float(closed[i-1][4])
+        hi, lo = float(closed[i][2]), float(closed[i][3])
+        trs.append(max(hi-lo, abs(hi-prev_close), abs(lo-prev_close)))
+    atr5 = sum(trs[-14:]) / min(14, len(trs))
+    return {"time": int(float(last[0])), "close": close, "atr": atr5, "source": source}
+
+
 def pick_contract(payload, side, underlying):
     rows = payload.get("rows") or []
     now_ms = int(time.time() * 1000)
@@ -243,9 +273,9 @@ def main():
             if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or not payload.get("rows"):
                 raise RuntimeError("किसी उपलब्ध venue से option-chain rows नहीं मिलीं")
             side=trig["side"] if trig else None
-            entry_1m = one_minute_entry_confirmation(coin, side) if side else None
-            if side and not entry_1m:
-                print(coin + ": 15m direction found; waiting for completed 1m entry confirmation")
+            entry_5m = five_minute_entry_and_atr(coin, side) if side else None
+            if side and not entry_5m:
+                print(coin + ": 15m direction found; waiting for completed 5m entry confirmation")
                 side = None
             # Snapshot each side independently; a missing CALL must not block a valid PUT (or vice versa).
             available_sides=set()
@@ -275,10 +305,11 @@ def main():
                 candle_stamp=str(trig["candle_time"])
                 if state["alerts"].get(alert_key)==candle_stamp: continue
                 entry=opt["ask"]
-                risk_unit=trig["atr"]*opt["delta"] if opt["delta"] > 0 else 0.0
-                sl=max(0.0,entry-risk_unit) if risk_unit > 0 else None
-                tp1,tp2,tp3=([entry+1.5*risk_unit,entry+2.5*risk_unit,entry+4.0*risk_unit]
-                             if risk_unit > 0 else [None,None,None])
+                sl_risk_unit=entry_5m["atr"]*opt["delta"] if opt["delta"] > 0 else 0.0
+                tp_risk_unit=trig["atr"]*opt["delta"] if opt["delta"] > 0 else 0.0
+                sl=max(0.0,entry-sl_risk_unit) if sl_risk_unit > 0 else None
+                tp1,tp2,tp3=([entry+1.5*tp_risk_unit,entry+2.5*tp_risk_unit,entry+4.0*tp_risk_unit]
+                             if tp_risk_unit > 0 else [None,None,None])
                 underlying_sl = (trig["price"] - 1.2*trig["atr"] if side=="C"
                                  else trig["price"] + 1.2*trig["atr"])
                 underlying_targets = ([trig["price"]+trig["atr"]*m for m in (1.5,2.5,4.0)]
@@ -294,7 +325,7 @@ def main():
                     f"Delta: {opt['delta']:.4f} ({opt['delta_source']}) | Gamma: {opt['gamma']:.6g}\n"
                     f"15m breakout volume: {trig['volume_ratio']:.2f}x | RSI: {trig['rsi']:.1f} | EMA9/21: {trig['ema9']:.4f}/{trig['ema21']:.4f}\n"
                     f"MACD histogram: {trig['macd_hist']:.6g} | ADX: {trig['adx']:.1f} | Supertrend: {trig['supertrend']}\n"
-                    + (f"Option risk: 1R = 15m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n" if risk_unit > 0 else f"Delta unavailable; underlying SL: {underlying_sl:.4f} | underlying TP1/2/3: {underlying_targets[0]:.4f}/{underlying_targets[1]:.4f}/{underlying_targets[2]:.4f} USD\n")
+                    + (f"5m SL risk = {sl_risk_unit:.4f} USD | 15m TP risk = {tp_risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n" if sl_risk_unit > 0 and tp_risk_unit > 0 else f"Delta unavailable; underlying SL: {underlying_sl:.4f} | underlying TP1/2/3: {underlying_targets[0]:.4f}/{underlying_targets[1]:.4f}/{underlying_targets[2]:.4f} USD\n")
                     + f"1H market direction (context only): {trig['market_bias_1h']}\n"
                      + f"Underlying source: {trig['sources']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
                     + "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m direction + 1m completed-candle entry trigger; no order is placed."
