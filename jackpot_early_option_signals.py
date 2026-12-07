@@ -135,6 +135,36 @@ def fifteen_minute_signal(coin):
         "swing_low":min(lows[-6:]),"swing_high":max(highs[-6:]),"entry_tf":"15m","market_bias_1h":h1}
 
 
+
+def one_minute_entry_confirmation(coin, direction):
+    """15m selects direction; a completed 1m breakout times the entry."""
+    rows, source = candles(coin, "1m")
+    now_ms = int(time.time() * 1000)
+    closed = [x for x in rows if int(float(x[0])) + 60000 <= now_ms]
+    if len(closed) < 5:
+        raise RuntimeError("1m entry candles unavailable")
+    last = closed[-1]
+    if now_ms - (int(float(last[0])) + 60000) > 3 * 60 * 1000:
+        raise RuntimeError("1m entry candle stale")
+    op, high, low, close = (float(last[i]) for i in (1, 2, 3, 4))
+    prior = closed[-4:-1]
+    prior_high = max(float(x[2]) for x in prior)
+    prior_low = min(float(x[3]) for x in prior)
+    candle_range = high - low
+    if candle_range <= 0:
+        return None
+    body_ratio = abs(close - op) / candle_range
+    if "CALL" in direction:
+        confirmed = close > op and close > prior_high and body_ratio >= 0.35
+    else:
+        confirmed = close < op and close < prior_low and body_ratio >= 0.35
+    if not confirmed:
+        print(f"{coin}: 15m direction valid; waiting for 1m entry candle")
+        return None
+    return {"time": int(float(last[0])), "close": close,
+            "body_ratio": body_ratio, "source": source + " completed 1m"}
+
+
 def confirm_15m(coin, direction):
     """Independent confirmation using completed 15m candles only."""
     rows, source = candles(coin)
@@ -360,10 +390,13 @@ def main():
             if not sig:
                 print(coin + ": no qualified 15m Zero Hero trigger; active positions monitored")
                 continue
-            # Same one-candle completed-15m trigger as the main options strategy.
-            # Do not add a second confirmation candle that delays/misses the move.
+            # 15m chooses CALL/PUT direction; completed 1m candle times entry.
+            entry_1m = one_minute_entry_confirmation(coin, sig["direction"])
+            if not entry_1m:
+                print(coin + ": waiting for completed 1m entry confirmation; active positions monitored")
+                continue
             confirm = {"rsi": sig["rsi"], "supertrend": sig["supertrend"],
-                       "source": sig["source"]}
+                       "source": sig["source"], "entry_1m": entry_1m}
             source = str(payload.get("source") or "")
             if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or not payload.get("rows"):
                 raise RuntimeError("किसी उपलब्ध venue से option-chain rows नहीं मिलीं")
@@ -405,10 +438,11 @@ def main():
                 + f"OI: {option['oi']:.4g} | Volume: {option['volume']:.4g} | 15m Volume ratio: {sig['volume_ratio']:.2f}x\n"
                 + f"RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f}\n"
                 + f"15m RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
+                + f"1m ENTRY: completed breakout confirmed | close: {entry_1m['close']:.4f} | body: {entry_1m['body_ratio']*100:.0f}% | {entry_1m['source']}\n"
                 + f"1H market direction (context only): {sig['market_bias_1h']}\n"
                 + "Signal: ZERO HERO STRONG BUY | Dashboard confirmed direction\n"
                 + f"Data: {sig['source']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
-                + "15m closed-candle direction + live option quote + liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
+                + "15m closed-candle direction + 1m completed-candle entry + live option quote + liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
@@ -418,7 +452,7 @@ def main():
                 "sent_at":int(time.time()*1000),"underlying_entry":float(sig["price"]),
                 "option_entry":entry,"underlying_sl":float(stop_underlying),
                 "underlying_targets":target_underlyings,"option_sl":sl,"option_targets":tp_values,
-                "risk_unit":risk_unit,"risk_model":"DELTA_ATR_1R_1.5R_2.5R_4R"})
+                "risk_unit":risk_unit,"risk_model":"DELTA_ATR_1R_1.5R_2.5R_4R","entry_timeframe":"1m","entry_candle_time":entry_1m["time"]})
             audit_events[:] = audit_events[-500:]
             positions = state.setdefault("__positions__", [])
             position_id = key + "|" + stamp
