@@ -194,6 +194,8 @@ def main():
                         p["tp2"] = ask_premium + 2.5 * risk_unit
                         p["tp3"] = ask_premium + 4.0 * risk_unit
                     p["status"] = "ACTIVE"
+                    p["tracking_state"] = "LIVE_TRADE_TRACKING_PAPER"
+                    p["entry_confirmed"] = True
                     p["paper_entry_price"] = ask_premium
                     p["planned_sl"] = p.get("sl")
                     p["planned_tp1"] = p.get("tp1")
@@ -203,9 +205,9 @@ def main():
                     p["entry_fill_method"] = "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT"
                     p["entry_level_alerted"] = True
                     extra_msgs.append(
-                        f"🟢 SIMULATED PAPER ENTRY CONFIRMED — NOT A REAL ORDER\n{coin} {p['contract']}\n"
+                        f"🔵 LIVE TRADE TRACKING — PAPER ONLY; NOT A REAL ORDER\n{coin} {p['contract']}\n"
                         f"Planned limit: {float(p['entry']):.4f} USD\nSimulated entry (ASK): {ask_premium:.4f} USD\n"
-                        "Paper tracking starts now. No exchange order was placed."
+                        "Live quote monitoring starts now. This is a simulated paper entry; no exchange order was placed."
                     )
                 else:
                     p["last_premium"] = premium
