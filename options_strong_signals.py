@@ -219,18 +219,15 @@ def five_minute_reversal_signal(coin):
         prior_high, prior_low = max(highs[-4:-1]), min(lows[-4:-1])
         rsi_now = rsi(closes[-80:], 14)
         rsi_prev = rsi(closes[:-1][-80:], 14)
-        rsi_hist = [rsi(closes[:i], 14) for i in range(max(15, len(closes)-8), len(closes)+1)]
         m_line, m_sig, m_hist = macd(closes)
         prev_hist = macd(closes[:-1])[2]
-        prev2_hist = macd(closes[:-2])[2]
         tr5 = [max(highs[i]-lows[i], abs(highs[i]-closes[i-1]), abs(lows[i]-closes[i-1])) for i in range(1, len(closed5))]
         atr5 = sum(tr5[-14:]) / min(14, len(tr5))
-        # Reversal setup: recently stretched momentum + improving RSI/MACD + closed-candle breakout.
-        bullish = (min(rsi_hist[:-1] or [50]) <= 35 and rsi_now > rsi_prev
-                   and m_hist > prev_hist > prev2_hist and close > op
+        # Movement-first 5m trigger: prior RSI oversold/overbought is not mandatory.
+        # Require a completed breakout, improving RSI/MACD and a meaningful candle body.
+        bullish = (rsi_now > rsi_prev and m_hist > prev_hist and close > op
                    and close > prior_high and body >= 0.35)
-        bearish = (max(rsi_hist[:-1] or [50]) >= 65 and rsi_now < rsi_prev
-                   and m_hist < prev_hist < prev2_hist and close < op
+        bearish = (rsi_now < rsi_prev and m_hist < prev_hist and close < op
                    and close < prior_low and body >= 0.35)
         if not bullish and not bearish:
             return None
