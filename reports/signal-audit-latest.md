@@ -1,24 +1,24 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-07T15:05:31.991232+00:00
+Generated (UTC): 2026-12-07T16:14:07.396038+00:00
 
 ## Summary
-- Total tracked signals: **92**
-- Active: **0**
-- STOPPED: **44**
+- Total tracked signals: **97**
+- Active: **1**
+- STOPPED: **48**
 - Trailing SL stopped: **3**
 - Final target hit: **9**
 - Other statuses: **36**
-- Records with quality metrics: **80/92**
+- Records with quality metrics: **85/97**
 - Records missing a valid entry: **0**
 
 ## By coin
 
 | Coin | Active | SL stopped | Trailing SL | Target hit | Other |
 |---|---:|---:|---:|---:|---:|
-| BTC | 0 | 24 | 1 | 6 | 19 |
+| BTC | 0 | 25 | 1 | 6 | 20 |
 | DOGE | 0 | 1 | 0 | 0 | 0 |
-| ETH | 0 | 19 | 2 | 3 | 17 |
+| ETH | 1 | 22 | 2 | 3 | 16 |
 
 ## Per-signal detail
 
@@ -102,20 +102,25 @@ Generated (UTC): 2026-12-07T15:05:31.991232+00:00
 | ETH | ETH-7DEC26-1380-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | +4.54% | 73.6 | 1.58 | 68% | 55.7 | 2.51225 | 0.73% | GOOD — ADX/MACD/Volume aligned |
 | BTC | BTC-7DEC26-46000-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -4.16% | 73.4 | 1.39 | 81% | 64.3 | 79.10562 | 0.66% | GOOD — ADX/MACD/Volume aligned |
 | ETH | ETH-7DEC26-1400-C | EXPIRED | 0 | +0.00% | -8.79% | 74.3 | 0.54 | 89% | 74.8 | 2.04001 | 0.65% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-8DEC26-48000-P | PENDING_ENTRY | 0 | +0.00% | +62.49% | 56.3 | 1.33 | 91% | 77.3 | 0.21501 | 0.67% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
-| ETH | ETH-8DEC26-1480-P | PENDING_ENTRY | 0 | +0.00% | +69.38% | 60.0 | 0.94 | 61% | 79.6 | -0.70673 | 0.62% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-8DEC26-48500-C | PENDING_ENTRY | 0 | +0.00% | -84.80% | 70.6 | 1.67 | 27% | 66.9 | 22.69435 | 0.66% | GOOD — ADX/MACD/Volume aligned |
-| ETH | ETH-8DEC26-1500-C | PENDING_ENTRY | 0 | +0.00% | -78.73% | 74.1 | 1.59 | 56% | 65.1 | 0.54366 | 0.59% | GOOD — ADX/MACD/Volume aligned |
-| BTC | BTC-8DEC26-47500-P | PENDING_ENTRY | 0 | +0.00% | +49.61% | 50.6 | 0.84 | 32% | 47.5 | -87.21436 | 0.62% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-8DEC26-1480-P | PENDING_ENTRY | 0 | +0.00% | +60.51% | 53.7 | 0.67 | 63% | 52.5 | -1.78229 | 0.60% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-8DEC26-47500-C | PENDING_ENTRY | 0 | +0.00% | -69.03% | 47.1 | 0.60 | 23% | 32.2 | -122.93271 | 0.60% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
-| ETH | ETH-8DEC26-1480-C | PENDING_ENTRY | 0 | +0.00% | -62.84% | 44.4 | 0.64 | 8% | 35.0 | -4.07520 | 0.59% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
-| BTC | BTC-8DEC26-47000-P | PENDING_ENTRY | 0 | +0.00% | +14.52% | 35.8 | 1.21 | 54% | 31.4 | -131.12860 | 0.65% | GOOD — ADX/MACD/Volume aligned |
-| ETH | ETH-8DEC26-1460-P | PENDING_ENTRY | 0 | +0.00% | +11.41% | 33.0 | 1.08 | 55% | 31.0 | -4.58707 | 0.64% | GOOD — ADX/MACD/Volume aligned |
-| BTC | BTC-8DEC26-46500-P | PENDING_ENTRY | 0 | +0.00% | -3.15% | 31.0 | 0.62 | 40% | 55.5 | -136.99995 | 0.71% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-8DEC26-1460-P | PENDING_ENTRY | 0 | +0.00% | +1.57% | 29.8 | 0.56 | 26% | 49.0 | -3.76243 | 0.60% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-8DEC26-46500-C | PENDING_ENTRY | 0 | +0.00% | n/a | 35.3 | 2.86 | 31% | 67.8 | -90.17181 | 0.77% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
-| ETH | ETH-8DEC26-1450-C | PENDING_ENTRY | 0 | +0.00% | n/a | 32.9 | 3.39 | 16% | 65.0 | -2.59463 | 0.69% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-8DEC26-48000-P | PENDING_ENTRY | 0 | +0.00% | -23.84% | 56.3 | 1.33 | 91% | 77.3 | 0.21501 | 0.67% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
+| ETH | ETH-8DEC26-1480-P | PENDING_ENTRY | 0 | +0.00% | -6.62% | 60.0 | 0.94 | 61% | 79.6 | -0.70673 | 0.62% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-8DEC26-48500-C | PENDING_ENTRY | 0 | +0.00% | -64.70% | 70.6 | 1.67 | 27% | 66.9 | 22.69435 | 0.66% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-8DEC26-1500-C | PENDING_ENTRY | 0 | +0.00% | -67.48% | 74.1 | 1.59 | 56% | 65.1 | 0.54366 | 0.59% | GOOD — ADX/MACD/Volume aligned |
+| BTC | BTC-8DEC26-47500-P | PENDING_ENTRY | 0 | +0.00% | -36.50% | 50.6 | 0.84 | 32% | 47.5 | -87.21436 | 0.62% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-8DEC26-1480-P | ACTIVE | 0 | +0.00% | -11.51% | 53.7 | 0.67 | 63% | 52.5 | -1.78229 | 0.60% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-8DEC26-47500-C | PENDING_ENTRY | 0 | +0.00% | -29.92% | 47.1 | 0.60 | 23% | 32.2 | -122.93271 | 0.60% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| ETH | ETH-8DEC26-1480-C | PENDING_ENTRY | 0 | +0.00% | -43.20% | 44.4 | 0.64 | 8% | 35.0 | -4.07520 | 0.59% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-8DEC26-47000-P | PENDING_ENTRY | 0 | +0.00% | -57.60% | 35.8 | 1.21 | 54% | 31.4 | -131.12860 | 0.65% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-8DEC26-1460-P | STOPPED | 0 | +0.00% | -45.81% | 33.0 | 1.08 | 55% | 31.0 | -4.58707 | 0.64% | GOOD — ADX/MACD/Volume aligned |
+| BTC | BTC-8DEC26-46500-P | PENDING_ENTRY | 0 | +0.00% | -69.35% | 31.0 | 0.62 | 40% | 55.5 | -136.99995 | 0.71% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-8DEC26-1460-P | STOPPED | 0 | +0.00% | -18.73% | 29.8 | 0.56 | 26% | 49.0 | -3.76243 | 0.60% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-8DEC26-46500-C | PENDING_ENTRY | 0 | +0.00% | +66.27% | 35.3 | 2.86 | 31% | 67.8 | -90.17181 | 0.77% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
+| ETH | ETH-8DEC26-1450-C | PENDING_ENTRY | 0 | +0.00% | +29.13% | 32.9 | 3.39 | 16% | 65.0 | -2.59463 | 0.69% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-8DEC26-47000-P | STOPPED | 0 | +0.00% | -26.36% | 33.7 | 1.19 | 19% | 72.8 | -73.84083 | 0.81% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-8DEC26-1450-P | STOPPED | 0 | +0.00% | -50.83% | 31.2 | 1.49 | 21% | 70.2 | -2.26330 | 0.72% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-8DEC26-1460-P | PENDING_ENTRY | 0 | +0.00% | -41.09% | 31.2 | 1.49 | 21% | 70.2 | -2.26330 | 0.72% | GOOD — ADX/MACD/Volume aligned |
+| BTC | BTC-8DEC26-47500-C | PENDING_ENTRY | 0 | +0.00% | -2.74% | 57.7 | 1.53 | 54% | 67.6 | 73.73567 | 0.98% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-8DEC26-1480-C | PENDING_ENTRY | 0 | +0.00% | -11.03% | 53.7 | 1.98 | 64% | 70.5 | 0.53273 | 0.83% | GOOD — ADX/MACD/Volume aligned |
 
 ## Audit limitations
 
