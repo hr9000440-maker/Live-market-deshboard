@@ -233,7 +233,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
 def classify_alert_status(option):
     """Separate watch alerts from paper-ready alerts using quote/Greeks quality."""
     checks = {
-        "spread_ok": float(option.get("spread") or 0) <= 0.05,
+        "spread_ok": float(option.get("spread") or 0) <= 0.10,
         "gamma_available": float(option.get("gamma") or 0) > 0,
         "delta_valid": 0 < float(option.get("delta") or 0) < 1,
         "open_interest_available": float(option.get("oi") or 0) > 0,
@@ -289,7 +289,7 @@ def main():
             alert_status, quality_checks, quality_failed = classify_alert_status(option)
             status_line = ("🟢 TRADE READY — PAPER ONLY" if alert_status == "TRADE READY"
                            else "🟡 EARLY ALERT — WAIT; TRADE NOT CONFIRMED")
-            quality_line = ("Quote quality checks: spread ≤5%, Gamma, Delta, OI and volume passed"
+            quality_line = ("Quote quality checks: spread ≤10%, Gamma, Delta, OI and volume passed"
                             if alert_status == "TRADE READY"
                             else "Early-alert reasons: " + ", ".join(quality_failed))
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
