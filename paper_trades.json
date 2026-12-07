@@ -3,29 +3,6 @@
   "budget_inr": 500,
   "open_trades": [
     {
-      "id": "ETH:SELL:1796661000000",
-      "coin": "ETH",
-      "side": "SELL",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "OKX USDT swap",
-      "entry": 1452.37,
-      "sl": 1468.33,
-      "tp1": 1439.07,
-      "tp2": 1425.77,
-      "tp3": 1412.4699999999998,
-      "qty": 0.003623840959767031,
-      "budget_inr": 500,
-      "rsi": 46.93,
-      "ema9": 1460.021780345683,
-      "ema21": 1464.4777137152528,
-      "opened_at": "2026-12-07T16:47:26.435248+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796661000000
-    },
-    {
       "id": "BTC:BUY:1796661000000",
       "coin": "BTC",
       "side": "BUY",
@@ -43,13 +20,41 @@
       "ema21": 47251.454714699415,
       "opened_at": "2026-12-07T16:47:26.435248+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796661000000
+      "signal_candle": 1796661000000,
+      "tp1_hit_at": "2026-12-07T18:44:23.218895+00:00"
     }
   ],
   "closed_trades": [
+    {
+      "id": "ETH:SELL:1796661000000",
+      "coin": "ETH",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 1452.37,
+      "sl": 1468.33,
+      "tp1": 1439.07,
+      "tp2": 1425.77,
+      "tp3": 1412.4699999999998,
+      "qty": 0.003623840959767031,
+      "budget_inr": 500,
+      "rsi": 46.93,
+      "ema9": 1460.021780345683,
+      "ema21": 1464.4777137152528,
+      "opened_at": "2026-12-07T16:47:26.435248+00:00",
+      "status": "CLOSED",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796661000000,
+      "exit": 1468.33,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-07T18:44:23.218895+00:00",
+      "pnl_inr": -5.49
+    },
     {
       "id": "ZEC:SELL:1796644800000",
       "coin": "ZEC",
@@ -1765,7 +1770,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-07T16:47:33.239440+00:00",
+  "last_update": "2026-12-07T18:44:35.465574+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1796644800000",
