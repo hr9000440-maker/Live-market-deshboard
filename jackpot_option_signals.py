@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timezone
 
 from options_strong_signals import (
-    OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram, hourly_market_bias
+    OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram, hourly_market_bias, five_minute_reversal_signal
 )
 
 JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT")
@@ -290,9 +290,13 @@ def main():
     errors = 0
     for coin in JACKPOT_COINS:
         try:
-            signal = strict_jackpot_signal(coin)
+            signal = five_minute_reversal_signal(coin)
+            if signal:
+                print(coin + ": 5m reversal breakout overrides opposite 15m bias for early reversal capture")
+            else:
+                signal = strict_jackpot_signal(coin)
             if not signal:
-                print(coin + ": strict Jackpot conditions not met")
+                print(coin + ": no qualified 15m ignition or 5m reversal breakout")
                 continue
 
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
