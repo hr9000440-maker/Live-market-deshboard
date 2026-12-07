@@ -330,7 +330,8 @@ def main():
                             else "Early-alert reasons: " + ", ".join(quality_failed))
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             message = (
-                "💎 GAMMA BLAST / ZERO HERO — " + signal["phase"] + " (15m)\n"
+                "💎 GAMMA BLAST / ZERO HERO — " + signal["phase"] + " (15m direction)\n"
+                + "Entry confirmation: completed 5m breakout | Initial SL: 5m ATR | TP: 15m ATR\n"
                 + status_line + "\n"
                 + quality_line + "\n"
                 + side + "\n"
