@@ -6,7 +6,7 @@ Uses completed 15m underlying candles exclusively for direction and ATR, plus li
 """
 import json, os, time
 from datetime import datetime, timezone
-from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms, hourly_market_bias
+from options_strong_signals import OPTION_API, get_json, ema, rsi, telegram, choose_expiry, expiry_ms, hourly_market_bias, candles
 from option_risk import resolve_option_delta
 from jackpot_early_option_signals import macd, adx_value, supertrend_direction
 
@@ -113,6 +113,35 @@ def market_trigger(coin):
         "adx":adx,"supertrend":st,"market_bias_1h":h1}
 
 
+
+def one_minute_entry_confirmation(coin, side):
+    """15m selects direction; a completed 1m breakout times the entry."""
+    rows, source = candles(coin, "1m")
+    now_ms = int(time.time() * 1000)
+    closed = [x for x in rows if int(float(x[0])) + 60000 <= now_ms]
+    if len(closed) < 5:
+        raise RuntimeError("1m entry candles unavailable")
+    last = closed[-1]
+    if now_ms - (int(float(last[0])) + 60000) > 3 * 60 * 1000:
+        raise RuntimeError("1m entry candle stale")
+    op, high, low, close = (float(last[i]) for i in (1, 2, 3, 4))
+    prior = closed[-4:-1]
+    prior_high = max(float(x[2]) for x in prior)
+    prior_low = min(float(x[3]) for x in prior)
+    candle_range = high - low
+    if candle_range <= 0:
+        return None
+    body_ratio = abs(close - op) / candle_range
+    if side == "C":
+        confirmed = close > op and close > prior_high and body_ratio >= 0.35
+    else:
+        confirmed = close < op and close < prior_low and body_ratio >= 0.35
+    if not confirmed:
+        return None
+    return {"time": int(float(last[0])), "close": close,
+            "body_ratio": body_ratio, "source": source + " completed 1m"}
+
+
 def pick_contract(payload, side, underlying):
     rows = payload.get("rows") or []
     now_ms = int(time.time() * 1000)
@@ -213,6 +242,10 @@ def main():
             if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or not payload.get("rows"):
                 raise RuntimeError("किसी उपलब्ध venue से option-chain rows नहीं मिलीं")
             side=trig["side"] if trig else None
+            entry_1m = one_minute_entry_confirmation(coin, side) if side else None
+            if side and not entry_1m:
+                print(coin + ": 15m direction found; waiting for completed 1m entry confirmation")
+                side = None
             # Snapshot each side independently; a missing CALL must not block a valid PUT (or vice versa).
             available_sides=set()
             for s in ("C","P"):
@@ -263,7 +296,7 @@ def main():
                     + (f"Option risk: 1R = 15m ATR × Delta = {risk_unit:.4f} USD | SL: {sl:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\n" if risk_unit > 0 else f"Delta unavailable; underlying SL: {underlying_sl:.4f} | underlying TP1/2/3: {underlying_targets[0]:.4f}/{underlying_targets[1]:.4f}/{underlying_targets[2]:.4f} USD\n")
                     + f"1H market direction (context only): {trig['market_bias_1h']}\n"
                      + f"Underlying source: {trig['sources']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
-                    + "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m closed-candle trigger; no order is placed."
+                    + "₹ premium is estimated USD-to-INR equivalent, not verified CoinSwitch execution price or lot cost. 15m direction + 1m completed-candle entry trigger; no order is placed."
                 )
                 telegram(message)
                 state["alerts"][alert_key]=candle_stamp
