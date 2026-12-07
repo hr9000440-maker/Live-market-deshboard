@@ -137,16 +137,16 @@ def fifteen_minute_signal(coin):
 
 
 
-def one_minute_entry_confirmation(coin, direction):
-    """15m selects direction; a completed 1m breakout times the entry."""
-    rows, source = candles(coin, "1m")
+def five_minute_entry_and_sl(coin, direction):
+    """15m chooses direction; completed 5m breakout confirms entry and sizes SL."""
+    rows, source = candles(coin, "5m")
     now_ms = int(time.time() * 1000)
-    closed = [x for x in rows if int(float(x[0])) + 60000 <= now_ms]
-    if len(closed) < 5:
-        raise RuntimeError("1m entry candles unavailable")
+    closed = [x for x in rows if int(float(x[0])) + 300000 <= now_ms]
+    if len(closed) < 20:
+        raise RuntimeError("5m entry/SL candles unavailable")
     last = closed[-1]
-    if now_ms - (int(float(last[0])) + 60000) > 6 * 60 * 1000:
-        raise RuntimeError("1m entry candle stale")
+    if now_ms - (int(float(last[0])) + 300000) > 10 * 60 * 1000:
+        raise RuntimeError("5m entry candle stale")
     op, high, low, close = (float(last[i]) for i in (1, 2, 3, 4))
     prior = closed[-4:-1]
     prior_high = max(float(x[2]) for x in prior)
@@ -160,11 +160,18 @@ def one_minute_entry_confirmation(coin, direction):
     else:
         confirmed = close < op and close < prior_low and body_ratio >= 0.35
     if not confirmed:
-        print(f"{coin}: 15m direction valid; waiting for 1m entry candle")
+        print(f"{coin}: 15m direction valid; waiting for completed 5m entry candle")
         return None
-    return {"time": int(float(last[0])), "close": close,
-            "body_ratio": body_ratio, "source": source + " completed 1m"}
-
+    trs = []
+    for i in range(1, len(closed)):
+        prev_close = float(closed[i-1][4])
+        hi, lo = float(closed[i][2]), float(closed[i][3])
+        trs.append(max(hi-lo, abs(hi-prev_close), abs(lo-prev_close)))
+    atr5 = sum(trs[-14:]) / min(14, len(trs))
+    return {"time": int(float(last[0])), "close": close, "atr": atr5,
+            "swing_low": min(float(x[3]) for x in closed[-6:]),
+            "swing_high": max(float(x[2]) for x in closed[-6:]),
+            "body_ratio": body_ratio, "source": source + " completed 5m"}
 
 def confirm_15m(coin, direction):
     """Independent confirmation using completed 15m candles only."""
@@ -391,13 +398,13 @@ def main():
             if not sig:
                 print(coin + ": no qualified 15m Zero Hero trigger; active positions monitored")
                 continue
-            # 15m chooses CALL/PUT direction; completed 1m candle times entry.
-            entry_1m = one_minute_entry_confirmation(coin, sig["direction"])
-            if not entry_1m:
-                print(coin + ": waiting for completed 1m entry confirmation; active positions monitored")
+            # 15m chooses CALL/PUT direction; completed 5m candle confirms entry and sizes SL.
+            entry_5m = five_minute_entry_and_sl(coin, sig["direction"])
+            if not entry_5m:
+                print(coin + ": waiting for completed 5m entry confirmation; active positions monitored")
                 continue
             confirm = {"rsi": sig["rsi"], "supertrend": sig["supertrend"],
-                       "source": sig["source"], "entry_1m": entry_1m}
+                       "source": sig["source"], "entry_5m": entry_5m}
             source = str(payload.get("source") or "")
             if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or not payload.get("rows"):
                 raise RuntimeError("किसी उपलब्ध venue से option-chain rows नहीं मिलीं")
@@ -411,13 +418,15 @@ def main():
             delta, gamma = abs(float(option.get("delta") or 0)), abs(float(option.get("gamma") or 0))
             is_call = "CALL" in sig["direction"]
             sign = 1 if is_call else -1
-            # Reuse the proven 15m option framework: 1R = underlying ATR × |Delta|.
-            # Keep Gamma in the report as a convexity diagnostic; do not invent Greeks.
-            risk_unit = sig["atr"] * delta if delta > 0 else 0.0
-            sl = max(0.0, entry - risk_unit) if risk_unit > 0 else None
-            tp_values = ([entry + m * risk_unit for m in (1.5, 2.5, 4.0)]
-                         if risk_unit > 0 else [])
-            stop_underlying = min(sig["swing_low"], sig["price"]-1.2*sig["atr"]) if is_call else max(sig["swing_high"], sig["price"]+1.2*sig["atr"])
+            # SL uses completed 5m ATR; TP remains based on completed 15m ATR.
+            sl_risk_unit = entry_5m["atr"] * delta if delta > 0 else 0.0
+            tp_risk_unit = sig["atr"] * delta if delta > 0 else 0.0
+            sl = max(0.0, entry - sl_risk_unit) if sl_risk_unit > 0 else None
+            tp_values = ([entry + m * tp_risk_unit for m in (1.5, 2.5, 4.0)]
+                         if tp_risk_unit > 0 else [])
+            stop_underlying = (min(entry_5m["swing_low"], entry_5m["close"]-1.2*entry_5m["atr"])
+                               if is_call else
+                               max(entry_5m["swing_high"], entry_5m["close"]+1.2*entry_5m["atr"]))
             target_underlyings = [sig["price"]+sign*sig["atr"]*m for m in (1.5, 2.5, 4.0)]
             side = "BUY CALL" if is_call else "BUY PUT"
             target_lines = "\n".join(
@@ -433,17 +442,17 @@ def main():
                 + f"Underlying: {underlying:,.2f} USD\n"
                 + f"Bid: {option['bid']:.6f} | Ask / Entry: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\n"
                 + f"Premium: ₹{option['premium_inr']:.2f} estimated (₹1–₹10 scan band) | Spread: {option['spread']*100:.2f}% (max {MAX_SPREAD*100:.0f}%)\n"
-                + (f"🛑 SL (1× Delta-ATR): {sl:.6f} USD option premium\n" if sl is not None else f"🛑 Underlying SL: {stop_underlying:,.4f} USD (Delta unavailable; option SL not estimated)\n")
+                + (f"🛑 SL (5m ATR × Delta): {sl:.6f} USD option premium\n" if sl is not None else f"🛑 Underlying SL: {stop_underlying:,.4f} USD (Delta unavailable; option SL not estimated)\n")
                 + target_lines + "\n"
-                + (f"Risk unit: {risk_unit:.6f} USD | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n" if risk_unit > 0 else f"Risk: Delta unavailable; premium R targets not estimated | Gamma: {gamma:.6g}\n")
+                + (f"SL risk (5m): {sl_risk_unit:.6f} USD | TP risk (15m): {tp_risk_unit:.6f} USD | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n" if risk_unit > 0 else f"Risk: Delta unavailable; premium R targets not estimated | Gamma: {gamma:.6g}\n")
                 + f"OI: {option['oi']:.4g} | Volume: {option['volume']:.4g} | 15m Volume ratio: {sig['volume_ratio']:.2f}x\n"
                 + f"RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f}\n"
                 + f"15m RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
-                + f"1m ENTRY: completed breakout confirmed | close: {entry_1m['close']:.4f} | body: {entry_1m['body_ratio']*100:.0f}% | {entry_1m['source']}\n"
+                + f"5m ENTRY: completed breakout confirmed | close: {entry_5m['close']:.4f} | body: {entry_5m['body_ratio']*100:.0f}% | {entry_5m['source']}\n"
                 + f"1H market direction (context only): {sig['market_bias_1h']}\n"
                 + "Signal: ZERO HERO STRONG BUY | Dashboard confirmed direction\n"
                 + f"Data: {sig['source']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
-                + "15m closed-candle direction + 1m completed-candle entry + live option quote + liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
+                + "15m closed-candle direction + 5m completed-candle entry + 5m ATR SL + 15m ATR TP + live option quote/liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
             )
             telegram(msg)
             audit_events = state.setdefault("__audit_events__", [])
@@ -453,7 +462,7 @@ def main():
                 "sent_at":int(time.time()*1000),"underlying_entry":float(sig["price"]),
                 "option_entry":entry,"underlying_sl":float(stop_underlying),
                 "underlying_targets":target_underlyings,"option_sl":sl,"option_targets":tp_values,
-                "risk_unit":risk_unit,"risk_model":"DELTA_ATR_1R_1.5R_2.5R_4R","entry_timeframe":"1m","entry_candle_time":entry_1m["time"]})
+                "risk_unit":tp_risk_unit,"sl_risk_unit":sl_risk_unit,"risk_model":"DELTA_ATR_5M_SL_15M_TP","entry_timeframe":"5m","sl_timeframe":"5m","tp_timeframe":"15m","entry_candle_time":entry_5m["time"]})
             audit_events[:] = audit_events[-500:]
             positions = state.setdefault("__positions__", [])
             position_id = key + "|" + stamp
@@ -465,8 +474,8 @@ def main():
                     "targets":target_underlyings,"best_underlying":sig["price"],
                     "trail_underlying":stop_underlying,"atr":sig["atr"],
                     "target_stage":0,"status":"ACTIVE","option_sl":sl,
-                    "option_targets":tp_values,"risk_unit":risk_unit,
-                    "risk_model":"DELTA_ATR_1R_1.5R_2.5R_4R","created_at":int(time.time()*1000),
+                    "option_targets":tp_values,"risk_unit":tp_risk_unit,"sl_risk_unit":sl_risk_unit,
+                    "risk_model":"DELTA_ATR_5M_SL_15M_TP","sl_timeframe":"5m","tp_timeframe":"15m","created_at":int(time.time()*1000),
                     "last_alert":"ENTRY"})
             state[key]=stamp
             sent += 1
