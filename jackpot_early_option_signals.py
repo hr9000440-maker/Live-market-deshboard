@@ -448,7 +448,7 @@ def main():
                 + f"Premium: ₹{option['premium_inr']:.2f} estimated (₹1–₹10 scan band) | Spread: {option['spread']*100:.2f}% (max {MAX_SPREAD*100:.0f}%)\n"
                 + (f"🛑 SL (5m ATR × Delta): {sl:.6f} USD option premium\n" if sl is not None else f"🛑 Underlying SL: {stop_underlying:,.4f} USD (Delta unavailable; option SL not estimated)\n")
                 + target_lines + "\n"
-                + (f"SL risk (5m): {sl_risk_unit:.6f} USD | TP risk (15m): {tp_risk_unit:.6f} USD | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n" if risk_unit > 0 else f"Risk: Delta unavailable; premium R targets not estimated | Gamma: {gamma:.6g}\n")
+                + (f"SL risk (5m): {sl_risk_unit:.6f} USD | TP risk (15m): {tp_risk_unit:.6f} USD | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n" if sl_risk_unit > 0 and tp_risk_unit > 0 else f"Risk: Delta unavailable; premium R targets not estimated | Gamma: {gamma:.6g}\n")
                 + f"OI: {option['oi']:.4g} | Volume: {option['volume']:.4g} | 15m Volume ratio: {sig['volume_ratio']:.2f}x\n"
                 + f"RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f}\n"
                 + f"15m RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
