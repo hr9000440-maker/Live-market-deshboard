@@ -95,7 +95,7 @@ def strict_jackpot_signal(coin):
 
 
 def best_jackpot_option(coin, direction, underlying, payload):
-    """Choose liquid, live-quoted OTM contracts in the ₹1–₹100 premium band."""
+    """Choose liquid, live-quoted OTM contracts with positive executable premium; no upper cap."""
     source = str(payload.get("source") or "")
     # Use only the dashboard's known public option providers for each supported asset.
     # A contract still needs a valid live bid/ask and OI or volume below.
@@ -118,7 +118,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
     wanted_side = "C" if "CALL" in direction else "P"
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     candidates = []
-    rejected = {"malformed_contract": 0, "invalid_expiry": 0, "expired": 0, "wrong_call_put_side": 0, "not_otm": 0, "bad_bid_ask_or_no_liquidity": 0, "spread_over_10pct": 0, "premium_below_₹1": 0, "premium_above_₹100": 0}
+    rejected = {"malformed_contract": 0, "invalid_expiry": 0, "expired": 0, "wrong_call_put_side": 0, "not_otm": 0, "bad_bid_ask_or_no_liquidity": 0, "spread_over_10pct": 0, "premium_below_₹0.01": 0}
     premium_1_to_2_candidates = 0
     scanned = 0
     for row in raw_rows:
@@ -187,11 +187,8 @@ def best_jackpot_option(coin, direction, underlying, payload):
         premium_inr = ask_usd * 95.0
         if 1.0 <= premium_inr <= 2.0:
             premium_1_to_2_candidates += 1
-        if premium_inr < 1.0:
-            rejected["premium_below_₹1"] += 1
-            continue
-        if premium_inr > 100.0:
-            rejected["premium_above_₹100"] += 1
+        if premium_inr < 0.01:
+            rejected["premium_below_₹0.01"] += 1
             continue
         candidates.append({
             "name": name, "strike": strike, "expiry": expiry,
@@ -295,7 +292,7 @@ def main():
                 + f"Volume: {signal['volume_ratio']:.2f}x 20-candle average | EMA gap: {signal['spread_pct']:.2f}%\n"
                 + f"15m closed-candle source: {signal['source']} | REFERENCE OPTION FEED: {quote_source} (CoinSwitch execution price नहीं)\n"
                 + f"1H market direction (context only): {signal['market_bias_1h']}\n"
-                + "₹1–₹100 premium band; external venue quote is for accuracy/paper tracking only, not CoinSwitch execution. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
+                + "positive executable premium with no upper cap; external venue quote is for accuracy/paper tracking only, not CoinSwitch execution. 10x target बहुत high-risk और non-guaranteed है; premium शून्य तक जा सकता है। "
                 + "Signal only — कोई order अपने-आप place नहीं होगा।"
             )
 
