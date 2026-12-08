@@ -67,7 +67,9 @@ def dashboard_login():
         supplied_csrf = request.form.get("csrf_token", "")
         expected_csrf = session.get("login_csrf", "")
         if not expected_csrf or not hmac.compare_digest(supplied_csrf, expected_csrf):
-            return render_template_string(_LOGIN_PAGE, csrf_token=secrets.token_urlsafe(24), error="सुरक्षा जाँच विफल हुई। फिर से प्रयास करें।"), 400
+            session.clear()
+            session["login_csrf"] = secrets.token_urlsafe(24)
+            return render_template_string(_LOGIN_PAGE, csrf_token=session["login_csrf"], error="सुरक्षा जाँच विफल हुई। फिर से प्रयास करें।"), 400
         valid_user = hmac.compare_digest(request.form.get("username", ""), os.environ["DASHBOARD_USERNAME"])
         valid_pass = hmac.compare_digest(request.form.get("password", ""), os.environ["DASHBOARD_PASSWORD"])
         if valid_user and valid_pass:
