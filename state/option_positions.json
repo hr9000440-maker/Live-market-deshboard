@@ -5872,8 +5872,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-08T09:31:59.881554+00:00",
-    "last_premium": 519.7191999999999,
-    "last_checked": "2026-12-08T14:40:01.368696+00:00"
+    "last_premium": 232.6635,
+    "last_checked": "2026-12-08T15:41:40.291307+00:00"
   },
   {
     "key": "ETH|ETH-9DEC26-1450-C|STRONG BUY CALL|1796721300000",
@@ -6024,8 +6024,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-08T10:34:22.300682+00:00",
-    "last_premium": 18.71948,
-    "last_checked": "2026-12-08T14:40:01.368763+00:00"
+    "last_premium": 7.767429999999999,
+    "last_checked": "2026-12-08T15:41:41.995281+00:00"
   },
   {
     "key": "BTC|BTC-9DEC26-48000-C|STRONG BUY CALL|1796728500000",
@@ -6121,8 +6121,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-08T11:34:27.268756+00:00",
-    "last_premium": 13.67962,
-    "last_checked": "2026-12-08T14:40:01.368816+00:00"
+    "last_premium": 5.64904,
+    "last_checked": "2026-12-08T15:41:41.995340+00:00"
   },
   {
     "key": "BTC|BTC-9DEC26-47500-P|EARLY BUY PUT|1796732100000",
@@ -6163,8 +6163,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-08T12:40:02.889561+00:00",
-    "last_premium": 755.9552,
-    "last_checked": "2026-12-08T14:40:01.368839+00:00"
+    "last_premium": 1186.5838499999998,
+    "last_checked": "2026-12-08T15:41:41.995370+00:00"
   },
   {
     "key": "ETH|ETH-9DEC26-1450-P|EARLY BUY PUT|1796732100000",
@@ -6205,8 +6205,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-08T12:40:06.822409+00:00",
-    "last_premium": 23.75934,
-    "last_checked": "2026-12-08T14:40:01.368861+00:00"
+    "last_premium": 42.367799999999995,
+    "last_checked": "2026-12-08T15:41:41.995384+00:00"
   },
   {
     "key": "BTC|BTC-9DEC26-47500-C|EARLY BUY CALL|1796736600000",
@@ -6247,8 +6247,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-08T13:56:30.693228+00:00",
-    "last_premium": 519.7191999999999,
-    "last_checked": "2026-12-08T14:40:01.368896+00:00"
+    "last_premium": 232.6635,
+    "last_checked": "2026-12-08T15:41:41.995407+00:00"
   },
   {
     "key": "ETH|ETH-9DEC26-1440-C|EARLY BUY CALL|1796736600000",
@@ -6289,8 +6289,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "DELTA_ATR_RISK_INPUT_UNAVAILABLE",
     "created_at": "2026-12-08T13:56:34.182658+00:00",
-    "last_premium": 18.71948,
-    "last_checked": "2026-12-08T14:40:01.368917+00:00"
+    "last_premium": 7.767429999999999,
+    "last_checked": "2026-12-08T15:41:41.995427+00:00"
   },
   {
     "key": "BTC|BTC-9DEC26-47000-P|STRONG BUY PUT|1796740200000",
@@ -6330,7 +6330,9 @@
     "stage": 0,
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-08T14:56:25.854911+00:00"
+    "created_at": "2026-12-08T14:56:25.854911+00:00",
+    "last_premium": 837.5885999999999,
+    "last_checked": "2026-12-08T15:41:41.995438+00:00"
   },
   {
     "key": "ETH|ETH-9DEC26-1460-P|STRONG BUY PUT|1796740200000",
@@ -6370,6 +6372,8 @@
     "stage": 0,
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-08T14:56:31.032625+00:00"
+    "created_at": "2026-12-08T14:56:31.032625+00:00",
+    "last_premium": 46.60458,
+    "last_checked": "2026-12-08T15:41:41.995447+00:00"
   }
 ]
