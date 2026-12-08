@@ -1101,10 +1101,11 @@ function notifyTradeSignal(s){
  }
 }
 
-function tgConfig(){return {token:'server',chatId:'server'}}
+let telegramServerConfigured=false;
+function tgConfig(){return {token:telegramServerConfigured?'server':'',chatId:telegramServerConfigured?'server':''}}
 function saveTelegramSettings(){loadTelegramServerStatus()}
 function telegramStatus(s){const e=document.getElementById('telegramStatus');if(e)e.textContent=s}
-async function loadTelegramServerStatus(){try{const r=await fetch('https://live-market-deshboard.onrender.com/api/telegram/status',{cache:'no-store'});const j=await r.json();telegramStatus(j.configured?'✅ Telegram Server configured — browser token is not used.': '⚠️ '+j.message)}catch(e){telegramStatus('Telegram server status unavailable: '+e.message)}}
+async function loadTelegramServerStatus(){try{const r=await fetch('https://live-market-deshboard.onrender.com/api/telegram/status',{cache:'no-store'});const j=await r.json();telegramServerConfigured=!!j.configured;telegramStatus(j.configured?'✅ Telegram Server configured — browser token is not used.': '⚠️ '+j.message)}catch(e){telegramStatus('Telegram server status unavailable: '+e.message)}}
 
 function setOptionTelegramDeliveryStatus(coin,status,detail){
  const key='optionTelegramDelivery_'+coin;
@@ -1122,6 +1123,7 @@ function setOptionTelegramDeliveryStatus(coin,status,detail){
 async function findTelegramChatId(){await loadTelegramServerStatus()}
 async function sendTelegramText(message){const r=await fetch('https://live-market-deshboard.onrender.com/api/telegram/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message}),cache:'no-store'});const j=await r.json();if(!r.ok||!j.ok)throw Error(j.error||'Telegram send failed')}
 async function testTelegramAlert(){try{await sendTelegramText('✅ Live Market Dashboard: server-side Telegram connection test. No order placed.');telegramStatus('✅ Test message Telegram पर भेज दिया गया।')}catch(e){telegramStatus('Test message नहीं गया: '+e.message)}}
+loadTelegramServerStatus();
 const TELEGRAM_BUDGET_INR=500;
 const TELEGRAM_USD_INR_BUFFER=95; // conservative conversion buffer
 let futuresExchangeRulesPromise=null;
