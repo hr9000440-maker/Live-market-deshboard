@@ -3,27 +3,27 @@
   "budget_inr": 500,
   "open_trades": [
     {
-      "id": "BTC:SELL:1796692500000",
-      "coin": "BTC",
-      "side": "SELL",
+      "id": "ZEC:BUY:1796696100000",
+      "coin": "ZEC",
+      "side": "BUY",
       "timeframe": "15m CONFIRMED",
       "data_source": "OKX USDT swap",
-      "entry": 46936.5,
-      "sl": 47306.10857142857,
-      "tp1": 46628.49285714286,
-      "tp2": 46320.485714285714,
-      "tp3": 46012.478571428575,
-      "qty": 0.00011213358249415364,
+      "entry": 765.74,
+      "sl": 754.5260000000001,
+      "tp1": 775.085,
+      "tp2": 784.43,
+      "tp3": 793.775,
+      "qty": 0.006873296281684178,
       "budget_inr": 500,
-      "rsi": 33.77,
-      "ema9": 47184.106256456485,
-      "ema21": 47371.7508869313,
-      "opened_at": "2026-12-08T01:35:22.375412+00:00",
+      "rsi": 60.03,
+      "ema9": 753.2449613438793,
+      "ema21": 749.5338201228399,
+      "opened_at": "2026-12-08T02:41:21.730472+00:00",
       "status": "OPEN",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796692500000
+      "signal_candle": 1796696100000
     },
     {
       "id": "BNB:SELL:1796687100000",
@@ -75,6 +75,33 @@
     }
   ],
   "closed_trades": [
+    {
+      "id": "BTC:SELL:1796692500000",
+      "coin": "BTC",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 46936.5,
+      "sl": 47306.10857142857,
+      "tp1": 46628.49285714286,
+      "tp2": 46320.485714285714,
+      "tp3": 46012.478571428575,
+      "qty": 0.00011213358249415364,
+      "budget_inr": 500,
+      "rsi": 33.77,
+      "ema9": 47184.106256456485,
+      "ema21": 47371.7508869313,
+      "opened_at": "2026-12-08T01:35:22.375412+00:00",
+      "status": "CLOSED",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796692500000,
+      "exit": 47306.10857142857,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-08T02:41:21.730472+00:00",
+      "pnl_inr": -3.94
+    },
     {
       "id": "BTC:BUY:1796661000000",
       "coin": "BTC",
@@ -1899,10 +1926,10 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-08T01:35:30.255710+00:00",
+  "last_update": "2026-12-08T02:41:33.974550+00:00",
   "errors": {},
   "last_signal": {
-    "ZEC": "ZEC:SELL:1796644800000",
+    "ZEC": "ZEC:BUY:1796696100000",
     "BTC": "BTC:SELL:1796692500000",
     "ETH": "ETH:SELL:1796672700000",
     "BNB": "BNB:SELL:1796687100000"
