@@ -1565,6 +1565,81 @@ def diagnostics_report():
         _diagnostics_cache["report"] = report
     return jsonify(report)
 
+
+# Browser-to-server Telegram relay. Secrets stay in Render Environment Variables.
+_telegram_send_lock = threading.Lock()
+_telegram_send_times = {}
+
+@app.get("/api/telegram/status")
+def telegram_status():
+    configured = bool(os.getenv("TELEGRAM_BOT_TOKEN", "").strip() and os.getenv("TELEGRAM_CHAT_ID", "").strip())
+    response = make_response(jsonify({
+        "configured": configured,
+        "delivery": "SERVER_SIDE",
+        "message": "Telegram server settings are configured." if configured else "Render environment variables TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are required.",
+    }))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
+@app.post("/api/telegram/send")
+def telegram_send():
+    origin = str(request.headers.get("Origin", "")).rstrip("/")
+    allowed_origins = {
+        "https://hr9000440-maker.github.io",
+        "https://live-market-deshboard.onrender.com",
+    }
+    if origin not in allowed_origins:
+        return jsonify({"ok": False, "error": "Origin not allowed"}), 403
+
+    payload = request.get_json(silent=True) or {}
+    message = str(payload.get("message") or "").strip()
+    if not message or len(message) > 3900:
+        return jsonify({"ok": False, "error": "Message must contain 1 to 3900 characters"}), 400
+
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return jsonify({"ok": False, "error": "Telegram server settings are not configured"}), 503
+
+    client_ip = str(request.headers.get("X-Forwarded-For", request.remote_addr or "unknown")).split(",")[0].strip()
+    now = time.monotonic()
+    with _telegram_send_lock:
+        recent = [stamp for stamp in _telegram_send_times.get(client_ip, []) if now - stamp < 60]
+        if len(recent) >= 12:
+            return jsonify({"ok": False, "error": "Telegram rate limit reached; retry shortly"}), 429
+        recent.append(now)
+        _telegram_send_times[client_ip] = recent
+
+    import json
+    import urllib.error
+    import urllib.request
+    body = json.dumps({
+        "chat_id": chat_id,
+        "text": message,
+        "disable_web_page_preview": True,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.telegram.org/bot" + token + "/sendMessage",
+        data=body,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as upstream:
+            result = json.loads(upstream.read().decode("utf-8"))
+        if not result.get("ok"):
+            return jsonify({"ok": False, "error": str(result.get("description") or "Telegram rejected message")[:180]}), 502
+    except urllib.error.HTTPError as exc:
+        # Never return the request URL or bot token to the browser.
+        detail = exc.read().decode("utf-8", "replace")[:120]
+        return jsonify({"ok": False, "error": "Telegram HTTP " + str(exc.code) + ": " + detail}), 502
+    except Exception as exc:
+        return jsonify({"ok": False, "error": "Telegram delivery failed: " + type(exc).__name__}), 502
+
+    return jsonify({"ok": True, "delivery": "SERVER_SIDE"})
+
+
 @app.get("/health")
 def health():
     return jsonify({"status": "ok", "service": "live-market-dashboard"})
