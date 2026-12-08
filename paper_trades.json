@@ -1,31 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
-    {
-      "id": "BTC:SELL:1796740200000",
-      "coin": "BTC",
-      "side": "SELL",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "OKX USDT swap",
-      "entry": 47054.5,
-      "sl": 47364.38285714286,
-      "tp1": 46796.264285714286,
-      "tp2": 46538.02857142857,
-      "tp3": 46279.79285714286,
-      "qty": 0.00011185238170072666,
-      "budget_inr": 500,
-      "rsi": 28.01,
-      "ema9": 47494.17857841269,
-      "ema21": 47565.69816822173,
-      "opened_at": "2026-12-08T14:47:52.507497+00:00",
-      "status": "OPEN",
-      "tp1_hit": true,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796740200000,
-      "tp1_hit_at": "2026-12-08T15:44:56.192436+00:00"
-    },
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "ZEC:SELL:1796736600000",
       "coin": "ZEC",
@@ -43,15 +20,45 @@
       "ema9": 754.4027593742347,
       "ema21": 758.6331645814929,
       "opened_at": "2026-12-08T13:45:16.493836+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796736600000,
-      "tp1_hit_at": "2026-12-08T15:44:56.192436+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-08T15:44:56.192436+00:00",
+      "exit": 755.7348571428571,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-08T18:31:59.671933+00:00",
+      "pnl_inr": -5.98
+    },
+    {
+      "id": "BTC:SELL:1796740200000",
+      "coin": "BTC",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 47054.5,
+      "sl": 47364.38285714286,
+      "tp1": 46796.264285714286,
+      "tp2": 46538.02857142857,
+      "tp3": 46279.79285714286,
+      "qty": 0.00011185238170072666,
+      "budget_inr": 500,
+      "rsi": 28.01,
+      "ema9": 47494.17857841269,
+      "ema21": 47565.69816822173,
+      "opened_at": "2026-12-08T14:47:52.507497+00:00",
+      "status": "CLOSED",
+      "tp1_hit": true,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796740200000,
+      "tp1_hit_at": "2026-12-08T15:44:56.192436+00:00",
+      "exit": 47364.38285714286,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-08T18:31:59.671933+00:00",
+      "pnl_inr": -3.29
+    },
     {
       "id": "ETH:SELL:1796672700000",
       "coin": "ETH",
@@ -2069,7 +2076,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-08T15:45:04.124944+00:00",
+  "last_update": "2026-12-08T18:32:11.493057+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1796736600000",
