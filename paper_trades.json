@@ -27,30 +27,6 @@
       "tp1_hit_at": "2026-12-08T05:40:51.177496+00:00"
     },
     {
-      "id": "BNB:SELL:1796687100000",
-      "coin": "BNB",
-      "side": "SELL",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "OKX USDT swap",
-      "entry": 449.95,
-      "sl": 452.4545714285714,
-      "tp1": 447.86285714285714,
-      "tp2": 445.7757142857143,
-      "tp3": 443.68857142857144,
-      "qty": 0.011697206122317685,
-      "budget_inr": 500,
-      "rsi": 46.38,
-      "ema9": 451.4088738484455,
-      "ema21": 451.41001393608497,
-      "opened_at": "2026-12-08T00:14:42.912461+00:00",
-      "status": "OPEN",
-      "tp1_hit": true,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796687100000,
-      "tp1_hit_at": "2026-12-08T01:35:22.375412+00:00"
-    },
-    {
       "id": "ETH:SELL:1796672700000",
       "coin": "ETH",
       "side": "SELL",
@@ -76,6 +52,34 @@
     }
   ],
   "closed_trades": [
+    {
+      "id": "BNB:SELL:1796687100000",
+      "coin": "BNB",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 449.95,
+      "sl": 452.4545714285714,
+      "tp1": 447.86285714285714,
+      "tp2": 445.7757142857143,
+      "tp3": 443.68857142857144,
+      "qty": 0.011697206122317685,
+      "budget_inr": 500,
+      "rsi": 46.38,
+      "ema9": 451.4088738484455,
+      "ema21": 451.41001393608497,
+      "opened_at": "2026-12-08T00:14:42.912461+00:00",
+      "status": "CLOSED",
+      "tp1_hit": true,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796687100000,
+      "tp1_hit_at": "2026-12-08T01:35:22.375412+00:00",
+      "exit": 452.4545714285714,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-08T06:39:26.072443+00:00",
+      "pnl_inr": -2.78
+    },
     {
       "id": "BTC:SELL:1796692500000",
       "coin": "BTC",
@@ -1927,7 +1931,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-08T05:41:00.539524+00:00",
+  "last_update": "2026-12-08T06:39:38.116998+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1796696100000",
