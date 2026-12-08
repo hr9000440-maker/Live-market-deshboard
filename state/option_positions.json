@@ -6552,5 +6552,41 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-08T17:01:43.799642+00:00"
+  },
+  {
+    "key": "JACKPOT|BTC|BTC-9DEC26-47000-C|REVERSAL BUY CALL|1796751300000",
+    "signal_key": "JACKPOT|BTC|BTC-9DEC26-47000-C|REVERSAL BUY CALL",
+    "signal_candle_time": "1796751300000",
+    "signal_type": "JACKPOT",
+    "entry_timeframe": "5m",
+    "sl_timeframe": "5m",
+    "tp_timeframe": "15m",
+    "sl_risk_unit": 86.71453778571481,
+    "tp_risk_unit": 157.84114071428593,
+    "coin": "BTC",
+    "contract": "BTC-9DEC26-47000-C",
+    "source": "Deribit public options API",
+    "entry": 515.45934,
+    "premium_inr": 48968.6373,
+    "gamma": 0.00028,
+    "delta": 0.46551,
+    "sl": 428.7448022142852,
+    "tp1": 752.2210510714289,
+    "tp2": 910.0621917857148,
+    "tp3": 1146.8239028571438,
+    "peak": 515.45934,
+    "stage": 0,
+    "status": "PENDING_ENTRY",
+    "alert_status": "TRADE READY",
+    "quality_checks": {
+      "spread_ok": true,
+      "gamma_available": true,
+      "delta_valid": true,
+      "open_interest_available": true,
+      "volume_available": true
+    },
+    "tracking_state": "WAITING_FOR_PAPER_ENTRY_LEVEL",
+    "entry_confirmed": false,
+    "created_at": "2026-12-08T17:42:27.049736+00:00"
   }
 ]
