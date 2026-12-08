@@ -1,7 +1,31 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [],
+  "open_trades": [
+    {
+      "id": "ZEC:BUY:1796757300000",
+      "coin": "ZEC",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 760.9,
+      "sl": 750.8997142857143,
+      "tp1": 769.2335714285714,
+      "tp2": 777.5671428571428,
+      "tp3": 785.9007142857142,
+      "qty": 0.006917016552420611,
+      "budget_inr": 500,
+      "rsi": 73.73,
+      "ema9": 753.7577110593265,
+      "ema21": 749.2706176899617,
+      "opened_at": "2026-12-08T19:38:20.793620+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796757300000
+    }
+  ],
   "closed_trades": [
     {
       "id": "ZEC:SELL:1796736600000",
@@ -2076,10 +2100,10 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-08T18:32:11.493057+00:00",
+  "last_update": "2026-12-08T19:38:27.538937+00:00",
   "errors": {},
   "last_signal": {
-    "ZEC": "ZEC:SELL:1796736600000",
+    "ZEC": "ZEC:BUY:1796757300000",
     "BTC": "BTC:SELL:1796740200000",
     "ETH": "ETH:SELL:1796672700000",
     "BNB": "BNB:SELL:1796724000000"
