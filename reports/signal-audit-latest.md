@@ -1,24 +1,24 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-08T09:06:44.179713+00:00
+Generated (UTC): 2026-12-08T10:16:14.524299+00:00
 
 ## Summary
-- Total tracked signals: **129**
-- Active: **0**
+- Total tracked signals: **131**
+- Active: **1**
 - STOPPED: **69**
 - Trailing SL stopped: **4**
 - Final target hit: **9**
-- Other statuses: **47**
-- Records with quality metrics: **117/129**
+- Other statuses: **48**
+- Records with quality metrics: **119/131**
 - Records missing a valid entry: **0**
 
 ## By coin
 
 | Coin | Active | SL stopped | Trailing SL | Target hit | Other |
 |---|---:|---:|---:|---:|---:|
-| BTC | 0 | 36 | 1 | 6 | 25 |
+| BTC | 1 | 36 | 1 | 6 | 25 |
 | DOGE | 0 | 1 | 0 | 0 | 0 |
-| ETH | 0 | 32 | 3 | 3 | 22 |
+| ETH | 0 | 32 | 3 | 3 | 23 |
 
 ## Per-signal detail
 
@@ -151,8 +151,10 @@ Generated (UTC): 2026-12-08T09:06:44.179713+00:00
 | ETH | ETH-8DEC26-1360-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -15.00% | 56.3 | 0.64 | 34% | 30.6 | 2.15391 | 0.42% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-8DEC26-45500-C | EXPIRED | 0 | +0.00% | -8.90% | 62.3 | 1.06 | 19% | 25.7 | 76.54686 | 0.42% | GOOD — ADX/MACD/Volume aligned |
 | ETH | ETH-8DEC26-1380-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -26.45% | 62.5 | 0.70 | 27% | 32.8 | 2.15223 | 0.35% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-9DEC26-47500-C | PENDING_ENTRY | 0 | +0.00% | +12.49% | 60.0 | 0.68 | 1% | 36.5 | 29.69658 | 0.40% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-9DEC26-1440-C | PENDING_ENTRY | 0 | +0.00% | +6.85% | 47.2 | 0.57 | 5% | 35.0 | -0.52554 | 0.41% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-9DEC26-47500-C | ACTIVE | 0 | +0.00% | -11.85% | 60.0 | 0.68 | 1% | 36.5 | 29.69658 | 0.40% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-9DEC26-1440-C | PENDING_ENTRY | 0 | +0.00% | -6.03% | 47.2 | 0.57 | 5% | 35.0 | -0.52554 | 0.41% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
+| BTC | BTC-9DEC26-47500-C | PENDING_ENTRY | 0 | +0.00% | -29.18% | 66.2 | 1.52 | 72% | 41.8 | 38.12416 | 0.45% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-9DEC26-1450-C | PENDING_ENTRY | 0 | +0.00% | -30.79% | 60.2 | 1.51 | 84% | 25.5 | 0.69716 | 0.46% | GOOD — ADX/MACD/Volume aligned |
 
 ## Audit limitations
 
