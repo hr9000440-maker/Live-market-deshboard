@@ -8,6 +8,7 @@ from flask import Flask, jsonify, send_from_directory, make_response, request
 from big_player_advisor import build_big_player_report
 from hybrid_advisor import build_hybrid_report
 from institutional_1h_advisor import build_report as build_institutional_1h_report
+from liquidation_scanner import start as start_liquidation_scanner, snapshot as liquidation_snapshot
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=None)
@@ -1093,6 +1094,15 @@ def _fetch_loris_funding():
         if status_code == 429:
             return {"status": "rate_limited", "message": "Loris rate limit reached. Please retry later."}, 503
         return {"status": "unavailable", "message": "Loris funding request failed: " + reason}, 503
+
+
+@app.get("/api/liquidations")
+def api_liquidations():
+    """Read-only public liquidation and large-trade proxy snapshot."""
+    start_liquidation_scanner()
+    response = make_response(jsonify(liquidation_snapshot()))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
 
 
 @app.get("/api/loris/funding")

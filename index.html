@@ -54,6 +54,27 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <p class="note">Option chain में provider से उपलब्ध Delta/Gamma/Vega/Theta/IV, OI, volume और top-of-book Bid/Ask size दिखते हैं। यह full-depth order book नहीं है। OI में हर contract पर buyer और seller दोनों होते हैं; OI से अकेले buyer/seller की पहचान नहीं होती। Call/Put OI concentration केवल संभावित support/resistance क्षेत्र का संकेत है। जहाँ provider Greeks या size नहीं देता वहाँ — दिखेगा, अनुमान नहीं। Signal के लिए live bid/ask, spread और liquidity जाँचे जाते हैं। Option premium SL/TP live option Delta और underlying 5m ATR से निकलते हैं; Greeks/ATR न मिलें तो स्तर उपलब्ध नहीं दिखेंगे। कोई automatic order place नहीं होता।</p>
 </section>
 
+<section class="panel" id="liquidation-scanner">
+<h2>⚠️ LIVE LIQUIDATION SCANNER — BINANCE / BYBIT / HYPERLIQUID</h2>
+<p class="note">Binance और Bybit के सार्वजनिक Futures feeds से वास्तविक Long/Short liquidations। Hyperliquid का सार्वजनिक trades feed केवल बड़े trade का proxy दिखाता है—इसे confirmed liquidation नहीं माना जाएगा। यह read-only monitoring है; अकेले इससे BUY/SELL trade नहीं लेना है।</p>
+<div class="grid">
+ <div class="result"><small>पिछले 60 सेकंड — कुल Liquidation</small><strong id="liqTotal">$0</strong></div>
+ <div class="result"><small>Long Liquidated</small><strong id="liqLong">$0</strong></div>
+ <div class="result"><small>Short Liquidated</small><strong id="liqShort">$0</strong></div>
+ <div class="result"><small>Liquidation Events</small><strong id="liqCount">0</strong></div>
+</div>
+<div class="result" style="margin-top:10px"><small>CASCADE STATUS</small><strong id="liqCascade">डेटा कनेक्शन शुरू हो रहा है…</strong><p class="note" id="liqUpdated">अपडेट की प्रतीक्षा…</p></div>
+<h3>EXCHANGE CONNECTIONS</h3>
+<div class="grid">
+ <div class="result"><small>Binance</small><strong id="liqBinance">CONNECTING</strong></div>
+ <div class="result"><small>Bybit</small><strong id="liqBybit">CONNECTING</strong></div>
+ <div class="result"><small>Hyperliquid Trade Proxy</small><strong id="liqHyperliquid">CONNECTING</strong></div>
+</div>
+<div class="result" style="margin-top:10px"><small>Hyperliquid बड़े Trades (अलग proxy, liquidation नहीं)</small><strong id="liqProxy">$0</strong></div>
+<h3>RECENT LIQUIDATION / LARGE TRADE EVENTS</h3>
+<div class="option-table-wrap"><table class="option-table" style="min-width:760px"><thead><tr><th>समय (UTC)</th><th>Exchange</th><th>Coin</th><th>प्रकार</th><th>Side</th><th>Price</th><th>Size USD</th></tr></thead><tbody id="liqEventRows"><tr><td colspan="7">Live feed शुरू होने की प्रतीक्षा…</td></tr></tbody></table></div>
+<p class="note" id="liqScannerNote">स्कैनर शुरू हो रहा है… Telegram cascade alert तभी भेजा जाएगा जब Render पर TELEGRAM_BOT_TOKEN और TELEGRAM_CHAT_ID सेट होंगे। पुराने Futures/Options signal logic में कोई बदलाव नहीं किया गया है।</p>
+</section>
 
 <section class="panel">
 <h2>🔴 LIVE MARKET TICKERS</h2>
@@ -1558,6 +1579,122 @@ async function loadSavedOptionPositions(){
  }catch(e){
   body.innerHTML='<tr><td colspan="13">डेटा उपलब्ध नहीं: '+String(e.message||e)+'</td></tr>';
   note.textContent='Backend ledger पढ़ने में समस्या आई।';
+ }
+}
+async function loadLiquidationScanner(){
+ const total=document.getElementById('liqTotal');
+ if(!total)return;
+ try{
+  const response=await fetchWithTimeout('/api/liquidations?ts='+Date.now(),12000,{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
+  const money=v=>'
+ const rows=document.getElementById('marketDiagnosticsRows'),updated=document.getElementById('marketDiagnosticsUpdated'),stream=document.getElementById('marketStreamStatus');
+ if(!rows)return;
+ rows.innerHTML='<tr><td colspan="6">चारों कॉइन के API जाँचे जा रहे हैं…</td></tr>';
+ updated.textContent='जाँच जारी है…';
+ try{
+  const response=await fetchWithTimeout('https://live-market-deshboard.onrender.com/api/diagnostics?ts='+Date.now(),45000,{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok||!Array.isArray(data.coin_checks))throw new Error(data.error||'HTTP '+response.status);
+  const label=v=>v==='OK'?'OK':v||'UNKNOWN';
+  rows.innerHTML=data.coin_checks.map(c=>'<tr><td>'+c.coin+'</td><td>'+label(c.spot)+'</td><td>'+label(c.futures)+'</td><td>'+label(c.options)+'</td><td>'+Number(c.option_count||0)+'</td><td>'+((c.errors||[]).join(' | ')||'—')+'</td></tr>').join('');
+  updated.textContent='जाँच समय: '+new Date(data.checked_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+  const s=data.coinswitch_stream||{},coins=s.coins||{};
+  stream.textContent='CoinSwitch stream: '+(s.connection||'UNKNOWN')+' • '+Object.entries(coins).map(([coin,v])=>coin+': '+(v.fresh?'FRESH':(v.candles?'STALE':'NO CANDLES'))).join(' • ')+(s.last_error?' • Error: '+s.last_error:'');
+ }catch(e){
+  rows.innerHTML='<tr><td colspan="6">जाँच विफल: '+String(e.message||e)+'</td></tr>';
+  updated.textContent='डेटा health जाँच पूरी नहीं हुई।';
+  stream.textContent='Stream स्थिति उपलब्ध नहीं।';
+ }
+}
+document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';loadLiquidationScanner();setInterval(loadLiquidationScanner,10000);renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadSignalAccuracyAudit();setInterval(loadSignalAccuracyAudit,300000);loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadCryptoOptions,20000);setInterval(loadCryptoSignal,30000);setInterval(loadSavedOptionPositions,20000);setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();}});window.addEventListener('online',()=>{loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();});});
+</script>
+<script>
+/* Restore the same visible dashboard section after reload and late data rendering. */
+(function(){
+ const KEY='dashboard_view_position_v2';
+ try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(_){}
+ function visibleAnchor(){
+  const panels=[...document.querySelectorAll('.panel[id]')];
+  if(!panels.length)return null;
+  const y=Math.min(160,Math.max(40,window.innerHeight*0.28));
+  let chosen=null,best=Infinity;
+  for(const el of panels){
+   const r=el.getBoundingClientRect();
+   if(r.bottom<=0||r.top>=window.innerHeight)continue;
+   const score=Math.abs(r.top-y);
+   if(score<best){best=score;chosen={id:el.id,offset:r.top};}
+  }
+  return chosen;
+ }
+ function save(){
+  try{
+   const a=visibleAnchor();
+   sessionStorage.setItem(KEY,JSON.stringify({
+    x:window.scrollX||0,y:window.scrollY||0,
+    anchor:a,at:Date.now()
+   }));
+  }catch(_){}
+ }
+ let pending=false;
+ window.addEventListener('scroll',()=>{
+  if(pending)return;
+  pending=true;
+  requestAnimationFrame(()=>{pending=false;save();});
+ },{passive:true});
+ window.addEventListener('pagehide',save);
+ window.addEventListener('beforeunload',save);
+ function restore(){
+  let state;
+  try{state=JSON.parse(sessionStorage.getItem(KEY)||'null');}catch(_){return;}
+  if(!state||Date.now()-Number(state.at||0)>6*60*60*1000)return;
+  const apply=()=>{
+   let target=null;
+   if(state.anchor?.id)target=document.getElementById(state.anchor.id);
+   if(target){
+    const top=target.getBoundingClientRect().top;
+    window.scrollTo(Number(state.x)||0,(window.scrollY+top)-Number(state.anchor.offset||0));
+   }else{
+    window.scrollTo(Number(state.x)||0,Number(state.y)||0);
+   }
+  };
+  requestAnimationFrame(()=>{apply();});
+  [250,700,1400,2500,4500,7000].forEach(ms=>setTimeout(apply,ms));
+ }
+ window.addEventListener('pageshow',restore);
+ window.addEventListener('load',restore,{once:true});
+ document.addEventListener('DOMContentLoaded',()=>{if(!sessionStorage.getItem(KEY))save();},{once:true});
+})();
+</script>
+<script src="/diagnostics.js" defer></script>
+</body>
+</html>+Number(v||0).toLocaleString('en-US',{maximumFractionDigits:0});
+  document.getElementById('liqTotal').textContent=money(data.liquidation_total_usd);
+  document.getElementById('liqLong').textContent=money(data.long_liquidation_usd);
+  document.getElementById('liqShort').textContent=money(data.short_liquidation_usd);
+  document.getElementById('liqCount').textContent=Number(data.liquidation_count||0);
+  document.getElementById('liqProxy').textContent=money(data.hyperliquid_large_trade_proxy_usd)+' • '+Number(data.hyperliquid_proxy_count||0)+' trades';
+  const cascade=document.getElementById('liqCascade');
+  cascade.textContent=data.cascade?'⚠️ CASCADE — '+money(data.liquidation_total_usd)+' / 60s':'कोई Cascade threshold पार नहीं हुआ';
+  cascade.style.color=data.cascade?'#ff8d8d':'#42e6a4';
+  document.getElementById('liqUpdated').textContent='अपडेट: '+new Date(data.updated_at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST • Threshold '+money(data.cascade_threshold_usd);
+  const safe=v=>String(v??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  for(const [key,id] of [['Binance','liqBinance'],['Bybit','liqBybit'],['Hyperliquid','liqHyperliquid']]){
+   const s=data.sources?.[key]||{};
+   const label=(s.state||'UNKNOWN').toUpperCase();
+   const el=document.getElementById(id);el.textContent=label+(s.last_error?' • '+s.last_error:'');
+   el.style.color=s.state==='connected'?'#42e6a4':'#ffd166';
+  }
+  const body=document.getElementById('liqEventRows');
+  body.innerHTML=(data.events||[]).slice(0,25).map(e=>{
+   const proxy=e.kind==='large_trade_proxy';
+   return '<tr><td>'+safe(new Date(e.timestamp_ms).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}))+'</td><td>'+safe(e.source)+'</td><td>'+safe(e.coin)+'</td><td>'+(proxy?'LARGE TRADE PROXY':'LIQUIDATION')+'</td><td>'+safe(e.side)+'</td><td>'+Number(e.price||0).toLocaleString('en-US',{maximumFractionDigits:6})+'</td><td>'+money(e.notional_usd)+'</td></tr>';
+  }).join('')||'<tr><td colspan="7">पिछले events की प्रतीक्षा…</td></tr>';
+  document.getElementById('liqScannerNote').textContent=data.note+' • Telegram: '+(data.telegram_configured?'configured':'Render पर Telegram token/chat ID अभी configure नहीं हैं')+'. पुराने Futures/Options signals अलग चलते रहेंगे।';
+ }catch(e){
+  document.getElementById('liqCascade').textContent='डेटा उपलब्ध नहीं';
+  document.getElementById('liqUpdated').textContent=String(e.message||e);
  }
 }
 async function loadMarketDiagnostics(){
