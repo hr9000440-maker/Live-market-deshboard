@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - mnt-dashboard.html
       - .github/workflows/dashboard-js-check.yml
   workflow_dispatch:
 permissions:
@@ -20,10 +21,11 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
-          const html = fs.readFileSync('index.html', 'utf8');
-          const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1].trim()).filter(Boolean);
-          if (!blocks.length) throw new Error('No inline JavaScript blocks found');
-          const source = blocks.sort((a, b) => b.length - a.length)[0];
-          new Function(source);
-          console.log('Validated the main dashboard JavaScript block (' + source.length + ' characters).');
+          for (const file of ['index.html', 'mnt-dashboard.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const blocks = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1].trim()).filter(Boolean);
+            if (!blocks.length) throw new Error('No inline JavaScript blocks found in ' + file);
+            for (const source of blocks) new Function(source);
+            console.log('Validated ' + file + ' (' + blocks.length + ' inline scripts).');
+          }
           NODE
