@@ -57,6 +57,7 @@ def build_accuracy_report(path="state/option_positions.json", day=None):
         "resolved": 0, "wins": 0, "losses": 0,
         "tp1_reached": 0, "tp2_reached": 0, "tp3_reached": 0,
         "unresolved_expiry": 0, "open_active": 0, "excluded_before_entry": 0,
+        "legacy_target_hits": 0,
     }
     by_strategy = defaultdict(lambda: {
         "signals": 0, "entry_confirmed": 0, "resolved": 0, "wins": 0,
