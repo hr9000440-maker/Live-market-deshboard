@@ -1,10 +1,12 @@
 import os
+import hmac
+import secrets
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 import threading
 import time
 from datetime import datetime, timezone
-from flask import Flask, jsonify, send_from_directory, make_response, request
+from flask import Flask, jsonify, send_from_directory, make_response, request, session, redirect, url_for, render_template_string
 from big_player_advisor import build_big_player_report
 from hybrid_advisor import build_hybrid_report
 from institutional_1h_advisor import build_report as build_institutional_1h_report
@@ -12,6 +14,76 @@ from liquidation_scanner import start as start_liquidation_scanner, snapshot as 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=None)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    PERMANENT_SESSION_LIFETIME=12 * 60 * 60,
+)
+
+_LOGIN_PAGE = """<!doctype html>
+<html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private Dashboard Login</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#08111f;color:#edf3ff;font:16px system-ui}
+main{width:min(360px,calc(100% - 40px));padding:28px;border:1px solid #26364d;border-radius:16px;background:#101d30}
+h2{margin-top:0}label{display:block;margin:14px 0 6px}input{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid #52627a;background:#07101d;color:white}
+button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:8px;background:#3c8cff;color:white;font-weight:700}
+p{color:#aab8ca;font-size:14px}.error{color:#ff9a9a}
+</style><main><h2>Private Dashboard</h2><p>यह निजी डैशबोर्ड है। आगे बढ़ने के लिए पासवर्ड डालें।</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/login"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>यूज़रनेम</label><input name="username" autocomplete="username" required>
+<label>पासवर्ड</label><input name="password" type="password" autocomplete="current-password" required>
+<button type="submit">लॉगिन</button></form></main></html>"""
+
+def _dashboard_credentials_ready():
+    return bool(os.environ.get("DASHBOARD_USERNAME") and
+                os.environ.get("DASHBOARD_PASSWORD") and
+                os.environ.get("FLASK_SECRET_KEY"))
+
+@app.before_request
+def require_dashboard_login():
+    if request.path in ("/health", "/login"):
+        return None
+    if not _dashboard_credentials_ready():
+        return jsonify({"error": "Dashboard security is not configured. Set DASHBOARD_USERNAME, DASHBOARD_PASSWORD and FLASK_SECRET_KEY in Render."}), 503
+    if session.get("dashboard_authenticated") is True and session.get("dashboard_user") == os.environ.get("DASHBOARD_USERNAME"):
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Login required"}), 401
+    return redirect(url_for("dashboard_login", next=request.path))
+
+@app.route("/login", methods=["GET", "POST"])
+def dashboard_login():
+    if not _dashboard_credentials_ready():
+        return ("Dashboard login is locked until DASHBOARD_USERNAME, DASHBOARD_PASSWORD and FLASK_SECRET_KEY are set in Render.", 503)
+    if request.method == "POST":
+        supplied_csrf = request.form.get("csrf_token", "")
+        expected_csrf = session.get("login_csrf", "")
+        if not expected_csrf or not hmac.compare_digest(supplied_csrf, expected_csrf):
+            session.clear()
+            session["login_csrf"] = secrets.token_urlsafe(24)
+            return render_template_string(_LOGIN_PAGE, csrf_token=session["login_csrf"], error="सुरक्षा जाँच विफल हुई। फिर से प्रयास करें।"), 400
+        valid_user = hmac.compare_digest(request.form.get("username", ""), os.environ["DASHBOARD_USERNAME"])
+        valid_pass = hmac.compare_digest(request.form.get("password", ""), os.environ["DASHBOARD_PASSWORD"])
+        if valid_user and valid_pass:
+            session.clear()
+            session.permanent = True
+            session["dashboard_authenticated"] = True
+            session["dashboard_user"] = os.environ["DASHBOARD_USERNAME"]
+            return redirect(url_for("home"))
+        session.clear()
+        session["login_csrf"] = secrets.token_urlsafe(24)
+        return render_template_string(_LOGIN_PAGE, csrf_token=session["login_csrf"], error="यूज़रनेम या पासवर्ड सही नहीं है।"), 401
+    session["login_csrf"] = secrets.token_urlsafe(24)
+    return render_template_string(_LOGIN_PAGE, csrf_token=session["login_csrf"], error=None)
+
+@app.post("/logout")
+def dashboard_logout():
+    session.clear()
+    return redirect(url_for("dashboard_login"))
 
 # Short per-coin cache prevents rapid refreshes from stampeding public option APIs.
 _options_cache_lock = threading.RLock()
@@ -242,10 +314,12 @@ def _start_coinswitch_socket():
 
 
 @app.after_request
-def add_cors_headers(response):
-    response.headers["Access-Control-Allow-Origin"] = "*"
-    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+def add_security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Cache-Control"] = "no-store"
+    # Dashboard APIs are same-origin. Do not grant wildcard cross-origin access.
     return response
 
 
@@ -1684,6 +1758,18 @@ def coinswitch_futures_klines():
     response = make_response(jsonify(snapshot))
     response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
+
+
+@app.get("/api/dashboard/crypto-signal-review")
+def dashboard_crypto_signal_review():
+    """Serve the accuracy report through the authenticated Render session."""
+    return send_from_directory(os.path.join(BASE_DIR, "reports"), "crypto-signal-review-latest.json")
+
+
+@app.get("/api/dashboard/paper-trades")
+def dashboard_paper_trades():
+    """Serve the paper-trading ledger through the authenticated Render session."""
+    return send_from_directory(BASE_DIR, "paper_trades.json")
 
 
 @app.get("/")
