@@ -1953,7 +1953,13 @@ def home():
 
 @app.get("/<path:filename>")
 def files(filename):
-    return send_from_directory(BASE_DIR, filename)
+    response = make_response(send_from_directory(BASE_DIR, filename))
+    # Do not let mobile browsers keep an old dashboard script after a deployment.
+    if filename == "mnt-dashboard.html":
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
 
 
 if __name__ == "__main__":
