@@ -1583,33 +1583,43 @@ async function loadSavedOptionPositions(){
  }
 }
 async function loadLiquidationScanner(){
- const total=document.getElementById('liqTotal');
- if(!total)return;
+ const total=document.getElementById('liqTotal');if(!total)return;
+ const money=v=>v==null?'—':'$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:0});
+ const label=v=>v&&v.state?v.state:String(v||'UNKNOWN');
  try{
   const response=await fetchWithTimeout('/api/liquidations?ts='+Date.now(),12000,{cache:'no-store'});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
-  const money=v=>'
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
+  total.textContent=money(data.liquidation_total_usd);
+  document.getElementById('liqLong').textContent=money(data.long_liquidation_usd);
+  document.getElementById('liqShort').textContent=money(data.short_liquidation_usd);
+  document.getElementById('liqCount').textContent=Number(data.liquidation_count||0);
+  document.getElementById('liqProxy').textContent=money(data.hyperliquid_large_trade_proxy_usd);
+  document.getElementById('liqCascade').textContent=data.cascade?'⚠️ CASCADE THRESHOLD REACHED':'No confirmed cascade';
+  document.getElementById('liqUpdated').textContent='Updated: '+new Date(data.updated_at||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' • Window '+Number(data.window_seconds||60)+'s';
+  const sources=data.sources||{};
+  document.getElementById('liqBinance').textContent=label(sources.Binance);
+  document.getElementById('liqBybit').textContent=label(sources.Bybit);
+  document.getElementById('liqHyperliquid').textContent=label(sources.Hyperliquid);
+  const events=data.events||[];
+  document.getElementById('liqEventRows').innerHTML=events.slice(0,30).map(e=>'<tr><td>'+new Date(Number(e.timestamp_ms)||Date.now()).toLocaleString('en-IN',{timeZone:'UTC'})+'</td><td>'+String(e.source||'—')+'</td><td>'+String(e.coin||'—')+'</td><td>'+String(e.kind==='large_trade_proxy'?'Large trade proxy':'Liquidation')+'</td><td>'+String(e.side||'—')+'</td><td>'+Number(e.price||0).toLocaleString('en-US',{maximumFractionDigits:6})+'</td><td>'+money(e.notional_usd)+'</td></tr>').join('')||'<tr><td colspan="7">अभी कोई नया liquidation / large trade event नहीं।</td></tr>';
+  document.getElementById('liqScannerNote').textContent=data.note||'Read-only market flow; not a standalone signal.';
+ }catch(e){document.getElementById('liqCascade').textContent='Scanner unavailable';document.getElementById('liqUpdated').textContent=String(e.message||e);}
+}
+async function loadMarketDiagnostics(){
  const rows=document.getElementById('marketDiagnosticsRows'),updated=document.getElementById('marketDiagnosticsUpdated'),stream=document.getElementById('marketStreamStatus');
  if(!rows)return;
- rows.innerHTML='<tr><td colspan="6">चारों कॉइन के API जाँचे जा रहे हैं…</td></tr>';
- updated.textContent='जाँच जारी है…';
+ rows.innerHTML='<tr><td colspan="6">Market APIs जाँचे जा रहे हैं…</td></tr>';updated.textContent='जाँच जारी है…';
  try{
   const response=await fetchWithTimeout('https://live-market-deshboard.onrender.com/api/diagnostics?ts='+Date.now(),45000,{cache:'no-store'});
-  const data=await response.json();
-  if(!response.ok||!Array.isArray(data.coin_checks))throw new Error(data.error||'HTTP '+response.status);
+  const data=await response.json();if(!response.ok||!Array.isArray(data.coin_checks))throw new Error(data.error||'HTTP '+response.status);
   const label=v=>v==='OK'?'OK':v||'UNKNOWN';
   rows.innerHTML=data.coin_checks.map(c=>'<tr><td>'+c.coin+'</td><td>'+label(c.spot)+'</td><td>'+label(c.futures)+'</td><td>'+label(c.options)+'</td><td>'+Number(c.option_count||0)+'</td><td>'+((c.errors||[]).join(' | ')||'—')+'</td></tr>').join('');
   updated.textContent='जाँच समय: '+new Date(data.checked_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
-  const s=data.coinswitch_stream||{},coins=s.coins||{};
-  stream.textContent='CoinSwitch stream: '+(s.connection||'UNKNOWN')+' • '+Object.entries(coins).map(([coin,v])=>coin+': '+(v.fresh?'FRESH':(v.candles?'STALE':'NO CANDLES'))).join(' • ')+(s.last_error?' • Error: '+s.last_error:'');
- }catch(e){
-  rows.innerHTML='<tr><td colspan="6">जाँच विफल: '+String(e.message||e)+'</td></tr>';
-  updated.textContent='डेटा health जाँच पूरी नहीं हुई।';
-  stream.textContent='Stream स्थिति उपलब्ध नहीं।';
- }
+  const streamData=data.coinswitch_stream||{},coins=streamData.coins||{};
+  stream.textContent='CoinSwitch stream: '+(streamData.connection||'UNKNOWN')+' • '+Object.entries(coins).map(([coin,v])=>coin+': '+(v.fresh?'FRESH':(v.candles?'STALE':'NO CANDLES'))).join(' • ')+(streamData.last_error?' • Error: '+streamData.last_error:'');
+ }catch(e){rows.innerHTML='<tr><td colspan="6">जाँच विफल: '+String(e.message||e)+'</td></tr>';updated.textContent='Market health जाँच पूरी नहीं हुई।';stream.textContent='Stream स्थिति उपलब्ध नहीं।';}
 }
-document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';loadLiquidationScanner();setInterval(loadLiquidationScanner,10000);renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadSignalAccuracyAudit();setInterval(loadSignalAccuracyAudit,300000);loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadCryptoOptions,20000);setInterval(loadCryptoSignal,30000);setInterval(loadSavedOptionPositions,20000);setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();}});window.addEventListener('online',()=>{loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();});});
+document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';loadLiquidationScanner();setInterval(loadLiquidationScanner,10000);loadMarketDiagnostics();setInterval(loadMarketDiagnostics,60000);renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadSignalAccuracyAudit();setInterval(loadSignalAccuracyAudit,300000);loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadCryptoOptions,20000);setInterval(loadCryptoSignal,30000);setInterval(loadSavedOptionPositions,20000);setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();}});window.addEventListener('online',()=>{loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();});});
 </script>
 <script>
 /* Restore the same visible dashboard section after reload and late data rendering. */
