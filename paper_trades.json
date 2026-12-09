@@ -1,30 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
-    {
-      "id": "BTC:BUY:1796793300000",
-      "coin": "BTC",
-      "side": "BUY",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "OKX USDT swap",
-      "entry": 47573.7,
-      "sl": 47289.56571428571,
-      "tp1": 47810.47857142857,
-      "tp2": 48047.25714285714,
-      "tp3": 48284.03571428571,
-      "qty": 0.00011063167032912813,
-      "budget_inr": 500,
-      "rsi": 46.65,
-      "ema9": 47427.23435226283,
-      "ema21": 47376.311221621436,
-      "opened_at": "2026-12-09T05:41:09.735423+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796793300000
-    },
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "ETH:SELL:1796779800000",
       "coin": "ETH",
@@ -42,15 +20,45 @@
       "ema9": 1429.6674228945847,
       "ema21": 1431.24515424048,
       "opened_at": "2026-12-09T01:48:25.505678+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796779800000,
-      "tp1_hit_at": "2026-12-09T02:53:39.497633+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-09T02:53:39.497633+00:00",
+      "exit": 1434.4942857142858,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-09T07:19:13.935667+00:00",
+      "pnl_inr": -2.58
+    },
+    {
+      "id": "BTC:BUY:1796793300000",
+      "coin": "BTC",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 47573.7,
+      "sl": 47289.56571428571,
+      "tp1": 47810.47857142857,
+      "tp2": 48047.25714285714,
+      "tp3": 48284.03571428571,
+      "qty": 0.00011063167032912813,
+      "budget_inr": 500,
+      "rsi": 46.65,
+      "ema9": 47427.23435226283,
+      "ema21": 47376.311221621436,
+      "opened_at": "2026-12-09T05:41:09.735423+00:00",
+      "status": "CLOSED",
+      "tp1_hit": true,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796793300000,
+      "tp1_hit_at": "2026-12-09T07:19:13.935667+00:00",
+      "exit": 48284.03571428571,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-09T07:19:13.935667+00:00",
+      "pnl_inr": 7.47
+    },
     {
       "id": "BNB:SELL:1796783400000",
       "coin": "BNB",
@@ -2287,7 +2295,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-09T05:41:21.549706+00:00",
+  "last_update": "2026-12-09T07:19:24.579727+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1796757300000",
