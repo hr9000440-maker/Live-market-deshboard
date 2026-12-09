@@ -892,6 +892,7 @@ def crypto_options(coin):
                     "mark_price": ticker.get("mark_price", row.get("mark_price", 0)),
                     "open_interest": ticker.get("open_interest", row.get("open_interest", 0)),
                     "volume": ticker.get("stats", {}).get("volume", row.get("volume", 0)),
+                    "quote_timestamp": ticker.get("timestamp", quote.get("timestamp")),
                 })
         source = "Deribit public options API"
     elif not rows:
