@@ -1,0 +1,22 @@
+name: Market Feed Watchdog
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: market-feed-watchdog
+  cancel-in-progress: true
+jobs:
+  keep-market-feed-awake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check Render health and wake market feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://live-market-deshboard.onrender.com"
+          curl --fail --silent --show-error --max-time 25 "$BASE/health"
+          echo
+          curl --fail --silent --show-error --max-time 25 "$BASE/api/coinswitch/futures/klines?watchdog=1"
+          echo
