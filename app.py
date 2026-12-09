@@ -367,6 +367,7 @@ def crypto_options(coin):
     rows = []
     underlying = None
     source = None
+    source_meta = {}
     # Prefer the user's CoinSwitch PRO option quotes when this API key is allowlisted.
     # The adapter is read-only; external venues remain clearly labeled fallbacks only.
     try:
@@ -498,6 +499,25 @@ def crypto_options(coin):
                 errors.append("Bybit confirms " + coin + " options, but no active contracts/quotes were returned")
         except Exception as exc:
             errors.append("Bybit: " + str(exc)[:180])
+
+        # Collector-backed fallback: only accept a fresh MNT/Bybit chain snapshot.
+        # It provides mark/IV/OI/volume/Greeks but no executable bid/ask; never trade-ready.
+        if not rows and coin == "MNT":
+            try:
+                from coinboss_options import fetch_mnt_chain
+                cb_payload = fetch_mnt_chain()
+                rows = cb_payload.get("rows") or []
+                underlying = float(cb_payload.get("underlying") or 0) or None
+                source = cb_payload.get("source") or "CoinBoss MNT options snapshot"
+                source_meta = {
+                    "quality": cb_payload.get("quality"),
+                    "age_seconds": cb_payload.get("age_seconds"),
+                    "observed_at": cb_payload.get("observed_at"),
+                    "trade_ready": False,
+                    "quote_execution": "MARK_ONLY_NO_BID_ASK",
+                }
+            except Exception as exc:
+                errors.append("CoinBoss MNT options snapshot: " + str(exc)[:180])
 
         # Binance public European Options API fallback. This is also read-only:
         # it fetches listed DOGE contracts and public quotes only; no order endpoints.
@@ -1083,7 +1103,17 @@ def crypto_options(coin):
         "coin": coin, "source": source, "rows": rows, "chain_analysis": chain_analysis,
         "underlying": underlying, "updated_at": _utc_now(),
         "count": len(rows), "details": errors[-4:],
+        "market_data_meta": source_meta if source_meta else None,
     }
+    if coin == "MNT":
+        try:
+            two_sided = sum(1 for item in rows if float(item.get("bid_price") or 0) > 0 and float(item.get("ask_price") or 0) > 0)
+        except Exception:
+            two_sided = 0
+        print("MNT_OPTIONS_AUDIT " + json.dumps({
+            "source": source, "rows": len(rows), "two_sided_quotes": two_sided,
+            "meta": source_meta, "errors": errors[-3:],
+        }, separators=(",", ":")))
     if rows:
         with _options_cache_lock:
             _options_cache[coin] = (time.monotonic(), response_payload)
