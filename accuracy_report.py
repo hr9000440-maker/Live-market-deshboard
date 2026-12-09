@@ -25,7 +25,7 @@ def _date_ist(value):
         return None
 
 
-def build_accuracy_report(path="state/option_positions.json", day=None):
+def build_accuracy_report(path="state/option_positions.json", day=None, coin=None):
     if not os.path.exists(path):
         return {
             "status": "NO_LEDGER", "date": day or datetime.now(IST).date().isoformat(),
@@ -44,9 +44,12 @@ def build_accuracy_report(path="state/option_positions.json", day=None):
         return {"status": "LEDGER_ERROR", "message": str(exc)[:180]}
 
     target_day = day or datetime.now(IST).date().isoformat()
+    requested_coin = str(coin or "").strip().upper()
     rows = []
     for p in records:
         if not isinstance(p, dict):
+            continue
+        if requested_coin and str(p.get("coin") or "").upper() != requested_coin:
             continue
         created_day = _date_ist(p.get("created_at") or p.get("signal_time"))
         if created_day == target_day:
