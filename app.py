@@ -1769,6 +1769,18 @@ def coinswitch_futures_klines():
     return response
 
 
+@app.get("/api/dashboard/crypto-signal-review")
+def dashboard_crypto_signal_review():
+    """Serve the accuracy report through the authenticated Render session."""
+    return send_from_directory(os.path.join(BASE_DIR, "reports"), "crypto-signal-review-latest.json")
+
+
+@app.get("/api/dashboard/paper-trades")
+def dashboard_paper_trades():
+    """Serve the paper-trading ledger through the authenticated Render session."""
+    return send_from_directory(BASE_DIR, "paper_trades.json")
+
+
 @app.get("/")
 def home():
     return send_from_directory(BASE_DIR, "index.html")
