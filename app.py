@@ -21,7 +21,7 @@ _OPTIONS_CACHE_TTL = 15
 # CoinSwitch public Futures V2 market-data stream. This connection is read-only:
 # no account actions, order endpoints, API secrets, or trading permissions are used.
 COINS = ("BTC", "ETH", "BNB", "ZEC")  # option-health/advisor supported set
-FUTURES_COINS = COINS + ("HYPE",)
+FUTURES_COINS = COINS + ("HYPE", "MNT")
 SYMBOLS = {coin + "USDT": coin for coin in FUTURES_COINS}
 NAMESPACE = "/exchange_2"
 KLINE_EVENT = "FETCH_CANDLESTICK_CS_PRO"
