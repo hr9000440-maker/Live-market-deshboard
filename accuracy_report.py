@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
-CLOSED_WIN = {"TRAIL_STOPPED"}
+CLOSED_WIN = {"TRAIL_STOPPED", "TARGET_HIT"}  # TARGET_HIT is a terminal status from the legacy tracker.
 CLOSED_LOSS = {"STOPPED"}
 EXPIRED = {"EXPIRED", "EXPIRED_BEFORE_ENTRY"}
 
@@ -33,7 +33,7 @@ def build_accuracy_report(path="state/option_positions.json", day=None):
             "total_signals": 0, "entry_confirmed": 0, "pending_entry": 0,
             "resolved": 0, "wins": 0, "losses": 0, "accuracy_pct": None,
             "tp1_reached": 0, "tp2_reached": 0, "tp3_reached": 0,
-            "unresolved_expiry": 0, "strategies": {},
+            "unresolved_expiry": 0, "legacy_target_hits": 0, "strategies": {},
         }
     try:
         with open(path, "r", encoding="utf-8") as handle:
@@ -60,7 +60,7 @@ def build_accuracy_report(path="state/option_positions.json", day=None):
     }
     by_strategy = defaultdict(lambda: {
         "signals": 0, "entry_confirmed": 0, "resolved": 0, "wins": 0,
-        "losses": 0, "tp1": 0, "tp2": 0, "tp3": 0,
+        "losses": 0, "tp1": 0, "tp2": 0, "tp3": 0, "legacy_target_hits": 0,
     })
     for p in rows:
         status = str(p.get("status") or "UNKNOWN").upper()
@@ -68,7 +68,7 @@ def build_accuracy_report(path="state/option_positions.json", day=None):
         s = by_strategy[strategy]
         s["signals"] += 1
         entered = bool(p.get("paper_entry_price") or p.get("entry_confirmed_at") or status in {
-            "ACTIVE", "STOPPED", "TRAIL_STOPPED", "EXPIRED"
+            "ACTIVE", "STOPPED", "TRAIL_STOPPED", "TARGET_HIT", "EXPIRED"
         })
         if entered:
             stats["entry_confirmed"] += 1
@@ -88,6 +88,9 @@ def build_accuracy_report(path="state/option_positions.json", day=None):
             stats["wins"] += 1
             s["resolved"] += 1
             s["wins"] += 1
+            if status == "TARGET_HIT":
+                stats["legacy_target_hits"] += 1
+                s["legacy_target_hits"] += 1
         elif status in CLOSED_LOSS:
             stats["resolved"] += 1
             stats["losses"] += 1
@@ -113,6 +116,6 @@ def build_accuracy_report(path="state/option_positions.json", day=None):
     return {
         "status": "OK", "date": target_day, "timezone": "Asia/Kolkata",
         **stats, "strategies": dict(by_strategy),
-        "method": "Accuracy = resolved paper trades won / resolved paper trades × 100. STOPPED before TP1 is a loss; TRAIL_STOPPED is a win only after a target stage was reached. Pending, active, and expired-before-entry are excluded. Expired after entry but before TP1 remains unresolved until settlement data is available.",
+        "method": "Accuracy = resolved paper trades won / resolved paper trades × 100. STOPPED before TP1 is a loss; TRAIL_STOPPED is a win after a target stage; legacy TARGET_HIT is a terminal target win. Pending, active, and expired-before-entry are excluded. Expired after entry but before TP1 remains unresolved until settlement data is available.",
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daily read-only review of 1H crypto signal outcomes. Never edits strategy rules or places orders."""
+"""Read-only crypto paper outcome review. Never edits strategy rules or places orders."""
 import json
 import os
 import urllib.parse
@@ -75,6 +75,35 @@ def main():
     now = datetime.now(timezone.utc)
     today = now.date().isoformat()
 
+    # A fresh report timestamp must not disguise an old performance ledger.
+    trade_datetimes = []
+    for trade in trades:
+        raw_time = trade.get("createdAt") or trade.get("created_at")
+        if not raw_time:
+            continue
+        try:
+            parsed = datetime.fromisoformat(str(raw_time).replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            trade_datetimes.append(parsed.astimezone(timezone.utc))
+        except (TypeError, ValueError, OverflowError):
+            continue
+    earliest_trade_at = min(trade_datetimes).isoformat() if trade_datetimes else None
+    latest_trade_dt = max(trade_datetimes) if trade_datetimes else None
+    latest_trade_at = latest_trade_dt.isoformat() if latest_trade_dt else None
+    latest_trade_age_hours = (
+        round(max(0.0, (now - latest_trade_dt).total_seconds() / 3600.0), 1)
+        if latest_trade_dt else None
+    )
+    timeframe_counts = Counter(
+        str(t.get("timeframe") or t.get("interval") or "NOT_RECORDED").strip().upper()
+        for t in trades
+    )
+    signal_type_counts = Counter(
+        str(t.get("signalType") or t.get("signal_type") or "NOT_RECORDED").strip().upper()
+        for t in trades
+    )
+
     status_counts = Counter(str(t.get("status", "UNKNOWN")).upper() for t in trades)
     outcome_counts = Counter(classify(t.get("status")) for t in trades)
     closed = [t for t in trades if classify(t.get("status")) in ("WIN", "LOSS")]
@@ -100,6 +129,13 @@ def main():
             suggestions.append("समग्र परिणाम अभी सकारात्मक दिख रहे हैं। मौजूदा नियम सुरक्षित रखें; किसी नए बदलाव को अलग Paper Test से तुलना किए बिना लाइव न करें।")
         else:
             suggestions.append("परिणाम मिश्रित हैं। Coin और BUY/SELL समूहों का नमूना बढ़ाएँ; अभी threshold बदलने का पर्याप्त प्रमाण नहीं है।")
+
+    if latest_trade_age_hours is not None and latest_trade_age_hours > 24:
+        suggestions.insert(
+            0,
+            f"Performance ledger का आखिरी signal {latest_trade_at} UTC है "
+            f"({latest_trade_age_hours} घंटे पुराना); इसे आज की live accuracy न समझें।"
+        )
 
     cohort_rows = []
     for label, groups in (("coin", by_coin), ("side", by_side)):
@@ -144,6 +180,11 @@ def main():
     report = {
         "generated_at_utc": now.isoformat(),
         "total_signals": len(trades),
+        "data_range_utc": {"first_trade": earliest_trade_at, "last_trade": latest_trade_at},
+        "latest_trade_age_hours": latest_trade_age_hours,
+        "performance_data_stale": bool(latest_trade_age_hours is not None and latest_trade_age_hours > 24),
+        "timeframe_counts": dict(sorted(timeframe_counts.items())),
+        "signal_type_counts": dict(sorted(signal_type_counts.items())),
         "missed_move_audit": {
             "detected_large_moves": len(detected_moves),
             "missed_moves_without_matching_signal": len(missed_moves),
@@ -180,9 +221,23 @@ def main():
         f.write("\n")
 
     lines = [
-        "# Crypto 1H Signal Success / Failure Review", "",
-        f"Generated UTC: {report['generated_at_utc']}", "",
-        "## मुख्य परिणाम",
+        "# Crypto Paper Signal Outcome Review", "",
+        f"Report generated UTC: {report['generated_at_utc']}",
+        f"Trade data range UTC: {earliest_trade_at or 'अज्ञात'} to {latest_trade_at or 'अज्ञात'}",
+        f"Latest recorded signal age: {latest_trade_age_hours if latest_trade_age_hours is not None else 'अज्ञात'} hours",
+        "",
+        "## Data coverage (timeframe / signal type)", "",
+        "| Recorded timeframe | Signals |",
+        "|---|---:|"
+    ]
+    for label, count in sorted(timeframe_counts.items()):
+        lines.append(f"| {label} | {count} |")
+    lines += ["", "| Signal type | Signals |", "|---|---:|"]
+    for label, count in sorted(signal_type_counts.items()):
+        lines.append(f"| {label} | {count} |")
+    if latest_trade_age_hours is not None and latest_trade_age_hours > 24:
+        lines += ["", f"**पुराना डेटा:** आखिरी signal {latest_trade_age_hours} घंटे पुराना है; नीचे की दर live/current-day accuracy नहीं है।"]
+    lines += ["", "## मुख्य परिणाम",
         f"- कुल सिग्नल: **{len(trades)}**",
         f"- निर्णायक परिणाम (TP2 या SL): **{decisive}**",
         f"- TP2 सफल: **{wins}**",
@@ -228,7 +283,7 @@ def main():
     india_day = (now.timestamp() + 19800)
     local_date = datetime.fromtimestamp(india_day, timezone.utc).date().isoformat()
     if state.get("last_telegram_date") != local_date:
-        msg = ("📊 DAILY 1H SIGNAL REVIEW\n"
+        msg = ("📊 CRYPTO PAPER SIGNAL REVIEW\n"
                f"कुल सिग्नल: {len(trades)} | निर्णायक: {decisive}\n"
                f"TP2: {wins} | SL: {losses} | TP2 दर: {report['tp2_rate_pct_among_decisive'] if report['tp2_rate_pct_among_decisive'] is not None else 'N/A'}%\n"
                f"Open: {outcome_counts['OPEN']} | Mixed/Unresolved: {outcome_counts['MIXED_OR_UNRESOLVED']}\n"
