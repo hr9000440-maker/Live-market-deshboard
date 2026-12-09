@@ -107,6 +107,7 @@ def fetch_mnt_options():
                 "underlying_price": index_price,
                 "bid_size": quote.get("bidSize", quote.get("bid_size", 0)),
                 "ask_size": quote.get("askSize", quote.get("ask_size", 0)),
+                "quote_timestamp": quote.get("timestamp", quote.get("time", quote.get("updatedAt"))),
                 "delta": quote.get("delta"),
                 "gamma": quote.get("gamma"),
                 "vega": quote.get("vega"),
