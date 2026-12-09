@@ -27,6 +27,32 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 .ticker-group{margin:14px 0 20px}.ticker-group h2{font-size:16px;margin:0 0 8px}.tradingview-widget-container{width:100%;min-height:68px}.tv-info{min-height:115px;width:100%}
 @media(max-width:600px){.chart{height:390px}main{padding:10px}}
 .history-status{font-weight:bold}.history-hit{color:#42e6a4}.history-stop{color:#ff8d8d}.history-open{color:#ffd166}.option-table-wrap{overflow-anchor:none}
+
+/* Mobile layout guard: keep horizontal overflow inside the option tables, never on the page. */
+@media(max-width:768px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  main,.panel{min-width:0;max-width:100%}
+  main{width:100%;padding-left:10px;padding-right:10px}
+  .panel{width:100%}
+  .grid,.option-controls{min-width:0;max-width:100%}
+  .grid>* ,.option-controls>*{min-width:0}
+  .option-table-wrap{
+    display:block;width:100%;max-width:100%;min-width:0;
+    overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    touch-action:pan-x pan-y;
+    contain:inline-size;
+  }
+  .option-table{width:max-content;min-width:760px;max-width:none}
+  .option-table th,.option-table td{padding:7px 5px;font-size:11px}
+  .option-table th:first-child,.option-table td:first-child{
+    position:sticky;left:0;background:#132238;z-index:2
+  }
+  .option-table th:first-child{z-index:4;background:#09192b}
+  .tradingview-widget-container,.tv-info{max-width:100%;min-width:0}
+}
+
 </style>
 </head>
 <body>
@@ -97,8 +123,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
     },
     {
       "proName": "BSE:SENSEX",
-      "title": "SENSEX"
-    }
+      "title": "SENSEX"    }
   ],
   "showSymbolLogo": true,
   "colorTheme": "dark",
@@ -197,8 +222,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
   ],
   "showSymbolLogo": true,
   "colorTheme": "dark",
-  "isTransparent": true,
-  "displayMode": "compact",
+  "isTransparent": true,  "displayMode": "compact",
   "locale": "en"
 }
 </script>
@@ -297,8 +321,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <h2>🐋 BIG PLAYER EARLY DETECTION ADVISOR — BTC / ETH / BNB / ZEC</h2>
 <p class="note">यह अलग read-only Advisor Binance USD-M Futures के Open Interest, 5m/15m price movement, aggressive buyer/seller trades, बड़े trades, order-book imbalance, funding और general long/short account ratio को मिलाकर संभावित खरीद/बिक्री दबाव जाँचता है। यह किसी व्यक्ति/संस्था की पहचान नहीं कर सकता। यह मौजूदा BUY/PUT signal rules को नहीं बदलता।</p>
 <div class="grid">
- <div class="result"><small>Advisor Status</small><strong id="bigPlayerStatus">डेटा लोड हो रहा है…</strong></div>
- <div class="result"><small>Last Update (IST)</small><strong id="bigPlayerUpdated">—</strong></div>
+ <div class="result"><small>Advisor Status</small><strong id="bigPlayerStatus">डेटा लोड हो रहा है…</strong></div> <div class="result"><small>Last Update (IST)</small><strong id="bigPlayerUpdated">—</strong></div>
  <div class="result"><small>Data Source</small><strong>Binance Futures Public</strong></div>
  <div class="result"><small>Auto Refresh</small><strong>हर 60 सेकंड</strong></div>
 </div>
@@ -397,8 +420,7 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <h2>📝 OPTION MOVEMENT TRACKER — CHART UNAVAILABLE BACKUP</h2>
 <p class="note">Normal BUY CALL / BUY PUT option signal के matching contract का live Mark Premium अपने-आप track होगा। Market-derived TP1/TP2 पर SL क्रमशः simulated Entry और TP1 पर आएगा; उसके बाद peak से 15% trailing SL चलेगा। Final market target पर PROFIT BOOK alert; SL hit होने पर EXIT alert। Manual snapshot भी उपलब्ध है।</p>
 <div class="option-controls">
-<div><label for="trackContract">Contract / Strike</label><input id="trackContract" value="BTC 50000 CALL" placeholder="BTC 50000 CALL"></div>
-<div><label for="trackEntry">Entry Premium</label><input id="trackEntry" type="number" value="8000" step="any"></div>
+<div><label for="trackContract">Contract / Strike</label><input id="trackContract" value="BTC 50000 CALL" placeholder="BTC 50000 CALL"></div><div><label for="trackEntry">Entry Premium</label><input id="trackEntry" type="number" value="8000" step="any"></div>
 <div><label for="trackSL">Stop Loss Premium</label><input id="trackSL" type="number" value="6000" step="any"></div>
 <div><label for="trackTP1">TP1 Premium</label><input id="trackTP1" type="number" value="10000" step="any"></div>
 <div><label for="trackTP2">TP2 Premium</label><input id="trackTP2" type="number" value="12000" step="any"></div>
@@ -497,8 +519,7 @@ function applyCryptoOptionRows(coin,rows,underlying,updatedAt,stale=false){
  const expiry=document.getElementById('optExpiry'),previous=expiry.value,today=todayISTExpiryValue(),todayExpiry=expiries.find(x=>expiryDateValue(x)===today),nearestFuture=expiries.find(x=>expiryDateValue(x)>=today),defaultExpiry=todayExpiry||nearestFuture||expiries[0]||'',chosen=expiries.includes(previous)?previous:defaultExpiry;
  expiry.innerHTML=expiries.map(x=>'<option value="'+x+'">'+expiryLabel(x)+'</option>').join('')||'<option value="">No active '+coin+' expiry</option>';if(chosen)expiry.value=chosen;
  const expiryStatus=document.getElementById('optExpiryStatus');if(expiryStatus){const chosenDate=expiryDateValue(chosen),todayDate=todayISTExpiryValue();expiryStatus.textContent=chosen?(chosenDate===todayDate?'आज की Expiry उपलब्ध है: '+expiryLabel(chosen):chosenDate>todayDate?'अगली active expiry: '+expiryLabel(chosen):'API Expiry: '+expiryLabel(chosen)):'API से कोई active Expiry उपलब्ध नहीं है।';}
- document.getElementById('optUnderlying').textContent=underlying?fmt(underlying)+' '+coin+' spot/underlying':'—';
- document.getElementById('optCount').textContent=rows.length.toLocaleString('en-US');document.getElementById('optUpdated').textContent=updatedAt?new Date(updatedAt).toLocaleTimeString('en-IN'):'—';
+ document.getElementById('optUnderlying').textContent=underlying?fmt(underlying)+' '+coin+' spot/underlying':'—'; document.getElementById('optCount').textContent=rows.length.toLocaleString('en-US');document.getElementById('optUpdated').textContent=updatedAt?new Date(updatedAt).toLocaleTimeString('en-IN'):'—';
  document.getElementById('optStatus').textContent=stale?'पिछला सफल data दिखाया जा रहा है ('+new Date(updatedAt).toLocaleString('en-IN')+')। यह LIVE quote नहीं है; नया API data आने तक signals बंद हैं।':rows.length?rows.length+' active '+coin+' option contracts मिले। स्रोत: '+(coin==='ZEC'?'Paradex':coin==='DOGE'?'Bybit':'Deribit')+'.':'API से active '+coin+' option contracts नहीं मिले।';
  renderCryptoOptions();populateOptionChartContracts();
 }
@@ -597,8 +618,7 @@ async function loadCryptoOptions(){
    chainBox.textContent='Call OI: '+fmt(chain.call_open_interest)+' | Put OI: '+fmt(chain.put_open_interest)+' | Put/Call OI: '+fmt(chain.put_call_oi_ratio)+' | Top Call strikes: '+calls+' | Top Put strikes: '+puts+' | '+(chain.interpretation_note||'OI buyer/seller identity नहीं बताता।');
   }
   const expiries=[...new Set(rows.map(x=>x.expiry||optionDate(x.instrument_name)).filter(Boolean))].sort((a,b)=>expiryDateValue(a)-expiryDateValue(b));
-  const previous=expiry.value||requestedExpiry,today=todayISTExpiryValue();
-  const todayExpiry=expiries.find(x=>expiryDateValue(x)===today);
+  const previous=expiry.value||requestedExpiry,today=todayISTExpiryValue();  const todayExpiry=expiries.find(x=>expiryDateValue(x)===today);
   const nearestFuture=expiries.find(x=>expiryDateValue(x)>=today);
   const chosen=expiries.includes(previous)?previous:(todayExpiry||nearestFuture||expiries[0]||'');
   expiry.innerHTML=expiries.map(x=>'<option value="'+String(x).replace(/"/g,'&quot;')+'">'+expiryLabel(x)+'</option>').join('')||'<option value="">No active '+coin+' expiry</option>';
@@ -697,8 +717,7 @@ async function loadOptionPremiumChart(){
     const j=await r.json();if(j.error)throw new Error(j.error.message||'Deribit API error');
     const z=j.result||{},ticks=z.ticks||[],opens=z.open||[],highs=z.high||[],lows=z.low||[],closes=z.close||[];
     const candles=ticks.map((t,i)=>({time:Number(t),open:Number(opens[i]),high:Number(highs[i]),low:Number(lows[i]),close:Number(closes[i])})).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite));
-    if(candles.length){data=candles;diagnostics.push(new URL(endpoint).host+' resolution=15 OK');break outer}
-    diagnostics.push(new URL(endpoint).host+' resolution=15: 0 candles');
+    if(candles.length){data=candles;diagnostics.push(new URL(endpoint).host+' resolution=15 OK');break outer}    diagnostics.push(new URL(endpoint).host+' resolution=15: 0 candles');
    }catch(e){diagnostics.push(new URL(endpoint).host+' resolution=15: '+(e.name==='AbortError'?'timeout':e.message||'fetch error'))}
    finally{if(timeout)clearTimeout(timeout)}
   }
@@ -797,8 +816,7 @@ function renderCryptoOptions(){
  const scrollAnchor=anchorRow?{contract:anchorRow.cells[0]?.textContent?.trim()||'',top:anchorRow.getBoundingClientRect().top}:null;
  const fallbackAnchor=scrollAnchor?null:(tbody.getBoundingClientRect().top);
  const coin=document.getElementById('optCurrency').value,expiry=document.getElementById('optExpiry').value,type=document.getElementById('optType').value,search=document.getElementById('optSearch').value.trim(),moneyness=document.getElementById('optMoneyness')?.value||'ALL',underlying=cryptoOptionUnderlying[coin];
- const rows=(cryptoOptionData[coin]||[]).filter(x=>{
-  const sideCode=cryptoOptionSide(x),strike=cryptoOptionStrike(x),contractExpiry=cryptoOptionExpiry(x);
+ const rows=(cryptoOptionData[coin]||[]).filter(x=>{  const sideCode=cryptoOptionSide(x),strike=cryptoOptionStrike(x),contractExpiry=cryptoOptionExpiry(x);
   const itm=underlying>0&&strike>0&&(sideCode==='C'?underlying>strike:sideCode==='P'?underlying<strike:false);
   return (expiryDateValue(contractExpiry)===expiryDateValue(expiry)||contractExpiry===expiry)
    &&(type==='ALL'||sideCode===type)&&(!search||String(strike).includes(search))
@@ -897,8 +915,7 @@ function rsi(values,period=14){
  if(avgLoss===0)return 100;
  if(avgGain===0)return 0;
  return 100-(100/(1+avgGain/avgLoss));
-}
-let cryptoSignalLock={BTC:null,ETH:null,BNB:null,ZEC:null,HYPE:null,MNT:null};
+}let cryptoSignalLock={BTC:null,ETH:null,BNB:null,ZEC:null,HYPE:null,MNT:null};
 function readSignalLock(coin){try{return JSON.parse(localStorage.getItem('signalLock_'+coin)||'null')}catch{return null}}
 function saveSignalLock(coin,obj){try{localStorage.setItem('signalLock_'+coin,JSON.stringify(obj))}catch{}}
 async function getHourlyMarketBias(coin){
@@ -997,8 +1014,7 @@ function getCryptoMovementLog(){try{return JSON.parse(localStorage.getItem(CRYPT
 function saveCryptoMovementLog(rows){try{localStorage.setItem(CRYPTO_MOVEMENT_KEY,JSON.stringify(rows))}catch(e){console.warn('Movement log storage full/unavailable',e)}}
 function captureCryptoMovement(s){
  if(!s||!s.coin||!(Number(s.entry)>0))return;
- const rows=getCryptoMovementLog(),ts=Date.now(),price=Number(s.entry),candleTime=Number(s.candleTime||0);
- const item={ts,time:historyTime(ts),date:indiaDate(ts),coin:s.coin,price,open:Number(s.open),high:Number(s.high),low:Number(s.low),rsi:Number(s.rv),ema9:Number(s.e9),ema21:Number(s.e21),side:s.side,candleTime};
+ const rows=getCryptoMovementLog(),ts=Date.now(),price=Number(s.entry),candleTime=Number(s.candleTime||0); const item={ts,time:historyTime(ts),date:indiaDate(ts),coin:s.coin,price,open:Number(s.open),high:Number(s.high),low:Number(s.low),rsi:Number(s.rv),ema9:Number(s.e9),ema21:Number(s.e21),side:s.side,candleTime};
  const last=rows.find(x=>x.coin===item.coin);
  // Per-coin dedupe: record each changed price/indicator/signal snapshot; refresh polling is 10 seconds.
  if(last&&last.candleTime===item.candleTime&&last.price===item.price&&last.rsi===item.rsi&&last.side===item.side&&last.ema9===item.ema9&&last.ema21===item.ema21)return;
@@ -1097,8 +1113,7 @@ function notifyTradeSignal(s){
  const cfg=tgConfig();
  const tgKey='tgCryptoSent_'+s.coin;
  if(cfg.token&&cfg.chatId&&localStorage.getItem(tgKey)!==stamp){
-  const message='🚦 '+s.coin+' TRADE SIGNAL\n'+direction+'\nEntry: '+fmt(s.entry)+'\nStop Loss: '+fmt(s.sl)+'\nTP1: '+fmt(s.t1)+'\nTP2: '+fmt(s.t2)+'\nTP3: '+fmt(s.t3)+'\nRSI14: '+fmt(s.rv)+'\nEMA9: '+fmt(s.e9)+' | EMA21: '+fmt(s.e21)+'\n15m close: '+s.time+'\nSignal only — dashboard कोई order place नहीं करता।';
-  sendTelegramText(message).then(()=>localStorage.setItem(tgKey,stamp)).catch(e=>telegramStatus('Telegram signal error: '+e.message));
+  const message='🚦 '+s.coin+' TRADE SIGNAL\n'+direction+'\nEntry: '+fmt(s.entry)+'\nStop Loss: '+fmt(s.sl)+'\nTP1: '+fmt(s.t1)+'\nTP2: '+fmt(s.t2)+'\nTP3: '+fmt(s.t3)+'\nRSI14: '+fmt(s.rv)+'\nEMA9: '+fmt(s.e9)+' | EMA21: '+fmt(s.e21)+'\n15m close: '+s.time+'\nSignal only — dashboard कोई order place नहीं करता।';  sendTelegramText(message).then(()=>localStorage.setItem(tgKey,stamp)).catch(e=>telegramStatus('Telegram signal error: '+e.message));
  }
 }
 
@@ -1197,8 +1212,7 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
   'Signal: '+signal+' | 1H market direction (context only): '+(window.cryptoLastGoodSignals?.[coin]?.marketBias1h||'UNAVAILABLE')+' | '+(why||'Dashboard 15m direction')+'\n'+
   (isTradeSignal?'🟢 TRADE BUY: 15m दिशा + live option quote + liquidity checks पास। Broker में BUY order से पहले contract/price फिर जाँचें।':'🟡 WATCH ONLY: अभी BUY order न लें; 15m/option quote checks पूरी नहीं हुईं।')+'\nकोई automatic order नहीं।';
  if(localStorage.getItem(key)===stamp){setOptionTelegramDeliveryStatus(coin,'SENT','इसी 15m candle का यह contract पहले भेजा जा चुका है');return;}
- setOptionTelegramDeliveryStatus(coin,'PENDING',direction+' · '+best.instrument_name+' · Telegram server response की प्रतीक्षा');
- sendTelegramDeduped(key,stamp,message,
+ setOptionTelegramDeliveryStatus(coin,'PENDING',direction+' · '+best.instrument_name+' · Telegram server response की प्रतीक्षा'); sendTelegramDeduped(key,stamp,message,
   e=>{setOptionTelegramDeliveryStatus(coin,'FAILED',e.message);telegramStatus('Dashboard option Telegram alert failed: '+e.message);},
   ()=>setOptionTelegramDeliveryStatus(coin,'SENT',direction+' · '+best.instrument_name+' · Telegram ने message स्वीकार किया'));
 }
@@ -1297,8 +1311,7 @@ function getOptionTrackerRows(){try{return JSON.parse(localStorage.getItem(OPTIO
 const AUTO_OPTION_ENTRY_KEY='autoOptionPremiumEntries_v1';
 function notifyOptionMilestone(contract,status,current,entry){
  const message='📣 OPTION PROFIT UPDATE\n'+contract+'\n'+status+'\nCurrent Premium: '+fmt(current)+'\nEntry: '+fmt(entry)+'\nDashboard signal only — order अपने broker app में स्वयं manage करें।';
- try{if('Notification' in window&&Notification.permission==='granted')new Notification('Option: '+status,{body:contract+' • Premium '+fmt(current)});}catch(e){}
-  // Telegram profit/result updates are sent only by the server-side position ledger, which has the matching initial signal.
+ try{if('Notification' in window&&Notification.permission==='granted')new Notification('Option: '+status,{body:contract+' • Premium '+fmt(current)});}catch(e){}  // Telegram profit/result updates are sent only by the server-side position ledger, which has the matching initial signal.
 }
 function autoTrackOptionPremium(coin,contract,current,signal,side,strike,expiry,suggestedEntry,marketLevels){
  if(!(current>0)||!contract||!marketLevels?.riskUnit)return;
@@ -1397,8 +1410,7 @@ function saveCoinSwitchManualPremium(){
 function drawCoinSwitchPremiumLineChart(rows,canvasId='csManualPremiumCanvas'){
  const canvas=document.getElementById(canvasId);if(!canvas)return;
  const ctx=canvas.getContext('2d'),w=canvas.clientWidth||600,h=340,dpr=window.devicePixelRatio||1;
- canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const points=rows.map(x=>({time:Number(x.ts),value:Number(x.premium)})).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.value)&&x.value>0).sort((a,b)=>a.time-b.time).slice(-120);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h); const points=rows.map(x=>({time:Number(x.ts),value:Number(x.premium)})).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.value)&&x.value>0).sort((a,b)=>a.time-b.time).slice(-120);
  ctx.font='11px Arial';ctx.fillStyle='#9db0c9';ctx.strokeStyle='#29415f';ctx.lineWidth=1;
  if(!points.length){ctx.fillText('CoinSwitch premium snapshots उपलब्ध नहीं',14,24);return}
  const left=62,right=16,top=18,bottom=38,plotW=Math.max(20,w-left-right),plotH=Math.max(20,h-top-bottom);
@@ -1497,8 +1509,7 @@ async function loadHybridMarketAdvisor(){
     '<td>'+fmt(five.rsi14,1)+'</td><td>'+fmt(five.atr14,coin==='BTC'?2:5)+'</td><td>'+(five.volume_ratio==null?'—':fmt(five.volume_ratio,2)+'x')+'</td>'+
     '<td>'+(flow.bias||'—')+' / '+fmt(flow.score,0)+'</td><td>'+fmt(five.price,coin==='BTC'?1:4)+'</td><td>'+range+'</td></tr>';
   }).join('');
-  status.textContent='REPORT READY • '+order.filter(x=>coins[x]&&coins[x].data_coverage==='3/3 timeframes').length+'/4 coins पर 1m/5m/15m data';
-  updated.textContent=data.updated_at?new Date(data.updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
+  status.textContent='REPORT READY • '+order.filter(x=>coins[x]&&coins[x].data_coverage==='3/3 timeframes').length+'/4 coins पर 1m/5m/15m data';  updated.textContent=data.updated_at?new Date(data.updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
   const dataErrors=order.map(coin=>{const c=coins[coin]||{},errs=[...(c.errors||[]),...((c.flow||{}).errors||[])];return errs.length?coin+': '+errs.join('; '):null;}).filter(Boolean);
   note.textContent=(data.disclaimer||'Rule-based read-only report.')+' Greeks: '+(coins.BTC?.options_greeks?.note||'अभी उपलब्ध नहीं')+' कोई Entry/SL/TP order recommendation नहीं।'+(dataErrors.length?' डेटा जाँच: '+dataErrors.join(' | '):'');
  }catch(e){
@@ -1597,8 +1608,7 @@ async function loadLiquidationScanner(){
   document.getElementById('liqCascade').textContent=data.cascade?'⚠️ CASCADE THRESHOLD REACHED':'No confirmed cascade';
   document.getElementById('liqUpdated').textContent='Updated: '+new Date(data.updated_at||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' • Window '+Number(data.window_seconds||60)+'s';
   const sources=data.sources||{};
-  document.getElementById('liqBinance').textContent=label(sources.Binance);
-  document.getElementById('liqBybit').textContent=label(sources.Bybit);
+  document.getElementById('liqBinance').textContent=label(sources.Binance);  document.getElementById('liqBybit').textContent=label(sources.Bybit);
   document.getElementById('liqHyperliquid').textContent=label(sources.Hyperliquid);
   const events=data.events||[];
   document.getElementById('liqEventRows').innerHTML=events.slice(0,30).map(e=>'<tr><td>'+new Date(Number(e.timestamp_ms)||Date.now()).toLocaleString('en-IN',{timeZone:'UTC'})+'</td><td>'+String(e.source||'—')+'</td><td>'+String(e.coin||'—')+'</td><td>'+String(e.kind==='large_trade_proxy'?'Large trade proxy':'Liquidation')+'</td><td>'+String(e.side||'—')+'</td><td>'+Number(e.price||0).toLocaleString('en-US',{maximumFractionDigits:6})+'</td><td>'+money(e.notional_usd)+'</td></tr>').join('')||'<tr><td colspan="7">अभी कोई नया liquidation / large trade event नहीं।</td></tr>';
@@ -1697,8 +1707,7 @@ document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElem
    const el=document.getElementById(id);el.textContent=label+(s.last_error?' • '+s.last_error:'');
    el.style.color=s.state==='connected'?'#42e6a4':'#ffd166';
   }
-  const body=document.getElementById('liqEventRows');
-  body.innerHTML=(data.events||[]).slice(0,25).map(e=>{
+  const body=document.getElementById('liqEventRows');  body.innerHTML=(data.events||[]).slice(0,25).map(e=>{
    const proxy=e.kind==='large_trade_proxy';
    return '<tr><td>'+safe(new Date(e.timestamp_ms).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}))+'</td><td>'+safe(e.source)+'</td><td>'+safe(e.coin)+'</td><td>'+(proxy?'LARGE TRADE PROXY':'LIQUIDATION')+'</td><td>'+safe(e.side)+'</td><td>'+Number(e.price||0).toLocaleString('en-US',{maximumFractionDigits:6})+'</td><td>'+money(e.notional_usd)+'</td></tr>';
   }).join('')||'<tr><td colspan="7">पिछले events की प्रतीक्षा…</td></tr>';
