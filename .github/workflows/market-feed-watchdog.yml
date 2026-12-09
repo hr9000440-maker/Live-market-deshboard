@@ -18,16 +18,16 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://live-market-deshboard.onrender.com"
-          curl --fail --silent --show-error --max-time 25 "$BASE/health"
+          curl --fail --silent --show-error --max-time 25 --retry 2 --retry-delay 3 --retry-all-errors "$BASE/health"
           echo
-          curl --fail --silent --show-error --max-time 25 "$BASE/api/coinswitch/futures/klines?watchdog=1"
+          curl --fail --silent --show-error --max-time 25 --retry 2 --retry-delay 3 --retry-all-errors "$BASE/api/coinswitch/futures/klines?watchdog=1"
           echo
       - name: Audit MNT options chain source and freshness
         shell: bash
         run: |
           set -euo pipefail
           BASE="https://live-market-deshboard.onrender.com"
-          curl --silent --show-error --max-time 25 "$BASE/api/options/MNT?watchdog=1" -o /tmp/mnt-options.json -w "MNT options HTTP %{http_code}\n"
+          curl --silent --show-error --max-time 25 --retry 2 --retry-delay 3 --retry-all-errors "$BASE/api/options/MNT?watchdog=1" -o /tmp/mnt-options.json -w "MNT options HTTP %{http_code} • response %{time_total}s\n"
           python - <<'PY'
           import json
           p = json.load(open("/tmp/mnt-options.json", encoding="utf-8"))
