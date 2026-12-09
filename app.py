@@ -1784,6 +1784,76 @@ def coinswitch_futures_klines():
     return response
 
 
+@app.get("/api/mnt/exchange-data")
+def mnt_exchange_data():
+    """Read-only MNT USDT perpetual ticker, order book and contract statistics."""
+    base = "https://api.gateio.ws/api/v4/futures/usdt/"
+    urls = {
+        "ticker": base + "tickers?contract=MNT_USDT",
+        "orderbook": base + "order_book?contract=MNT_USDT&limit=10",
+        "contract": base + "contracts/MNT_USDT",
+        "stats": base + "contract_stats?contract=MNT_USDT&interval=15m&limit=1",
+    }
+    def fetch_one(item):
+        key, url = item
+        try:
+            return key, _fetch_json(url, timeout=6, retries=1), None
+        except Exception as exc:
+            return key, None, str(exc)[:180]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = dict(pool.map(fetch_one, urls.items()))
+    ticker_payload = results["ticker"][1]
+    ticker = ticker_payload[0] if isinstance(ticker_payload, list) and ticker_payload else {}
+    book = results["orderbook"][1] if isinstance(results["orderbook"][1], dict) else {}
+    contract = results["contract"][1] if isinstance(results["contract"][1], dict) else {}
+    stats_payload = results["stats"][1]
+    stats = stats_payload[-1] if isinstance(stats_payload, list) and stats_payload else {}
+    def number(value):
+        try:
+            value = float(value)
+            return value if value == value and abs(value) != float("inf") else None
+        except (TypeError, ValueError):
+            return None
+    bids = book.get("bids") or []
+    asks = book.get("asks") or []
+    bid = number(ticker.get("highest_bid")) or (number(bids[0].get("p")) if bids and isinstance(bids[0], dict) else None)
+    ask = number(ticker.get("lowest_ask")) or (number(asks[0].get("p")) if asks and isinstance(asks[0], dict) else None)
+    spread = ((ask - bid) / ((ask + bid) / 2) * 100) if bid and ask and ask >= bid and (ask + bid) > 0 else None
+    errors = {key: err for key, (_, _, err) in results.items() if err}
+    data = {
+        "exchange": "Gate.io",
+        "contract": "MNT_USDT",
+        "last_price": number(ticker.get("last")),
+        "mark_price": number(contract.get("mark_price")) or number(ticker.get("mark_price")),
+        "index_price": number(contract.get("index_price")) or number(ticker.get("index_price")),
+        "bid": bid, "ask": ask, "spread_pct": spread,
+        "high_24h": number(ticker.get("high_24h")),
+        "low_24h": number(ticker.get("low_24h")),
+        "change_24h_pct": number(ticker.get("change_percentage")),
+        "volume_24h_usd": number(ticker.get("volume_24h_quote")) or number(ticker.get("volume_24h_usd")),
+        "funding_rate": number(contract.get("funding_rate")) or number(ticker.get("funding_rate")),
+        "funding_interval_seconds": number(contract.get("funding_interval")),
+        "open_interest": number(stats.get("open_interest")) or number(contract.get("position_size")),
+        "open_interest_usd": number(stats.get("open_interest_usd")),
+        "long_liq_usd": number(stats.get("long_liq_usd")),
+        "short_liq_usd": number(stats.get("short_liq_usd")),
+        "taker_long_short_ratio": number(stats.get("lsr_taker")),
+        "bid_depth": len(bids), "ask_depth": len(asks),
+        "bid_size_top": number(ticker.get("highest_size")),
+        "ask_size_top": number(ticker.get("lowest_size")),
+        "updated_at": _utc_now(),
+        "quality": "PARTIAL" if errors else "FRESH",
+        "trade_ready": bool(bid and ask and ask >= bid and spread is not None and spread <= 10),
+        "errors": errors,
+        "mode": "READ_ONLY_NO_ORDERS",
+    }
+    if not any(data.get(key) is not None for key in ("last_price", "mark_price", "index_price")):
+        return jsonify({"error": "Gate.io MNT market data unavailable", "details": errors, "source": "Gate.io"}), 503
+    response = make_response(jsonify(data))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
 @app.get("/")
 def home():
     return send_from_directory(BASE_DIR, "index.html")
