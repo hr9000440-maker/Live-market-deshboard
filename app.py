@@ -140,8 +140,11 @@ def _get_futures_fallback(coin, now_ms):
             })
         except (TypeError, ValueError, OverflowError):
             continue
+    # Gate.io returns futures candles newest-first; normalize every provider
+    # into chronological order before indicators consume the rows.
+    rows.sort(key=lambda row: int(row.get("start_time") or 0))
     if not rows:
-        message = "Binance Futures returned no valid " + coin + " candles"
+        message = source_name + " returned no valid " + coin + " candles"
         with _futures_fallback_lock:
             cached = _futures_fallback_cache[coin]
             cached.update({"error": message})
@@ -1712,8 +1715,13 @@ def coinswitch_futures_klines():
         coin_data["last_candle_closed"] = last["closed"] if last else None
         coin_data["age_seconds"] = max(0, int((now_ms - last["exchange_update_time"]) / 1000)) if last and last["exchange_update_time"] else None
         coin_data["fresh"] = bool(last and last["exchange_update_time"] and now_ms - last["exchange_update_time"] <= 120000)
-    if any(item.get("fallback_active") for item in snapshot["coins"].values()):
-        snapshot["source"] = "CoinSwitch Futures V2 WebSocket + Binance USD-M Futures REST fallback (per coin)"
+    active_sources = sorted({
+        str(item.get("source"))
+        for item in snapshot["coins"].values()
+        if item.get("source")
+    })
+    if active_sources:
+        snapshot["source"] = " + ".join(active_sources)
     response = make_response(jsonify(snapshot))
     response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
