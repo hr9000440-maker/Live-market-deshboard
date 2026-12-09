@@ -20,8 +20,24 @@ jobs:
           BASE="https://live-market-deshboard.onrender.com"
           curl --fail --silent --show-error --max-time 25 --retry 2 --retry-delay 3 --retry-all-errors "$BASE/health"
           echo
-          curl --fail --silent --show-error --max-time 25 --retry 2 --retry-delay 3 --retry-all-errors "$BASE/api/coinswitch/futures/klines?watchdog=1"
-          echo
+          curl --fail --silent --show-error --max-time 25 --retry 2 --retry-delay 3 --retry-all-errors "$BASE/api/coinswitch/futures/klines?watchdog=1" -o /tmp/futures.json -w "MNT futures API response %{time_total}s\\n"
+          python - <<'PY'
+          import json
+          p = json.load(open("/tmp/futures.json", encoding="utf-8"))
+          m = (p.get("coins") or {}).get("MNT") or {}
+          print("MNT_FUTURES_WATCHDOG", json.dumps({
+              "connection": p.get("connection"),
+              "source": m.get("source"),
+              "fresh": m.get("fresh"),
+              "fallback_active": m.get("fallback_active"),
+              "age_seconds": m.get("age_seconds"),
+              "candles": m.get("candle_count"),
+              "last_error": p.get("last_error"),
+              "fallback_error": m.get("fallback_error"),
+          }, separators=(",", ":")))
+          if not m.get("candles"):
+              raise SystemExit("MNT futures has no candles after retry/reconnect check")
+          PY
       - name: Audit MNT options chain source and freshness
         shell: bash
         run: |
