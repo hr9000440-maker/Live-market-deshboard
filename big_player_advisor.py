@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlencode
 
 
-COINS = ("BTC", "ETH", "BNB", "ZEC")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 BASE = "https://api.bybit.com"
 
 
