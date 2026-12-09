@@ -1721,31 +1721,44 @@ def coinswitch_futures_klines():
         latest_completed_age = (
             now_ms - int(completed[-1].get("close_time") or 0)
         ) if completed else None
-        # A newly connected WebSocket may send one fresh but still-open candle.
-        # Freshness alone is not enough: use REST fallback until a completed,
-        # usable 15m candle is available for this coin.
-        needs_fallback = (
-            not last
-            or not last.get("exchange_update_time")
-            or age_ms is None
-            or age_ms > 120000
-            or len(completed) < 22
+        # WebSocket subscriptions stream current candles; they do not reliably
+        # backfill the 22 closed candles needed by indicators. Keep REST history
+        # as a clearly labeled bootstrap and merge fresh WebSocket candles over it.
+        websocket_live = bool(
+            last and last.get("exchange_update_time")
+            and age_ms is not None and 0 <= age_ms <= 120000
+        )
+        needs_history = (
+            len(completed) < 22
             or latest_completed_age is None
             or latest_completed_age > 1800000
         )
-        if needs_fallback:
+        coin_data["websocket_live"] = websocket_live
+        coin_data["websocket_age_seconds"] = max(0, int(age_ms / 1000)) if websocket_live and age_ms is not None else None
+        if needs_history:
             fallback_rows, fallback_error = _get_futures_fallback(coin, now_ms)
             if fallback_rows:
-                coin_data["candles"] = fallback_rows
-                coin_data["source"] = fallback_rows[-1].get("source") or "Futures REST fallback"
-                coin_data["fallback_active"] = True
+                merged = {int(row["start_time"]): row for row in fallback_rows}
+                for ws_row in rows:
+                    merged[int(ws_row["start_time"])] = ws_row
+                coin_data["candles"] = sorted(merged.values(), key=lambda row: int(row["start_time"]))[-200:]
+                history_source = fallback_rows[-1].get("source") or "Futures REST history"
+                coin_data["history_fallback_active"] = True
+                coin_data["source"] = (
+                    "CoinSwitch Futures V2 WebSocket + " + history_source + " history"
+                    if websocket_live else history_source
+                )
+                coin_data["fallback_active"] = not websocket_live
                 coin_data["fallback_error"] = None
             else:
+                coin_data["history_fallback_active"] = False
                 coin_data["fallback_active"] = False
                 coin_data["fallback_error"] = fallback_error
+                coin_data["source"] = "CoinSwitch Futures V2 WebSocket" if websocket_live else "No fresh futures source"
         else:
             coin_data["source"] = "CoinSwitch Futures V2 WebSocket"
             coin_data["fallback_active"] = False
+            coin_data["history_fallback_active"] = False
             coin_data["fallback_error"] = None
     for coin_data in snapshot["coins"].values():
         rows = coin_data["candles"]
@@ -1753,8 +1766,12 @@ def coinswitch_futures_klines():
         coin_data["candle_count"] = len(rows)
         coin_data["last_price"] = last["close"] if last else None
         coin_data["last_candle_closed"] = last["closed"] if last else None
-        coin_data["age_seconds"] = max(0, int((now_ms - last["exchange_update_time"]) / 1000)) if last and last["exchange_update_time"] else None
-        coin_data["fresh"] = bool(last and last["exchange_update_time"] and now_ms - last["exchange_update_time"] <= 120000)
+        coin_data["age_seconds"] = max(0, int((now_ms - last["exchange_update_time"]) / 1000)) if last and last.get("exchange_update_time") else None
+        coin_data["fresh"] = bool(last and last.get("exchange_update_time") and 0 <= now_ms - last["exchange_update_time"] <= 120000)
+        coin_data["last_update_at"] = (
+            datetime.fromtimestamp(last["exchange_update_time"] / 1000, tz=timezone.utc).isoformat()
+            if last and last.get("exchange_update_time") else None
+        )
     active_sources = sorted({
         str(item.get("source"))
         for item in snapshot["coins"].values()
