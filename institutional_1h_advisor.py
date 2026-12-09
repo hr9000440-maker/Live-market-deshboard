@@ -6,7 +6,7 @@ No trade orders, guessed Greeks, or fabricated institutional identity.
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-COINS = ("BTC", "ETH", "BNB", "ZEC")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 
 
 def _ema(values, period):
