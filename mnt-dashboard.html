@@ -57,6 +57,10 @@
 </main><footer>MNT Only Dashboard • Existing Live Market backend APIs • Auto refresh every 15 seconds</footer>
 <script>
 const API='https://live-market-deshboard.onrender.com';
+// Surface JavaScript failures instead of leaving the dashboard silently blank.
+function reportMntBrowserError(kind,message,source,line){try{const status=document.getElementById('updated');if(status)status.textContent='Dashboard error: '+String(message||kind).slice(0,140);fetch(API+'/api/diagnostics/browser-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:kind,message:String(message||'').slice(0,300),source:String(source||'').slice(0,240),line:Number(line)||0}),keepalive:true}).catch(function(){});}catch(ignore){}}
+window.addEventListener('error',function(e){reportMntBrowserError('error',e.message,e.filename,e.lineno)});
+window.addEventListener('unhandledrejection',function(e){reportMntBrowserError('unhandledrejection',e.reason&&e.reason.message||e.reason,'',0)});
 const $=id=>document.getElementById(id);
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 const fmt=(v,d=5)=>v==null?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:d});
