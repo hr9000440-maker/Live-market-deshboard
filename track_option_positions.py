@@ -259,17 +259,17 @@ def main():
                 levels, next_level = crossed_premium_levels(premium, next_level, step)
                 if levels:
                     shown = levels[:20]
-                    level_lines = "\\n".join(f"₹/{'USD'} {level:.8g}" for level in shown)
+                    level_lines = "\n".join(f"USD {level:.8g}" for level in shown)
                     if len(levels) > len(shown):
-                        level_lines += f"\\n…और {len(levels)-len(shown)} बीच के स्तर पार हुए"
+                        level_lines += f"\n…और {len(levels)-len(shown)} बीच के स्तर पार हुए"
                     entry_pct = (premium / movement_entry - 1.0) * 100.0
                     extra_msgs.append(
-                        f"📈 CRYPTO OPTION — PREMIUM PRICE LADDER\\n{coin} {p['contract']}\\n"
-                        f"Paper Entry: {movement_entry:.8g} USD\\n"
-                        f"नए पार हुए Premium स्तर:\\n{level_lines}\\n"
-                        f"Current Bid/Mark: {premium:.8g} USD\\n"
-                        f"Entry से बदलाव: {entry_pct:+.2f}%\\n"
-                        f"अगला Telegram अलर्ट: {next_level:.8g} USD\\n"
+                        f"📈 CRYPTO OPTION — PREMIUM PRICE LADDER\n{coin} {p['contract']}\n"
+                        f"Paper Entry: {movement_entry:.8g} USD\n"
+                        f"नए पार हुए Premium स्तर:\n{level_lines}\n"
+                        f"Current Bid/Mark: {premium:.8g} USD\n"
+                        f"Entry से बदलाव: {entry_pct:+.2f}%\n"
+                        f"अगला Telegram अलर्ट: {next_level:.8g} USD\n"
                         "यह live quote आधारित paper/watch alert है; वास्तविक order या fill नहीं।"
                     )
                 p["premium_alert_step"] = step
