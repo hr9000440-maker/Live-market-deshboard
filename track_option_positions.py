@@ -46,9 +46,9 @@ def premium_ladder_step(entry):
     """Adaptive premium ladder: default 5% of entry, with a $0.01 minimum step."""
     try:
         pct = float(os.getenv("OPTION_PREMIUM_ALERT_STEP_PCT", "5"))
-        minimum = float(os.getenv("OPTION_PREMIUM_ALERT_MIN_STEP_USD", "0.01"))
+        minimum = float(os.getenv("OPTION_PREMIUM_ALERT_MIN_STEP_USD", "0.0001"))
     except (TypeError, ValueError):
-        pct, minimum = 5.0, 0.01
+        pct, minimum = 5.0, 0.0001
     pct = min(max(pct, 0.5), 25.0)
     minimum = max(minimum, 0.000001)
     return max(float(entry) * pct / 100.0, minimum)
