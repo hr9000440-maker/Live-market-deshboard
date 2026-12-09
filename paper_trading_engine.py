@@ -2,7 +2,7 @@
 """No-money paper trading engine. Bybit linear, Binance USD-M and OKX swap fallback."""
 import json, os, time, math, urllib.request, datetime
 STATE_PATH="paper_trades.json"
-COINS=["BTC","ETH","BNB","ZEC"]
+COINS=["BTC","ETH","BNB","ZEC","MNT"]
 BUDGET_INR=500
 USD_INR=95
 MAX_OPEN_PER_COIN=1
