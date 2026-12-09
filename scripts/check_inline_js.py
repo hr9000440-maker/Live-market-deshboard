@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Syntax-check every inline JavaScript block in index.html with Node.js."""
+"""Syntax-check every executable inline JavaScript block in both dashboards."""
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
@@ -38,16 +38,20 @@ class InlineScripts(HTMLParser):
 
 
 def main():
-    parser = InlineScripts()
-    parser.feed(Path("index.html").read_text(encoding="utf-8"))
-    if not parser.blocks:
-        raise SystemExit("No inline JavaScript blocks found")
+    total = 0
     with tempfile.TemporaryDirectory() as temp:
-        for index, block in enumerate(parser.blocks, 1):
-            path = Path(temp) / f"inline-{index}.js"
-            path.write_text(block, encoding="utf-8")
-            subprocess.run(["node", "--check", str(path)], check=True)
-    print(f"PASS inline JavaScript syntax: {len(parser.blocks)} blocks")
+        for html_file in ("index.html", "mnt-dashboard.html"):
+            parser = InlineScripts()
+            parser.feed(Path(html_file).read_text(encoding="utf-8"))
+            if not parser.blocks:
+                raise SystemExit("No inline JavaScript blocks found in " + html_file)
+            for index, block in enumerate(parser.blocks, 1):
+                path = Path(temp) / f"{Path(html_file).stem}-{index}.js"
+                path.write_text(block, encoding="utf-8")
+                subprocess.run(["node", "--check", str(path)], check=True)
+            total += len(parser.blocks)
+            print(f"PASS {html_file}: {len(parser.blocks)} inline JavaScript blocks")
+    print(f"PASS total inline JavaScript blocks: {total}")
 
 
 if __name__ == "__main__":
