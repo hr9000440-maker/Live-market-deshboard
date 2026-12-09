@@ -23,7 +23,7 @@ jobs:
           const fs = require('fs');
           for (const file of ['index.html', 'mnt-dashboard.html']) {
             const html = fs.readFileSync(file, 'utf8');
-            const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1].trim()).filter(Boolean);
+            const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(match => !/\bsrc\s*=/.test(match[1]) && !/\btype\s*=\s*["']application\/json["']/i.test(match[1])).map(match => match[2].trim()).filter(Boolean);
             if (!blocks.length) throw new Error('No inline JavaScript blocks found in ' + file);
             for (const source of blocks) new Function(source);
             console.log('Validated ' + file + ' (' + blocks.length + ' inline scripts).');
