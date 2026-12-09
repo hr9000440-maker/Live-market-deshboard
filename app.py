@@ -399,6 +399,18 @@ def crypto_options(coin):
             rows = []
             underlying = None
             source = None
+    if not rows and coin == "MNT":
+        # Coincall lists MNT options and exposes public read-only instruments + chain.
+        # Try this independent source before Bybit/other venues.
+        try:
+            from coincall_options import fetch_mnt_options
+            cc_payload = fetch_mnt_options()
+            rows = cc_payload.get("rows") or []
+            underlying = float(cc_payload.get("underlying") or 0) or None
+            source = cc_payload.get("source") or "Coincall public MNT options API"
+        except Exception as exc:
+            errors.append("Coincall MNT Options API: " + str(exc)[:180])
+
     if not rows and coin in ("DOGE", "MNT"):
         # Bybit public MNT/DOGE options market data. Read-only; no account key or order API.
         # Discover requested coin contracts, with a fallback to the documented All listing.
