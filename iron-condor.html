@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IRON CONDOR — PAPER SCANNER</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#132238;--line:#29415f;--cyan:#28d7ef;--muted:#9db0c9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f8ff;font:15px Arial,sans-serif}header{padding:18px 14px;text-align:center;background:#10233b;border-bottom:1px solid var(--line)}h1{color:var(--cyan);margin:0;font-size:22px}main{max-width:1100px;margin:auto;padding:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}h2{font-size:17px;color:var(--cyan);margin:0 0 10px}.note{color:var(--muted);font-size:12px;line-height:1.6}.controls,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}label{display:block;color:var(--muted);font-size:13px;margin:8px 0 5px}select,input,button{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:#081727;color:white;font-size:15px}button{background:var(--cyan);color:#00131a;font-weight:bold;border:0;margin-top:12px}.metric{background:#09192b;border:1px solid var(--line);border-radius:9px;padding:11px}.metric small{display:block;color:var(--muted);margin-bottom:6px}.metric strong{font-size:17px;color:var(--cyan)}.good{color:#42e6a4}.warn{color:#ffd166}.bad{color:#ff8d8d}.tablewrap{overflow-x:auto}.table{width:100%;min-width:760px;border-collapse:collapse;font-size:12px}.table th,.table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.table th{color:var(--cyan)}.table th:first-child,.table td:first-child{text-align:left}.status{padding:9px;background:#09192b;border-radius:8px;margin:10px 0}.leg{line-height:1.7}
+</style></head><body>
+<header><h1>🦅 IRON CONDOR — PAPER SCANNER</h1><p class="note">Live public option quotes • read-only • no real orders</p></header>
+<main>
+<section class="panel"><h2>⚙️ Scanner Settings</h2><div class="controls">
+<div><label for="coin">Coin</label><select id="coin"><option>BTC</option><option>ETH</option></select></div>
+<div><label for="wing">Wing width (underlying points)</label><input id="wing" type="number" min="1" value="500"></div>
+<div><label for="maxspread">Maximum spread (%)</label><input id="maxspread" type="number" min="1" max="10" value="10"></div>
+<div><label for="refresh">Auto refresh</label><select id="refresh"><option value="60000">60 seconds</option><option value="120000">2 minutes</option><option value="300000">5 minutes</option></select></div>
+</div><button id="scan">LIVE SCAN NOW</button><p class="note">सिर्फ उसी expiry के चार contracts मिलाए जाते हैं। सभी legs में live दोतरफा quote, positive OI/volume और चुनी हुई spread सीमा जरूरी है।</p></section>
+<section class="panel"><h2>📡 Market Status</h2><div class="grid">
+<div class="metric"><small>Underlying</small><strong id="underlying">—</strong></div>
+<div class="metric"><small>Expiry</small><strong id="expiry">—</strong></div>
+<div class="metric"><small>Valid contracts</small><strong id="contracts">—</strong></div>
+<div class="metric"><small>Last updated</small><strong id="updated">—</strong></div></div><div id="status" class="status warn">Live option data की प्रतीक्षा…</div></section>
+<section class="panel"><h2>🏆 Best Paper Setup</h2><div id="best" class="note">पहले LIVE SCAN NOW दबाएँ।</div></section>
+<section class="panel"><h2>📋 Other Valid Setups</h2><div class="tablewrap"><table class="table"><thead><tr><th>Expiry</th><th>Sell PE</th><th>Buy PE</th><th>Sell CE</th><th>Buy CE</th><th>Net Credit</th><th>Max Profit</th><th>Max Loss</th><th>Breakeven Range</th></tr></thead><tbody id="results"><tr><td colspan="9">अभी स्कैन नहीं हुआ।</td></tr></tbody></table></div></section>
+<section class="panel"><h2>🧮 Calculation & Safety</h2><p class="note">Net Credit = Sell PE Bid + Sell CE Bid − Buy PE Ask − Buy CE Ask. Max Profit = positive net credit. Max Loss = (बड़े wing width − credit), प्रति underlying unit. Breakeven = short put − credit और short call + credit. Fees, slippage, funding/margin rules और exchange contract multiplier शामिल नहीं हैं; इसलिए यह indicative paper estimate है। कोई 68% जीत की संभावना नहीं गढ़ी जाती। Expiry payoff अनुमान है, live exit guarantee नहीं। जब तक broker contract multiplier और margin verify न हों, रुपये में lot P&L नहीं दिखाया जाएगा।</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let timer=null,lastSetups=[];
+const n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
+const fmt=(v,d=2)=>Number(v).toLocaleString('en-IN',{maximumFractionDigits:d,minimumFractionDigits:d});
+function expiryOf(r){return String(r.expiry||String(r.instrument_name||'').split('-')[1]||'')}
+function sideOf(r){const t=String(r.option_type||r.instrument_name||'').toUpperCase();return t.includes('CALL')||t.endsWith('-C')||t.includes(' C')?'C':t.includes('PUT')||t.endsWith('-P')||t.includes(' P')?'P':''}
+function strikeOf(r){return n(r.strike)}
+function spreadOf(r){const b=n(r.bid_price),a=n(r.ask_price),m=(a+b)/2;return b>0&&a>=b&&m>0?(a-b)/m:null}
+function quoteOk(r,max){const s=spreadOf(r);return n(r.bid_price)>0&&n(r.ask_price)>=n(r.bid_price)&&s!==null&&s<=max&&n(r.open_interest)>0&&n(r.volume)>0}
+function premiumUsd(price,underlying){return price*underlying}
+function buildSetups(rows,underlying,maxSpread,wing){
+ const valid=rows.filter(r=>quoteOk(r,maxSpread)&&strikeOf(r)>0&&expiryOf(r));
+ const expiries=[...new Set(valid.map(expiryOf))];let out=[];
+ for(const expiry of expiries){
+  const group=valid.filter(r=>expiryOf(r)===expiry),puts=group.filter(r=>sideOf(r)==='P').sort((a,b)=>strikeOf(a)-strikeOf(b)),calls=group.filter(r=>sideOf(r)==='C').sort((a,b)=>strikeOf(a)-strikeOf(b));
+  const shortPuts=puts.filter(r=>strikeOf(r)<underlying&&underlying-strikeOf(r)<=wing*2);
+  const shortCalls=calls.filter(r=>strikeOf(r)>underlying&&strikeOf(r)-underlying<=wing*2);
+  for(const sp of shortPuts)for(const bp of puts.filter(r=>strikeOf(r)<strikeOf(sp)&&strikeOf(sp)-strikeOf(r)<=wing*1.5&&strikeOf(sp)-strikeOf(r)>=wing*.5)){
+   for(const sc of shortCalls)for(const bc of calls.filter(r=>strikeOf(r)>strikeOf(sc)&&strikeOf(r)-strikeOf(sc)<=wing*1.5&&strikeOf(r)-strikeOf(sc)>=wing*.5)){
+    const credit=premiumUsd(n(sp.bid_price)+n(sc.bid_price)-n(bp.ask_price)-n(bc.ask_price),underlying);
+    const putWidth=strikeOf(sp)-strikeOf(bp),callWidth=strikeOf(bc)-strikeOf(sc),width=Math.max(putWidth,callWidth);
+    if(!(credit>0&&credit<width))continue;
+    const maxLoss=width-credit,shortDistance=(underlying-strikeOf(sp))+(strikeOf(sc)-underlying);
+    out.push({expiry,sp,bp,sc,bc,credit,maxLoss,width,putWidth,callWidth,lower:strikeOf(sp)-credit,upper:strikeOf(sc)+credit,score:credit/maxLoss,shortDistance});
+   }
+  }
+ }
+ return out.sort((a,b)=>b.score-a.score).slice(0,20);
+}
+function contract(r){return String(r.instrument_name||('K'+strikeOf(r)))}
+function render(setups){
+ lastSetups=setups;
+ if(!setups.length){$('best').innerHTML='<span class="warn">अभी कोई योग्य Iron Condor नहीं मिला।</span>'; $('results').innerHTML='<tr><td colspan="9">Filters पास करने वाला चार-leg setup उपलब्ध नहीं है।</td></tr>';return}
+ const x=setups[0];
+ $('best').innerHTML='<div class="grid"><div class="metric"><small>Net Credit / Max Profit</small><strong class="good">$'+fmt(x.credit)+'</strong></div><div class="metric"><small>Estimated Max Loss</small><strong class="bad">$'+fmt(x.maxLoss)+'</strong></div><div class="metric"><small>Expiry Breakeven</small><strong>'+fmt(x.lower,0)+' – '+fmt(x.upper,0)+'</strong></div><div class="metric"><small>Credit ÷ Max Loss</small><strong>'+fmt(x.score*100,1)+'%</strong></div></div><p class="leg">1. SELL PUT: '+contract(x.sp)+' @ bid '+fmt(x.sp.bid_price,6)+'<br>2. BUY PUT: '+contract(x.bp)+' @ ask '+fmt(x.bp.ask_price,6)+'<br>3. SELL CALL: '+contract(x.sc)+' @ bid '+fmt(x.sc.bid_price,6)+'<br>4. BUY CALL: '+contract(x.bc)+' @ ask '+fmt(x.bc.ask_price,6)+'</p><p class="note">यह सिर्फ best mathematical paper candidate है, trade recommendation नहीं। Credit/Max Loss ratio जीतने की probability नहीं है।</p>';
+ $('results').innerHTML=setups.map(x=>'<tr><td>'+x.expiry+'</td><td>'+fmt(strikeOf(x.sp),0)+'</td><td>'+fmt(strikeOf(x.bp),0)+'</td><td>'+fmt(strikeOf(x.sc),0)+'</td><td>'+fmt(strikeOf(x.bc),0)+'</td><td>$'+fmt(x.credit)+'</td><td>$'+fmt(x.credit)+'</td><td>$'+fmt(x.maxLoss)+'</td><td>'+fmt(x.lower,0)+' – '+fmt(x.upper,0)+'</td></tr>').join('');
+}
+async function scan(){
+ const coin=$('coin').value; $('status').textContent='Public options API से ताज़ा quotes लिए जा रहे हैं…';$('status').className='status warn';
+ try{
+  const res=await fetch('/api/options/'+coin,{cache:'no-store'}),data=await res.json();
+  if(!res.ok||!Array.isArray(data.rows))throw Error(data.error||'Options API data unavailable');
+  const underlying=n(data.underlying)||n(data.rows.find(r=>n(r.underlying_price)>0)?.underlying_price);
+  if(!(underlying>0))throw Error('Underlying price missing');
+  $('underlying').textContent='$'+fmt(underlying);$('contracts').textContent=data.rows.length;$('updated').textContent=new Date(data.updated_at||Date.now()).toLocaleTimeString('en-IN');$('expiry').textContent='Multiple — each setup same expiry';
+  const source=String(data.source||'');
+  if(!/Deribit/i.test(source)){throw Error('इस version में BTC/ETH Deribit quote source ही allow है; मिला: '+(source||'unknown'))}
+  const max=Math.min(10,Math.max(1,n($('maxspread').value)))/100,wing=Math.max(1,n($('wing').value));
+  const freshRows=data.rows.filter(r=>r&&n(r.underlying_price)>0&&Math.abs(n(r.underlying_price)-underlying)/underlying<.03);
+  const valid=freshRows.filter(r=>quoteOk(r,max));
+  $('status').textContent='LIVE quote snapshot मिला • '+source+' • केवल paper calculation';$('status').className='status good';
+  const setups=buildSetups(valid,underlying,max,wing);render(setups);
+  if(!setups.length)$('best').textContent='No valid setup: live bid/ask, spread, OI, volume या wing strikes पर्याप्त नहीं।';
+ }catch(e){$('status').textContent='PAUSED — '+e.message+' • stale quote से setup नहीं बनाया जाएगा।';$('status').className='status bad';$('best').textContent='कोई live trade setup नहीं।';$('results').innerHTML='<tr><td colspan="9">Live data unavailable — safely paused.</td></tr>'}
+}
+function schedule(){if(timer)clearInterval(timer);timer=setInterval(scan,n($('refresh').value)||60000)}
+$('scan').addEventListener('click',scan);$('coin').addEventListener('change',scan);$('wing').addEventListener('change',scan);$('maxspread').addEventListener('change',scan);$('refresh').addEventListener('change',schedule);schedule();scan();
+</script></body></html>
