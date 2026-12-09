@@ -1,0 +1,3 @@
+# Require the repository owner to review every proposed change.
+# Enable "Require a pull request" and "Require review from Code Owners" on main.
+* @hr9000440-maker
