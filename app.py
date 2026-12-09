@@ -1653,7 +1653,7 @@ def coinswitch_futures_klines():
             or not last.get("exchange_update_time")
             or age_ms is None
             or age_ms > 120000
-            or not completed
+            or len(completed) < 22
             or latest_completed_age is None
             or latest_completed_age > 1800000
         )
