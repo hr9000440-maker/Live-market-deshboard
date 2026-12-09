@@ -65,7 +65,23 @@ def _get_futures_fallback(coin, now_ms):
             payload = None
     source_name = "Binance USD-M Futures REST fallback"
     if payload is None:
-        # Binance may be geo-blocked (HTTP 451); use an independent public perpetual-swap feed.
+        # Gate.io publicly lists the MNT_USDT USDT perpetual and exposes 15m candles.
+        # This is an independent futures source, not a synthetic or spot-price substitute.
+        try:
+            gate_rows = _fetch_json(
+                "https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract="
+                + coin + "_USDT&interval=15m&limit=200",
+                timeout=8, retries=1
+            )
+            if not isinstance(gate_rows, list) or not gate_rows:
+                raise RuntimeError("Gate.io returned no futures candles")
+            payload = gate_rows
+            source_name = "Gate.io USDT perpetual futures REST fallback"
+        except Exception as exc:
+            errors.append("Gate.io USDT futures: " + str(exc)[:100])
+            payload = None
+    if payload is None:
+        # Last independent public perpetual-swap fallback.
         try:
             okx = _fetch_json(
                 "https://www.okx.com/api/v5/market/candles?instId=" + coin + "-USDT-SWAP&bar=15m&limit=200",
@@ -89,20 +105,30 @@ def _get_futures_fallback(coin, now_ms):
     rows = []
     for item in payload:
         try:
-            if not isinstance(item, list) or len(item) < 6:
-                continue
-            start_time = int(item[0])
-            op, high, low, close = map(float, (item[1], item[2], item[3], item[4]))
-            volume = float(item[5])
-            if source_name == "OKX USDT swap REST fallback":
-                quote_volume = float(item[7]) if len(item) > 7 else 0.0
-                close_time = start_time + 15 * 60 * 1000 - 1
-                is_closed = (len(item) > 8 and str(item[8]) == "1") or close_time <= now_ms
-            else:
-                if len(item) < 8:
+            if source_name == "Gate.io USDT perpetual futures REST fallback":
+                if not isinstance(item, dict):
                     continue
-                quote_volume, close_time = float(item[7]), int(item[6])
+                start_time = int(item["t"]) * 1000
+                op, high, low, close = map(float, (item["o"], item["h"], item["l"], item["c"]))
+                volume = float(item.get("v") or 0)
+                quote_volume = float(item.get("sum") or 0)
+                close_time = start_time + 15 * 60 * 1000 - 1
                 is_closed = close_time <= now_ms
+            else:
+                if not isinstance(item, list) or len(item) < 6:
+                    continue
+                start_time = int(item[0])
+                op, high, low, close = map(float, (item[1], item[2], item[3], item[4]))
+                volume = float(item[5])
+                if source_name == "OKX USDT swap REST fallback":
+                    quote_volume = float(item[7]) if len(item) > 7 else 0.0
+                    close_time = start_time + 15 * 60 * 1000 - 1
+                    is_closed = (len(item) > 8 and str(item[8]) == "1") or close_time <= now_ms
+                else:
+                    if len(item) < 8:
+                        continue
+                    quote_volume, close_time = float(item[7]), int(item[6])
+                    is_closed = close_time <= now_ms
             if start_time <= 0 or min(op, high, low, close) <= 0 or high < max(op, close, low) or low > min(op, close, high) or volume < 0:
                 continue
             rows.append({
