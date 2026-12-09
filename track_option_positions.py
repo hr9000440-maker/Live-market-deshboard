@@ -41,6 +41,31 @@ def runner_trailing_floor(entry, tp1, tp2, peak, previous_trail=0.0, stage=3):
     return max(float(previous_trail or 0.0), float(entry), float(milestone_floor), float(peak) * 0.85)
 
 
+
+def premium_ladder_step(entry):
+    """Adaptive premium ladder: default 5% of entry, with a $0.01 minimum step."""
+    try:
+        pct = float(os.getenv("OPTION_PREMIUM_ALERT_STEP_PCT", "5"))
+        minimum = float(os.getenv("OPTION_PREMIUM_ALERT_MIN_STEP_USD", "0.01"))
+    except (TypeError, ValueError):
+        pct, minimum = 5.0, 0.01
+    pct = min(max(pct, 0.5), 25.0)
+    minimum = max(minimum, 0.000001)
+    return max(float(entry) * pct / 100.0, minimum)
+
+
+def crossed_premium_levels(current, next_level, step):
+    """Return every upward price rung crossed, plus the next unreported rung."""
+    levels = []
+    current, next_level, step = float(current), float(next_level), float(step)
+    if step <= 0 or current < next_level:
+        return levels, next_level
+    # Bound a single Telegram message if a quote jumps across an extreme number of rungs.
+    while current + 1e-9 >= next_level and len(levels) < 100:
+        levels.append(round(next_level, 8))
+        next_level += step
+    return levels, next_level
+
 def contract_expiry_passed(contract, now=None):
     """Return True only when a recognizable Deribit-style expiry date is in the past."""
     parts = str(contract or "").split("-")
@@ -225,34 +250,30 @@ def main():
                     "Limit level reached on public quote; actual order fill is NOT verified. No order placed."
                 )
                 p["entry_level_alerted"]=True
-            # One live premium snapshot per 5-minute UTC bucket. This is a sampled
-            # quote update, NOT exchange-native OHLC candle data. No minimum move filter:
-            # even a small positive/negative price change is reported once per bucket.
+            # Telegram price ladder: alert on each new upward premium rung.
+            # The rung size is adaptive to entry premium (default 5%, minimum $0.01).
             movement_entry = float(p.get("paper_entry_price") or p.get("entry") or 0.0)
-            now_utc = datetime.now(timezone.utc)
-            bucket_start = int(now_utc.timestamp()) // 300 * 300
-            bucket_key = datetime.fromtimestamp(bucket_start, timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-            previous_snapshot = float(p.get("last_5m_snapshot_premium") or 0.0)
-            previous_bucket = p.get("last_5m_snapshot_bucket")
-            if p.get("status") == "ACTIVE" and movement_entry > 0 and previous_bucket != bucket_key:
-                change = premium - previous_snapshot if previous_snapshot > 0 else 0.0
-                change_pct = (change / previous_snapshot * 100.0) if previous_snapshot > 0 else 0.0
-                entry_pct = (premium / movement_entry - 1.0) * 100.0
-                peak_value = max(float(p.get("peak") or movement_entry), premium)
-                extra_msgs.append(
-                    f"🕔 5-MIN LIVE PREMIUM UPDATE — QUOTE SNAPSHOT\n{coin} {p['contract']}\n"
-                    f"Paper Entry: {movement_entry:.4f} USD\nCurrent Bid/Mark: {premium:.4f} USD\n"
-                    f"पिछले snapshot से बदलाव: {change:+.4f} USD ({change_pct:+.2f}%)\n"
-                    f"Entry से कुल बदलाव: {entry_pct:+.2f}%\nPeak Premium: {peak_value:.4f} USD\n"
-                    f"5-मिनट स्लॉट (UTC): {bucket_key}\n"
-                    "यह उपलब्ध live quote का snapshot है, exchange की असली OHLC candle नहीं। "
-                    "Paper tracking only — no real order placed."
-                )
-                p["last_5m_snapshot_bucket"] = bucket_key
-                p["last_5m_snapshot_premium"] = premium
-            elif p.get("status") == "ACTIVE" and movement_entry > 0 and previous_bucket == bucket_key:
-                # If a workflow retry runs in the same bucket, update stored quote but don't duplicate Telegram.
-                p["last_5m_snapshot_premium"] = premium
+            if p.get("status") == "ACTIVE" and movement_entry > 0:
+                step = float(p.get("premium_alert_step") or premium_ladder_step(movement_entry))
+                next_level = float(p.get("next_premium_alert_level") or (movement_entry + step))
+                levels, next_level = crossed_premium_levels(premium, next_level, step)
+                if levels:
+                    shown = levels[:20]
+                    level_lines = "\n".join(f"USD {level:.8g}" for level in shown)
+                    if len(levels) > len(shown):
+                        level_lines += f"\n…और {len(levels)-len(shown)} बीच के स्तर पार हुए"
+                    entry_pct = (premium / movement_entry - 1.0) * 100.0
+                    extra_msgs.append(
+                        f"📈 CRYPTO OPTION — PREMIUM PRICE LADDER\n{coin} {p['contract']}\n"
+                        f"Paper Entry: {movement_entry:.8g} USD\n"
+                        f"नए पार हुए Premium स्तर:\n{level_lines}\n"
+                        f"Current Bid/Mark: {premium:.8g} USD\n"
+                        f"Entry से बदलाव: {entry_pct:+.2f}%\n"
+                        f"अगला Telegram अलर्ट: {next_level:.8g} USD\n"
+                        "यह live quote आधारित paper/watch alert है; वास्तविक order या fill नहीं।"
+                    )
+                p["premium_alert_step"] = step
+                p["next_premium_alert_level"] = next_level
             suggested_entry=float(p["entry"])
             paper_entry=float(p.get("paper_entry_price") or suggested_entry)
             entry=paper_entry if p.get("status") == "ACTIVE" else suggested_entry
