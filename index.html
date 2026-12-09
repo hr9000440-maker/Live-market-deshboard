@@ -1025,7 +1025,7 @@ async function loadSignalAccuracyAudit(){
  const rate=document.getElementById('accuracyRate'),sample=document.getElementById('accuracySample'),wl=document.getElementById('accuracyWinsLosses'),om=document.getElementById('accuracyOpenMixed'),updated=document.getElementById('accuracyUpdated'),coinRows=document.getElementById('accuracyCoinRows'),suggestions=document.getElementById('accuracySuggestions');
  if(!rate)return;
  try{
-  const url='https://raw.githubusercontent.com/hr9000440-maker/Live-market-deshboard/main/reports/crypto-signal-review-latest.json?ts='+Date.now();
+  const url='/api/dashboard/crypto-signal-review?ts='+Date.now();
   const response=await fetch(url,{cache:'no-store'});
   if(!response.ok)throw new Error('रिपोर्ट अभी उपलब्ध नहीं (HTTP '+response.status+')');
   const r=await response.json();
@@ -1531,7 +1531,7 @@ async function loadCoinSwitchFeed(){
 async function loadPaperTradingLedger(){
  const status=document.getElementById('paperDataStatus');
  try{
-  const res=await fetchWithTimeout('https://raw.githubusercontent.com/hr9000440-maker/Live-market-deshboard/main/paper_trades.json?ts='+Date.now(),10000,{cache:'no-store'});
+  const res=await fetchWithTimeout('/api/dashboard/paper-trades?ts='+Date.now(),10000,{cache:'no-store'});
   if(!res.ok)throw new Error('Paper ledger अभी publish नहीं हुआ; पहला scheduled run पूरा होने दें।');
   const d=await res.json(),open=d.open_trades||[],closed=d.closed_trades||[];
   document.getElementById('paperOpenCount').textContent=open.length;
