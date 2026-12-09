@@ -97,6 +97,7 @@ def fetch_mnt_chain():
                 "bid_price": 0,
                 "ask_price": 0,
                 "mark_price": mark_usd / underlying,
+                "mark_price_usd": mark_usd,
                 "open_interest": leg.get("oi_contracts"),
                 "volume": leg.get("vol_contracts_24h"),
                 "underlying_price": underlying,
