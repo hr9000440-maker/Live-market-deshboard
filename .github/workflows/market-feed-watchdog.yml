@@ -9,7 +9,7 @@ concurrency:
 jobs:
   keep-market-feed-awake:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
       - name: Check Render health and wake market feed
         shell: bash
@@ -20,3 +20,24 @@ jobs:
           echo
           curl --fail --silent --show-error --max-time 25 "$BASE/api/coinswitch/futures/klines?watchdog=1"
           echo
+      - name: Audit MNT options chain source and freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://live-market-deshboard.onrender.com"
+          curl --silent --show-error --max-time 25 "$BASE/api/options/MNT?watchdog=1" -o /tmp/mnt-options.json -w "MNT options HTTP %{http_code}\n"
+          python - <<'PY'
+          import json
+          p = json.load(open("/tmp/mnt-options.json", encoding="utf-8"))
+          meta = p.get("market_data_meta") or {}
+          print("MNT_OPTIONS_WATCHDOG", json.dumps({
+              "source": p.get("source"),
+              "count": p.get("count", len(p.get("rows") or [])),
+              "underlying": p.get("underlying"),
+              "quality": meta.get("quality"),
+              "age_seconds": meta.get("age_seconds"),
+              "trade_ready": meta.get("trade_ready", False),
+              "details": (p.get("details") or [])[-3:],
+              "error": p.get("error"),
+          }, separators=(",", ":")))
+          PY
