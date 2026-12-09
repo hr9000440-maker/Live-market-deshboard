@@ -193,6 +193,7 @@ def fetch_options_market(coin):
             "underlying_price": index_price,
             "bid_size": quote.get("bid1Size", quote.get("bid_size", 0)),
             "ask_size": quote.get("ask1Size", quote.get("ask_size", 0)),
+            "quote_timestamp": quote.get("ts", quote.get("timestamp", quote.get("time"))),
             "delta": quote.get("delta"), "gamma": quote.get("gamma"),
             "vega": quote.get("vega"), "theta": quote.get("theta"),
             "mark_iv": quote.get("markIv", quote.get("mark_iv")),
