@@ -1,17 +1,17 @@
 {
-  "generated_at_utc": "2026-12-09T09:55:08.627083+00:00",
-  "total_signals": 174,
+  "generated_at_utc": "2026-12-09T11:42:10.858794+00:00",
+  "total_signals": 176,
   "status_counts": {
     "STOPPED": 95,
     "TRAIL_STOPPED": 7,
     "TARGET_HIT": 9,
     "EXPIRED": 12,
     "EXPIRED_BEFORE_ENTRY": 48,
-    "PENDING_ENTRY": 3
+    "PENDING_ENTRY": 5
   },
   "active_signals": 0,
-  "closed_or_resolved_signals": 174,
-  "signals_with_quality_metrics": 161,
+  "closed_or_resolved_signals": 176,
+  "signals_with_quality_metrics": 163,
   "legacy_or_incomplete_metric_records": 13,
   "records_missing_valid_entry": 0,
   "by_coin": {
@@ -21,7 +21,7 @@
       "TARGET_HIT": 6,
       "EXPIRED": 8,
       "EXPIRED_BEFORE_ENTRY": 23,
-      "PENDING_ENTRY": 2
+      "PENDING_ENTRY": 3
     },
     "DOGE": {
       "STOPPED": 1
@@ -32,7 +32,7 @@
       "EXPIRED": 4,
       "TRAIL_STOPPED": 4,
       "EXPIRED_BEFORE_ENTRY": 25,
-      "PENDING_ENTRY": 1
+      "PENDING_ENTRY": 2
     }
   },
   "positions": [
@@ -4516,9 +4516,9 @@
       "stage": 0,
       "entry": 794.758635,
       "peak": 794.758635,
-      "last_premium": null,
+      "last_premium": 511.58341500000006,
       "max_favorable_pct": 0.0,
-      "last_mark_pct": null,
+      "last_mark_pct": -35.63,
       "signal_time": "2026-12-09T09:42:31.388242+00:00",
       "has_quality_metrics": true,
       "rsi": 61.22201756198331,
@@ -4542,9 +4542,9 @@
       "stage": 0,
       "entry": 27.999074999999998,
       "peak": 27.999074999999998,
-      "last_premium": null,
+      "last_premium": 20.961635,
       "max_favorable_pct": 0.0,
-      "last_mark_pct": null,
+      "last_mark_pct": -25.13,
       "signal_time": "2026-12-09T09:42:35.330778+00:00",
       "has_quality_metrics": true,
       "rsi": 59.71258950141485,
@@ -4557,6 +4557,58 @@
       "atr": 7.774999999999977,
       "atr_pct": 0.5399005610799384,
       "confirmation": "CAUTION — MACD momentum signal की दिशा में confirm नहीं",
+      "market_data_source": "KuCoin Spot 15m completed 15m",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "BTC",
+      "contract": "BTC-10DEC26-48500-P",
+      "direction": "EARLY BUY PUT",
+      "status": "PENDING_ENTRY",
+      "stage": 0,
+      "entry": 848.7545500000001,
+      "peak": 848.7545500000001,
+      "last_premium": null,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": null,
+      "signal_time": "2026-12-09T11:25:37.782676+00:00",
+      "has_quality_metrics": true,
+      "rsi": 62.74297755305421,
+      "volume_ratio": 0.4749601450242748,
+      "candle_body_ratio": 0.1565315315315492,
+      "macd": 248.45690206604195,
+      "macd_signal": 237.24863840485608,
+      "macd_hist": 11.208263661185867,
+      "adx": 55.142312476419484,
+      "atr": 271.8428571428558,
+      "atr_pct": 0.559939642220076,
+      "confirmation": "CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं",
+      "market_data_source": "KuCoin Spot 15m completed 15m",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-10DEC26-1440-P",
+      "direction": "EARLY BUY PUT",
+      "status": "PENDING_ENTRY",
+      "stage": 0,
+      "entry": 23.12,
+      "peak": 23.12,
+      "last_premium": null,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": null,
+      "signal_time": "2026-12-09T11:25:41.962046+00:00",
+      "has_quality_metrics": true,
+      "rsi": 62.48301476982947,
+      "volume_ratio": 0.48754574588931826,
+      "candle_body_ratio": 0.1855670103092537,
+      "macd": 5.295864325876664,
+      "macd_signal": 4.4139650065182305,
+      "macd_hist": 0.8818993193584337,
+      "adx": 36.92398370880952,
+      "atr": 6.872857142857129,
+      "atr_pct": 0.47499254584551737,
+      "confirmation": "CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं",
       "market_data_source": "KuCoin Spot 15m completed 15m",
       "option_quote_source": "Deribit public options API"
     }
