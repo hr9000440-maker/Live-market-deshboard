@@ -2432,8 +2432,10 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-09T14:34:25.047154+00:00",
-  "errors": {},
+  "last_update": "2026-12-09T16:14:21.331661+00:00",
+  "errors": {
+    "MNT": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: Binance USD-M mirrors unavailable: fapi.binance.com: HTTP Error 451:  | fapi1.binance.com: Expecting value: line 1 column 1 (char 0) | fapi"
+  },
   "last_signal": {
     "ZEC": "ZEC:BUY:1796813100000",
     "BTC": "BTC:BUY:1796818500000",
