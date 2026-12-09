@@ -1579,8 +1579,8 @@ def health():
 def backtest_klines(symbol):
     """Read-only, paginated 1h spot candles for historical strategy testing."""
     symbol = str(symbol).upper()
-    if symbol not in ("BTCUSDT", "ETHUSDT"):
-        return jsonify({"error": "Only BTCUSDT and ETHUSDT are supported"}), 400
+    if symbol not in ("BTCUSDT", "ETHUSDT", "MNTUSDT"):
+        return jsonify({"error": "Unsupported historical backtest symbol"}), 400
     try:
         start_time = int(request.args.get("startTime", "0"))
         end_time = int(request.args.get("endTime", str(int(time.time() * 1000))))
