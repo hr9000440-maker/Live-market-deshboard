@@ -489,6 +489,9 @@ def crypto_options(coin):
                     "mark_price": mark / index_price if mark > 0 and index_price > 0 else 0,
                     "open_interest": quote.get("openInterest", 0),
                     "volume": quote.get("volume24h", 0),
+                    "bid_size": quote.get("bid1Size", quote.get("bidSize", 0)),
+                    "ask_size": quote.get("ask1Size", quote.get("askSize", 0)),
+                    "quote_timestamp": quote.get("ts", quote.get("timestamp", tickers_payload.get("time"))),
                     "underlying_price": index_price,
                     "min_trade_amount": (item.get("lotSizeFilter") or {}).get("minOrderQty", 0),
                     "delta": quote.get("delta"), "gamma": quote.get("gamma"),
@@ -1103,6 +1106,30 @@ def crypto_options(coin):
                 except (TypeError, ValueError):
                     pass
             return 0.0
+        def _quote_time_iso(*keys):
+            for key in keys:
+                raw = row.get(key)
+                if raw in (None, ""):
+                    continue
+                try:
+                    if isinstance(raw, (int, float)) or str(raw).strip().replace(".", "", 1).isdigit():
+                        stamp = float(raw)
+                        if stamp > 10_000_000_000:
+                            stamp /= 1000.0
+                        elif stamp < 1_000_000_000:
+                            continue
+                        return datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+                    parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=timezone.utc)
+                    return parsed.astimezone(timezone.utc).isoformat()
+                except (TypeError, ValueError, OverflowError, OSError):
+                    continue
+            return None
+        exchange_quote_time = _quote_time_iso(
+            "exchange_quote_timestamp", "quote_timestamp", "timestamp",
+            "ts", "updated_at", "updatedAt", "time"
+        )
         bid = _quote_num("bid_price", "best_bid_price", "bid")
         ask = _quote_num("ask_price", "best_ask_price", "ask")
         mark = _quote_num("mark_price", "mark")
@@ -1114,9 +1141,18 @@ def crypto_options(coin):
         spread_pct = ((ask - bid) / mid) if mid > 0 else None
         two_sided = bid > 0 and ask > 0 and ask >= bid and mark > 0
         has_liquidity = bid_size > 0 and ask_size > 0 and oi > 0 and volume > 0
+        exchange_age = None
+        if exchange_quote_time:
+            try:
+                exchange_age = max(0.0, (datetime.now(timezone.utc) - datetime.fromisoformat(exchange_quote_time)).total_seconds())
+            except (TypeError, ValueError):
+                exchange_age = None
+        exchange_time_fresh = exchange_age is not None and exchange_age <= 20
         reasons = []
         if not two_sided:
             reasons.append("valid two-sided bid/ask/mark missing")
+        if not exchange_time_fresh:
+            reasons.append("exchange timestamp missing or older than 20 seconds")
         if spread_pct is None:
             reasons.append("spread unavailable")
         elif spread_pct > 0.10:
@@ -1133,10 +1169,13 @@ def crypto_options(coin):
             "two_sided_quote": two_sided,
             "visible_liquidity_ok": has_liquidity,
             "quote_trade_ready": bool(two_sided and spread_pct is not None
-                                      and spread_pct <= 0.10 and has_liquidity),
+                                      and spread_pct <= 0.10 and has_liquidity and exchange_time_fresh),
             "quote_block_reason": "; ".join(reasons),
             "exchange_source": source or "Unknown source",
             "quote_received_at": snapshot_at,
+            "exchange_quote_timestamp": exchange_quote_time,
+            "exchange_timestamp_verified": bool(exchange_quote_time),
+            "exchange_quote_age_seconds": round(exchange_age, 3) if exchange_age is not None else None,
         })
     call_oi = sum(float(r.get("open_interest") or 0) for r in rows if str(r.get("option_type") or "").upper() in ("C", "CALL"))
     put_oi = sum(float(r.get("open_interest") or 0) for r in rows if str(r.get("option_type") or "").upper() in ("P", "PUT"))
