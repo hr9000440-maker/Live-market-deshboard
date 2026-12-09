@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 
-COINS = ("BTC", "ETH", "BNB", "ZEC")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 BASE = "https://api.bybit.com"
 
 
