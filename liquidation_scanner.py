@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 
 import websocket
 
-COINS = ("BTC", "ETH", "BNB", "ZEC")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 SYMBOLS = tuple(coin + "USDT" for coin in COINS)
 EVENTS = deque(maxlen=1500)
 LOCK = threading.RLock()
