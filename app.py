@@ -1088,6 +1088,56 @@ def crypto_options(coin):
             underlying = float(ticker.get("price") or 0) or None
         except Exception as exc:
             errors.append("spot fallback: " + str(exc)[:120])
+    # Normalize top-of-book quote quality once for every venue. A contract is
+    # trade-ready only when both sides, spread, OI/volume and visible sizes exist.
+    snapshot_at = _utc_now()
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        def _quote_num(*keys):
+            for key in keys:
+                try:
+                    value = float(row.get(key) or 0)
+                    if value > 0:
+                        return value
+                except (TypeError, ValueError):
+                    pass
+            return 0.0
+        bid = _quote_num("bid_price", "best_bid_price", "bid")
+        ask = _quote_num("ask_price", "best_ask_price", "ask")
+        mark = _quote_num("mark_price", "mark")
+        bid_size = _quote_num("bid_size", "best_bid_amount", "bid_amount", "bid_qty", "bidSize")
+        ask_size = _quote_num("ask_size", "best_ask_amount", "ask_amount", "ask_qty", "askSize")
+        oi = _quote_num("open_interest", "openInterest", "oi")
+        volume = _quote_num("volume", "volume24h", "volume_24h")
+        mid = (bid + ask) / 2 if bid > 0 and ask >= bid and ask > 0 else 0.0
+        spread_pct = ((ask - bid) / mid) if mid > 0 else None
+        two_sided = bid > 0 and ask > 0 and ask >= bid and mark > 0
+        has_liquidity = bid_size > 0 and ask_size > 0 and oi > 0 and volume > 0
+        reasons = []
+        if not two_sided:
+            reasons.append("valid two-sided bid/ask/mark missing")
+        if spread_pct is None:
+            reasons.append("spread unavailable")
+        elif spread_pct > 0.10:
+            reasons.append("spread above 10%")
+        if oi <= 0 or volume <= 0:
+            reasons.append("OI or 24h volume missing")
+        if bid_size <= 0 or ask_size <= 0:
+            reasons.append("top-of-book bid/ask size missing")
+        row.update({
+            "bid_price": bid, "ask_price": ask, "mark_price": mark,
+            "bid_size": bid_size, "ask_size": ask_size,
+            "open_interest": oi, "volume": volume,
+            "spread_pct": spread_pct,
+            "two_sided_quote": two_sided,
+            "visible_liquidity_ok": has_liquidity,
+            "quote_trade_ready": bool(two_sided and spread_pct is not None
+                                      and spread_pct <= 0.10 and has_liquidity),
+            "quote_block_reason": "; ".join(reasons),
+            "exchange_source": source or "Unknown source",
+            "quote_received_at": snapshot_at,
+        })
     call_oi = sum(float(r.get("open_interest") or 0) for r in rows if str(r.get("option_type") or "").upper() in ("C", "CALL"))
     put_oi = sum(float(r.get("open_interest") or 0) for r in rows if str(r.get("option_type") or "").upper() in ("P", "PUT"))
     def _top_oi(side):
