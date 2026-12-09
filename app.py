@@ -82,7 +82,9 @@ def _get_futures_fallback(coin, now_ms):
             message = " | ".join(errors[-4:])[:240]
             with _futures_fallback_lock:
                 cached = _futures_fallback_cache[coin]
-                cached.update({"fetched_at": time.monotonic(), "error": message})
+                cached.update({"error": message})
+                # Keep the timestamp of the last successful fetch. A failed retry
+                # must never make old candles look fresh to diagnostics or signals.
                 return cached["candles"], message
     rows = []
     for item in payload:
@@ -116,7 +118,8 @@ def _get_futures_fallback(coin, now_ms):
         message = "Binance Futures returned no valid " + coin + " candles"
         with _futures_fallback_lock:
             cached = _futures_fallback_cache[coin]
-            cached.update({"fetched_at": time.monotonic(), "error": message})
+            cached.update({"error": message})
+            # Preserve last successful fetched_at; stale cache is never relabeled fresh.
             return cached["candles"], message
     rows = rows[-200:]
     with _futures_fallback_lock:
