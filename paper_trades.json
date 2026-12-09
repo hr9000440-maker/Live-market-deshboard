@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "ZEC:BUY:1796813100000",
       "coin": "ZEC",
@@ -19,15 +20,17 @@
       "ema9": 763.9642761546388,
       "ema21": 762.1360487479446,
       "opened_at": "2026-12-09T11:09:26.932966+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796813100000,
-      "tp1_hit_at": "2026-12-09T12:44:23.755608+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-09T12:44:23.755608+00:00",
+      "exit": 762.4817142857142,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-09T17:45:01.791605+00:00",
+      "pnl_inr": -5.47
+    },
     {
       "id": "BNB:BUY:1796813100000",
       "coin": "BNB",
@@ -2432,7 +2435,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-09T16:14:21.331661+00:00",
+  "last_update": "2026-12-09T17:45:14.576369+00:00",
   "errors": {
     "MNT": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: Binance USD-M mirrors unavailable: fapi.binance.com: HTTP Error 451:  | fapi1.binance.com: Expecting value: line 1 column 1 (char 0) | fapi"
   },
