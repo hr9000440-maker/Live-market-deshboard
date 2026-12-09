@@ -487,9 +487,6 @@ def crypto_options(coin):
         except Exception as exc:
             errors.append("Bybit: " + str(exc)[:180])
 
-        if coin == "MNT" and not rows:
-            return jsonify({"error": "MNT options data unavailable from Bybit", "details": errors[-4:], "coin": coin, "source": "Bybit public options API", "rows": [], "underlying": underlying, "updated_at": _utc_now(), "count": 0}), 502
-
         # Binance public European Options API fallback. This is also read-only:
         # it fetches listed DOGE contracts and public quotes only; no order endpoints.
         if not rows:
@@ -497,14 +494,14 @@ def crypto_options(coin):
                 info = _fetch_json("https://eapi.binance.com/eapi/v1/exchangeInfo")
                 symbols = (info.get("optionSymbols") or []) if isinstance(info, dict) else []
                 doge_symbols = [x for x in symbols if isinstance(x, dict)
-                                and str(x.get("underlying", "")).upper() == "DOGEUSDT"
+                                and str(x.get("underlying", "")).upper() == coin + "USDT"
                                 and str(x.get("status", "")).upper() == "TRADING"]
                 tickers = _fetch_json("https://eapi.binance.com/eapi/v1/ticker")
                 ticker_map = {str(x.get("symbol", "")).upper(): x for x in tickers if isinstance(x, dict)} if isinstance(tickers, list) else {}
                 marks = _fetch_json("https://eapi.binance.com/eapi/v1/mark")
                 mark_map = {str(x.get("symbol", "")).upper(): x for x in marks if isinstance(x, dict)} if isinstance(marks, list) else {}
                 try:
-                    index_data = _fetch_json("https://eapi.binance.com/eapi/v1/index?underlying=DOGEUSDT")
+                    index_data = _fetch_json("https://eapi.binance.com/eapi/v1/index?underlying=" + coin + "USDT")
                     underlying = float(index_data.get("indexPrice") or 0) or None
                 except Exception as exc:
                     errors.append("Binance index: " + str(exc)[:100])
@@ -540,7 +537,7 @@ def crypto_options(coin):
                     last = _binance_num(quote, "lastPrice")
                     mark_price = _binance_num(mark, "markPrice") or last
                     rows.append({
-                        "instrument_name": "DOGE-" + expiry + "-" + format(strike, "g") + "-" + option_type,
+                        "instrument_name": coin + "-" + expiry + "-" + format(strike, "g") + "-" + option_type,
                         "exchange_symbol": symbol,
                         "strike": strike,
                         "option_type": option_type,
@@ -571,7 +568,7 @@ def crypto_options(coin):
                         None,
                     ) if isinstance(gate_underlyings, list) else None
                     if not gate_underlying:
-                        raise RuntimeError("Gate.io does not currently list DOGE options underlying")
+                        raise RuntimeError("Gate.io does not currently list " + coin + " options underlying")
                     gate_pair = str(gate_underlying.get("name")).upper()
                     contracts = _fetch_json(
                         "https://api.gateio.ws/api/v4/options/contracts?underlying=" + gate_pair,
@@ -653,11 +650,11 @@ def crypto_options(coin):
                     if rows:
                         source = "Gate.io public options API"
                     else:
-                        raise RuntimeError("Gate.io lists DOGE underlying but returned no active contracts")
+                        raise RuntimeError("Gate.io lists " + coin + " underlying but returned no active contracts")
                 except Exception as exc:
                     errors.append("Gate.io: " + str(exc)[:180])
             if not rows:
-                return jsonify({"error": "DOGE options data unavailable from Bybit, Binance and Gate.io", "details": errors[-4:]}), 502
+                return jsonify({"error": coin + " options data unavailable from Bybit, Binance and Gate.io", "details": errors[-4:], "coin": coin, "rows": [], "underlying": underlying, "updated_at": _utc_now(), "count": 0}), 502
     elif not rows and coin == "BNB":
         # Gate.io public Options API fallback. Discover the underlying first;
         # never fabricate BNB option contracts if Gate does not list BNB_USDT.
