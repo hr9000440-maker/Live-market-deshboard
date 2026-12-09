@@ -1340,7 +1340,7 @@ def diagnostics_browser_error():
 def institutional_1h_advisor():
     """Read-only 1H trend + futures-flow + option quote-quality context."""
     try:
-        coins = ("BTC", "ETH", "BNB", "ZEC")
+        coins = ("BTC", "ETH", "BNB", "ZEC", "MNT")
         option_payloads = {}
         with ThreadPoolExecutor(max_workers=4) as pool:
             futures = {coin: pool.submit(crypto_options, coin) for coin in coins}
@@ -1377,7 +1377,7 @@ def daily_option_accuracy():
             datetime.strptime(day, "%Y-%m-%d")
         except ValueError:
             return jsonify({"error": "date must be YYYY-MM-DD"}), 400
-    report = build_accuracy_report(os.path.join(BASE_DIR, "state", "option_positions.json"), day)
+    report = build_accuracy_report(os.path.join(BASE_DIR, "state", "option_positions.json"), day, request.args.get("coin"))
     response = make_response(jsonify(report))
     response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
@@ -1394,10 +1394,13 @@ def option_positions():
             raise ValueError("positions ledger format is not a list")
         now = datetime.now(timezone.utc)
         active = []
+        requested_coin = str(request.args.get("coin") or "").strip().upper()
         for item in records:
             # This endpoint backs the "Pending + Paper Active" panel only.
             # Closed/expired records remain in the ledger for history, not in the live panel.
             if not isinstance(item, dict) or str(item.get("status", "")).upper() not in ("ACTIVE", "PENDING_ENTRY", "RISK_LEVELS_UNAVAILABLE"):
+                continue
+            if requested_coin and str(item.get("coin") or "").upper() != requested_coin:
                 continue
             checked = item.get("last_checked")
             age_seconds = None
@@ -1510,8 +1513,9 @@ def diagnostics_report():
             result["errors"].append("options: " + str(exc)[:120])
         return result
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        coins = list(pool.map(check_coin, COINS))
+    diagnostic_coins = COINS + (("MNT",) if "MNT" not in COINS else ())
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        coins = list(pool.map(check_coin, diagnostic_coins))
 
     with feed_lock:
         stream = {
