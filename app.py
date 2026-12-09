@@ -57,8 +57,8 @@ def _get_futures_fallback(coin, now_ms):
                 host + "/fapi/v1/klines?symbol=" + coin + "USDT&interval=15m&limit=200",
                 timeout=6, retries=1
             )
-            if not isinstance(payload, list):
-                raise RuntimeError("invalid candle list")
+            if not isinstance(payload, list) or not payload:
+                raise RuntimeError("empty or invalid candle list")
             break
         except Exception as exc:
             errors.append(host.split("//", 1)[-1] + ": " + str(exc)[:100])
