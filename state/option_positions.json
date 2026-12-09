@@ -8403,5 +8403,41 @@
     "created_at": "2026-12-09T14:54:51.930823+00:00",
     "last_premium": 29.14885,
     "last_checked": "2026-12-09T15:41:10.539444+00:00"
+  },
+  {
+    "key": "JACKPOT|ETH|ETH-10DEC26-1500-P|REVERSAL BUY PUT|1796833200000",
+    "signal_key": "JACKPOT|ETH|ETH-10DEC26-1500-P|REVERSAL BUY PUT",
+    "signal_candle_time": "1796833200000",
+    "signal_type": "JACKPOT",
+    "entry_timeframe": "5m",
+    "sl_timeframe": "5m",
+    "tp_timeframe": "15m",
+    "sl_risk_unit": 2.673303600000016,
+    "tp_risk_unit": 5.200129000000006,
+    "coin": "ETH",
+    "contract": "ETH-10DEC26-1500-P",
+    "source": "Deribit public options API",
+    "entry": 18.863625,
+    "premium_inr": 1792.044375,
+    "gamma": 0.00701,
+    "delta": 0.42812,
+    "sl": 16.190321399999984,
+    "tp1": 26.66381850000001,
+    "tp2": 31.863947500000013,
+    "tp3": 39.66414100000002,
+    "peak": 18.863625,
+    "stage": 0,
+    "status": "PENDING_ENTRY",
+    "alert_status": "EARLY ALERT",
+    "quality_checks": {
+      "spread_ok": true,
+      "gamma_available": true,
+      "delta_valid": true,
+      "open_interest_available": false,
+      "volume_available": true
+    },
+    "tracking_state": "WAITING_FOR_PAPER_ENTRY_LEVEL",
+    "entry_confirmed": false,
+    "created_at": "2026-12-09T16:27:57.037026+00:00"
   }
 ]
