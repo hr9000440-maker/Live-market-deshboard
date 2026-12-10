@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json, os, urllib.request
+from gammaflip_public import format_gammaflip_context
 COINS = ["BTC", "ETH", "ZEC", "BNB", "SOL", "DOGE", "XRP", "HYPE", "MNT"]
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
@@ -270,6 +271,7 @@ def main():
            f"ATR 14: {chosen['atr']:.8g} | 15m move vs previous close: {chosen['move_pct']:.3f}%\n"
            f"RSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\n"
            f"1H market direction (context only): {chosen['market_bias_1h']}\nClosed 15m candle UTC: {chosen['candle']}\n"
+           + format_gammaflip_context(coin, chosen['entry']) + "\n"
            "Targets are ATR-based projections, not guaranteed; monitor each new 15m close. Signal only; no orders." + budget_warning)
       one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
                 f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP4 {chosen['tp4']:.8g} | "
