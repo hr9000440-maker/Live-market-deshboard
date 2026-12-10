@@ -7,7 +7,7 @@ import json, os, sys, time, datetime, urllib.request, urllib.error, urllib.parse
 BASE = "https://live-market-deshboard.onrender.com"
 PAGES = "https://hr9000440-maker.github.io/Live-market-deshboard/"
 REPO = "hr9000440-maker/Live-market-deshboard"
-COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
+COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT")
 ALERT_STATE_PATH = "state/health_alerts.json"
 issues, warnings, notes = [], [], []
 
@@ -119,6 +119,33 @@ def check_telegram():
         message = "all configured token aliases rejected: " + " / ".join(auth_errors)
         issues.append("Telegram bot/chat authentication: " + message)
         print("FAIL Telegram bot/chat authentication: " + message)
+
+
+def send_health_telegram(message):
+    """Send operational health alerts to the configured Telegram destination."""
+    tokens = telegram_tokens()
+    chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    if not tokens or not chat:
+        raise RuntimeError("Telegram token/chat ID secrets missing")
+    body = json.dumps({"chat_id": chat, "text": message}).encode("utf-8")
+    errors = []
+    for token in tokens:
+        req = urllib.request.Request(
+            "https://api.telegram.org/bot" + token + "/sendMessage",
+            data=body, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            if result.get("ok"):
+                return True
+            errors.append(str(result.get("description") or "Telegram send failed"))
+        except urllib.error.HTTPError as exc:
+            errors.append("HTTP " + str(exc.code) + ": " + exc.read().decode("utf-8", "replace")[:120])
+            if exc.code == 401:
+                continue
+        except Exception as exc:
+            errors.append(type(exc).__name__ + ": " + str(exc)[:120])
+    raise RuntimeError("Telegram health alert failed: " + " | ".join(errors))
 
 
 def check_options():
@@ -537,30 +564,46 @@ def main():
     current_keys = sorted(set(item.split(":", 1)[0].strip() for item in findings))
     try:
         alert_state = load_health_state(ALERT_STATE_PATH)
-        previously_alerted = set(alert_state.get("alerted_issues", []))
     except FileNotFoundError:
-        previously_alerted = set()
+        alert_state = {}
     except Exception as exc:
-        print("NOTE health alert dedupe state unreadable; treating current issues as new: " + str(exc)[:160])
-        previously_alerted = set()
+        print("NOTE health alert dedupe state unreadable; treating current findings as new: " + str(exc)[:160])
+        alert_state = {}
 
-    # Keep only alerts that are still active; a resolved issue can alert again if it returns.
-    previously_alerted.intersection_update(current_keys)
-    new_keys = set(current_keys) - previously_alerted
-    if findings and new_keys:
-        # User-facing Telegram is reserved for strong option and perpetual-futures
-        # trade signals. Health findings stay in Actions logs and never become
-        # noisy trade-channel notifications.
-        print("NOTE " + str(len(new_keys)) + " new health finding(s) logged; health Telegram notifications disabled")
-    elif issues:
-        print("NOTE ongoing health findings remain in Actions logs; trade Telegram channel is unaffected")
+    old_active = set(alert_state.get("active_issues", []))
+    old_alerted = set(alert_state.get("alerted_issues", []))
+    old_alerted.intersection_update(current_keys)
+    new_keys = set(current_keys) - old_alerted
+    resolved_keys = old_active - set(current_keys)
+    sent_keys = set(old_alerted)
 
-    next_state = {"active_issues": current_keys, "alerted_issues": sorted(previously_alerted)}
-    try:
-        old_state = load_health_state(ALERT_STATE_PATH)
-    except Exception:
-        old_state = {}
-    if next_state != old_state:
+    if new_keys or resolved_keys:
+        parts = ["🩺 DASHBOARD HEALTH REPORT", stamp]
+        if new_keys:
+            parts.append("⚠️ नई समस्या / चेतावनी:")
+            for item in (issues + warnings):
+                key = item.split(":", 1)[0].strip()
+                if key in new_keys:
+                    parts.append("• " + item[:260])
+        if resolved_keys:
+            parts.append("✅ ठीक हुई समस्या:")
+            parts.extend("• " + key for key in sorted(resolved_keys)[:8])
+        parts.append("यह केवल सिस्टम रिपोर्ट है; कोई ट्रेड/ऑर्डर नहीं लगाया गया।")
+        try:
+            send_health_telegram("\n".join(parts)[:3900])
+            sent_keys.update(new_keys)
+            print("PASS Telegram health report sent: new=" + str(len(new_keys)) +
+                  ", resolved=" + str(len(resolved_keys)))
+        except Exception as exc:
+            print("WARN Telegram health report could not be delivered: " + str(exc)[:220])
+            # Do not mark undelivered findings as alerted; the next scheduled
+            # health run will retry without spamming already delivered alerts.
+
+    next_state = {
+        "active_issues": current_keys,
+        "alerted_issues": sorted(sent_keys.intersection(current_keys))
+    }
+    if next_state != alert_state:
         os.makedirs(os.path.dirname(ALERT_STATE_PATH), exist_ok=True)
         with open(ALERT_STATE_PATH, "w", encoding="utf-8") as handle:
             json.dump(next_state, handle, ensure_ascii=False, indent=2)
