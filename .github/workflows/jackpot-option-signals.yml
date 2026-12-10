@@ -9,7 +9,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: option-positions-ledger
+  group: jackpot-option-signals
   cancel-in-progress: false
 jobs:
   jackpot:
