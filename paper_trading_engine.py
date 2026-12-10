@@ -24,6 +24,7 @@ def candles(symbol, interval, limit=80):
     sources = (
         ("Bybit linear", "bybit"),
         ("Binance USD-M", "binance"),
+        ("Gate.io USDT swap", "gate"),
         ("OKX USDT swap", "okx"),
     )
     for source_name, source in sources:
@@ -54,6 +55,24 @@ def candles(symbol, interval, limit=80):
                         errors_for_host.append(host.split("//", 1)[-1] + ": " + str(host_error)[:90])
                 if raw is None:
                     raise RuntimeError("Binance USD-M mirrors unavailable: " + " | ".join(errors_for_host))
+            elif source == "gate":
+                # Gate.io officially lists MNT_USDT perpetual futures. Its public
+                # candle API returns dictionaries with Unix-second timestamps.
+                payload = get_json(
+                    f"https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract={symbol}_USDT&interval={interval}&limit={limit}"
+                )
+                if not isinstance(payload, list):
+                    raise RuntimeError("Gate.io futures candle response is not a list")
+                raw = []
+                for candle in payload:
+                    if not isinstance(candle, dict):
+                        continue
+                    raw.append([
+                        int(float(candle.get("t") or 0)) * 1000,
+                        candle.get("o"), candle.get("h"), candle.get("l"),
+                        candle.get("c"), candle.get("v", 0),
+                    ])
+                raw.sort(key=lambda row: int(row[0]))
             else:
                 # OKX public USDT-margined perpetual swap is an independent futures source.
                 payload = get_json(
