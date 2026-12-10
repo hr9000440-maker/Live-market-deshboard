@@ -1,11 +1,11 @@
 {
-  "generated_at_utc": "2026-12-09T18:55:11.658485+00:00",
+  "generated_at_utc": "2026-12-10T01:26:46.483653+00:00",
   "total_signals": 72,
   "data_range_utc": {
     "first_trade": "2026-11-29T04:18:00.966000+00:00",
     "last_trade": "2026-12-04T12:06:23.733000+00:00"
   },
-  "latest_trade_age_hours": 126.8,
+  "latest_trade_age_hours": 133.3,
   "performance_data_stale": true,
   "timeframe_counts": {
     "1H": 1,
@@ -16,13 +16,13 @@
     "SPOT_DIRECTION": 1
   },
   "missed_move_audit": {
-    "detected_large_moves": 970,
-    "missed_moves_without_matching_signal": 935,
+    "detected_large_moves": 982,
+    "missed_moves_without_matching_signal": 947,
     "by_coin": {
-      "BNB": 110,
-      "BTC": 174,
-      "ETH": 134,
-      "ZEC": 517
+      "BNB": 111,
+      "BTC": 175,
+      "ETH": 136,
+      "ZEC": 525
     },
     "thresholds": {
       "15m_body_move_pct": 0.75,
@@ -178,7 +178,7 @@
     }
   ],
   "suggestions": [
-    "Performance ledger का आखिरी signal 2026-12-04T12:06:23.733000+00:00 UTC है (126.8 घंटे पुराना); इसे आज की live accuracy न समझें।",
+    "Performance ledger का आखिरी signal 2026-12-04T12:06:23.733000+00:00 UTC है (133.3 घंटे पुराना); इसे आज की live accuracy न समझें।",
     "समग्र TP2 बनाम SL सफलता दर 40% से कम है। नए फ़िल्टर लागू न करें; पहले 1H trend, candle confirmation और live-entry slippage की अलग-अलग Paper Testing करें।",
     "BNB (coin) समूह में 6 निर्णायक परिणामों पर TP2 दर 33.3% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
     "BTC (coin) समूह में 8 निर्णायक परिणामों पर TP2 दर 37.5% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।",
