@@ -38,6 +38,82 @@ def _rsi(values, period=14):
     return 100.0 - 100.0 / (1.0 + rs)
 
 
+def _market_structure(closed):
+    """Descriptive 15m market-structure context; never gates a trade signal."""
+    highs = [_num(row[2]) for row in closed]
+    lows = [_num(row[3]) for row in closed]
+    closes = [_num(row[4]) for row in closed]
+    if len(closed) < 12 or any(x is None for x in highs + lows + closes):
+        return {"status": "DATA INCOMPLETE", "note": "Swing structure के लिए पर्याप्त closed candles नहीं।"}
+
+    # Confirmed 2-left / 2-right swing points; exclude the newest two bars
+    # because their pivots are not yet confirmed.
+    swing_highs, swing_lows = [], []
+    for i in range(2, len(closed) - 2):
+        if highs[i] >= max(highs[i-2:i]) and highs[i] > max(highs[i+1:i+3]):
+            swing_highs.append((i, highs[i]))
+        if lows[i] <= min(lows[i-2:i]) and lows[i] < min(lows[i+1:i+3]):
+            swing_lows.append((i, lows[i]))
+
+    last_high = swing_highs[-1] if swing_highs else None
+    last_low = swing_lows[-1] if swing_lows else None
+    latest_close = closes[-1]
+    prior_breaks = []
+    for i in range(max(2, len(closed) - 30), len(closed) - 1):
+        earlier_highs = [p[1] for p in swing_highs if p[0] < i]
+        earlier_lows = [p[1] for p in swing_lows if p[0] < i]
+        if earlier_highs and closes[i] > earlier_highs[-1]:
+            prior_breaks.append("UP")
+        elif earlier_lows and closes[i] < earlier_lows[-1]:
+            prior_breaks.append("DOWN")
+    prior_direction = prior_breaks[-1] if prior_breaks else None
+
+    event = "NONE"
+    direction = None
+    broken_level = None
+    if last_high and latest_close > last_high[1]:
+        direction, broken_level = "UP", last_high[1]
+    elif last_low and latest_close < last_low[1]:
+        direction, broken_level = "DOWN", last_low[1]
+    if direction:
+        event = "CHoCH" if prior_direction and prior_direction != direction else "BOS"
+
+    # Most recent three-candle fair-value gap, using completed candles only.
+    gaps = []
+    for i in range(max(2, len(closed) - 20), len(closed)):
+        if lows[i] > highs[i-2]:
+            gaps.append({"type": "BULLISH", "lower": highs[i-2], "upper": lows[i], "candle_close_time": int(closed[i][6])})
+        elif highs[i] < lows[i-2]:
+            gaps.append({"type": "BEARISH", "lower": highs[i], "upper": lows[i-2], "candle_close_time": int(closed[i][6])})
+
+    # Candidate order block: last opposite-colour candle before the detected break.
+    order_block = None
+    if direction:
+        for j in range(len(closed) - 2, max(-1, len(closed) - 8), -1):
+            op, cl = _num(closed[j][1]), closes[j]
+            opposite = (direction == "UP" and op > cl) or (direction == "DOWN" and cl > op)
+            if opposite:
+                order_block = {
+                    "type": "BULLISH" if direction == "UP" else "BEARISH",
+                    "low": lows[j], "high": highs[j],
+                    "candle_close_time": int(closed[j][6]),
+                    "definition": "last opposite-colour candle in the recent 5-candle lookback; candidate only"
+                }
+                break
+
+    return {
+        "status": "AVAILABLE",
+        "structure": event,
+        "direction": direction,
+        "broken_level": broken_level,
+        "last_swing_high": last_high[1] if last_high else None,
+        "last_swing_low": last_low[1] if last_low else None,
+        "fair_value_gap": gaps[-1] if gaps else None,
+        "order_block": order_block,
+        "method": "15m completed candles; 2-left/2-right confirmed swings; descriptive only, not a trade trigger"
+    }
+
+
 def _technical(fetch_json, coin, interval, limit=100):
     interval_code = {"1m": "1", "5m": "5", "15m": "15"}.get(interval, interval)
     rows = []
@@ -97,6 +173,7 @@ def _technical(fetch_json, coin, interval, limit=100):
         "rsi14": rsi, "atr14": atr, "volume_ratio": volume_ratio,
         "candle_close_time": int(closed[-1][6]), "data_source": data_source,
         "range_high": max(highs[-15:]), "range_low": min(lows[-15:]),
+        **({"market_structure": _market_structure(closed)} if interval == "15m" else {}),
     }
 
 
