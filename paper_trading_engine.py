@@ -119,8 +119,10 @@ def analyze(coin,tf):
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c)
     tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(len(rows)-14,len(rows))]
     atr=sum(tr)/len(tr); side="WAIT"
-    if c[-1]>e9>e21 and 45<=rv<=75 and c[-1]>o[-1]: side="BUY"
-    elif c[-1]<e9<e21 and 25<=rv<=55 and c[-1]<o[-1]: side="SELL"
+    # Match the live futures alert quality gate and avoid late RSI-extreme entries.
+    body_ratio=abs(c[-1]-o[-1])/max(h[-1]-l[-1],1e-12)
+    if c[-1]>e9>e21 and 50<=rv<=68 and c[-1]>o[-1] and c[-1]>c[-2] and body_ratio>=0.25: side="BUY"
+    elif c[-1]<e9<e21 and 32<=rv<=50 and c[-1]<o[-1] and c[-1]<c[-2] and body_ratio>=0.25: side="SELL"
     return {"side":side,"entry":c[-1],"sl":c[-1]-(1.2*atr) if side=="BUY" else c[-1]+(1.2*atr) if side=="SELL" else None,
             "tp1":c[-1]+atr if side=="BUY" else c[-1]-atr if side=="SELL" else None,
             "tp2":c[-1]+2*atr if side=="BUY" else c[-1]-2*atr if side=="SELL" else None,
