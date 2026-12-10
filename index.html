@@ -573,6 +573,24 @@ function renderExpectedMoveDashboard(){
  if(status)status.textContent=btc&&eth?'दोनों कॉइन का अनुमान Deribit public options IV से निकाला गया। यह expiry तक की रेंज है; डेटा refresh होने पर अपडेट होगा।':(!btc&&!eth?'ATM IV/active expiry अभी उपलब्ध नहीं; कोई अनुमान नहीं बनाया गया।':'एक कॉइन का डेटा उपलब्ध है; दूसरे के लिए लाइव ATM IV/expiry की प्रतीक्षा है।');
 }
 
+const expectedMoveCompanionCache={BTC:0,ETH:0};
+async function loadExpectedMoveCompanion(coin){
+ if(Date.now()-expectedMoveCompanionCache[coin]<60000)return;
+ expectedMoveCompanionCache[coin]=Date.now();
+ try{
+  const response=await fetchWithTimeout('https://live-market-deshboard.onrender.com/api/options/'+encodeURIComponent(coin)+'?ts='+Date.now(),20000,{cache:'no-store',headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const payload=await response.json();
+  if(!payload||!Array.isArray(payload.rows))throw new Error('Options response invalid');
+  const rows=payload.rows.filter(x=>x&&x.instrument_name&&Number(x.strike)>0).map(x=>({...x,strike:Number(x.strike),expiry:x.expiry||optionDate(String(x.instrument_name))}));
+  const underlying=Number(payload.underlying)||rows.map(x=>Number(x.underlying_price)).find(x=>x>0)||null;
+  if(!underlying||!rows.length)throw new Error('Underlying / contracts unavailable');
+  cryptoOptionData[coin]=rows;cryptoOptionUnderlying[coin]=underlying;
+  renderExpectedMoveDashboard();
+  loadExpectedMoveCompanion(coin==='BTC'?'ETH':'BTC');
+ }catch(e){expectedMoveCompanionCache[coin]=0;const status=document.getElementById('expectedMoveStatus');if(status)status.textContent='एक कॉइन का मुख्य chain data उपलब्ध है; दूसरे कॉइन की public IV अभी नहीं मिली।';}
+}
+
 let cryptoOptionData={BTC:[],ETH:[],BNB:[],ZEC:[],DOGE:[],MNT:[]},cryptoOptionUnderlying={BTC:null,ETH:null,BNB:null,ZEC:null,DOGE:null,MNT:null},cryptoTrendSignal={BTC:'WAIT',ETH:'WAIT',BNB:'WAIT',ZEC:'WAIT',HYPE:'WAIT',DOGE:'WAIT',MNT:'WAIT'},cryptoSignalStrength={BTC:false,ETH:false,BNB:false,ZEC:false,HYPE:false,DOGE:false,MNT:false};let optionLoadToken=0;
 // Every dashboard data request has a hard timeout so a stalled connection cannot leave a panel on "Loading…" forever.
 async function fetchWithTimeout(url,timeoutMs=10000,options={}){
