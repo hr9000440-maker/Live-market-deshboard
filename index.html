@@ -370,8 +370,8 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
  <div class="result"><small>Greeks</small><strong>अभी उपलब्ध नहीं</strong></div>
 </div>
 <div class="option-table-wrap"><table class="option-table" style="min-width:1100px">
-<thead><tr><th>Coin</th><th>Advisor Result</th><th>1m</th><th>5m</th><th>15m</th><th>5m RSI</th><th>5m ATR</th><th>Volume Ratio</th><th>Flow Bias / Score</th><th>Reference Price</th><th>Support / Resistance</th></tr></thead>
-<tbody id="hybridAdvisorRows"><tr><td colspan="11">Live data की प्रतीक्षा…</td></tr></tbody>
+<thead><tr><th>Coin</th><th>Advisor Result</th><th>1m</th><th>5m</th><th>15m</th><th>15m BOS / CHoCH</th><th>FVG Zone</th><th>Order Block (candidate)</th><th>5m RSI</th><th>5m ATR</th><th>Volume Ratio</th><th>Flow Bias / Score</th><th>Reference Price</th><th>Support / Resistance</th></tr></thead>
+<tbody id="hybridAdvisorRows"><tr><td colspan="14">Live data की प्रतीक्षा…</td></tr></tbody>
 </table></div>
 <p class="note" id="hybridAdvisorNote">Confirmed का अर्थ केवल सभी configured filters का alignment है; यह guaranteed prediction नहीं है।</p>
 <button type="button" onclick="loadHybridMarketAdvisor()">🔄 Hybrid Advisor Refresh करें</button>
@@ -1544,8 +1544,13 @@ async function loadHybridMarketAdvisor(){
    const result=c.status||'DATA UNAVAILABLE';
    const cls=result.includes('BUY')?'call-text':result.includes('SELL')?'put-text':'signal-neutral';
    const range=fifteen.range_low!=null&&fifteen.range_high!=null?fmt(fifteen.range_low,coin==='BTC'?1:4)+' / '+fmt(fifteen.range_high,coin==='BTC'?1:4):'—';
+   const ms=fifteen.market_structure||{},gap=ms.fair_value_gap||{},ob=ms.order_block||{};
+   const structure=['BOS','CHoCH'].includes(ms.structure)?ms.structure+(ms.direction?' '+ms.direction:''):'—';
+   const fvg=['BULLISH','BEARISH'].includes(gap.type)?gap.type+' '+fmt(gap.lower,coin==='BTC'?1:4)+'–'+fmt(gap.upper,coin==='BTC'?1:4):'—';
+   const block=['BULLISH','BEARISH'].includes(ob.type)?ob.type+' '+fmt(ob.low,coin==='BTC'?1:4)+'–'+fmt(ob.high,coin==='BTC'?1:4):'—';
    return '<tr><td><strong>'+coin+'</strong></td><td class="'+cls+'"><strong>'+result+'</strong></td>'+
     '<td>'+ (one.direction||'—')+'</td><td>'+(five.direction||'—')+'</td><td>'+(fifteen.direction||'—')+'</td>'+
+    '<td>'+structure+'</td><td>'+fvg+'</td><td>'+block+'</td>'+
     '<td>'+fmt(five.rsi14,1)+'</td><td>'+fmt(five.atr14,coin==='BTC'?2:5)+'</td><td>'+(five.volume_ratio==null?'—':fmt(five.volume_ratio,2)+'x')+'</td>'+
     '<td>'+(flow.bias||'—')+' / '+fmt(flow.score,0)+'</td><td>'+fmt(five.price,coin==='BTC'?1:4)+'</td><td>'+range+'</td></tr>';
   }).join('');
@@ -1554,7 +1559,7 @@ async function loadHybridMarketAdvisor(){
   note.textContent=(data.disclaimer||'Rule-based read-only report.')+' Greeks: '+(coins.BTC?.options_greeks?.note||'अभी उपलब्ध नहीं')+' कोई Entry/SL/TP order recommendation नहीं।'+(dataErrors.length?' डेटा जाँच: '+dataErrors.join(' | '):'');
  }catch(e){
   status.textContent='DATA UNAVAILABLE';
-  rows.innerHTML='<tr><td colspan="11">Hybrid Advisor data नहीं मिला: '+String(e.message||e).replace(/[<>]/g,'')+'</td></tr>';
+  rows.innerHTML='<tr><td colspan="14">Hybrid Advisor data नहीं मिला: '+String(e.message||e).replace(/[<>]/g,'')+'</td></tr>';
   note.textContent='Backend deploy/API या Binance public data उपलब्ध नहीं। मौजूदा Scanner और Big Player Advisor अप्रभावित हैं।';
  }
 }
