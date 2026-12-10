@@ -1198,15 +1198,53 @@ def crypto_options(coin):
         "count": len(rows), "details": errors[-4:],
         "market_data_meta": source_meta if source_meta else None,
     }
-    if coin == "MNT":
-        try:
-            two_sided = sum(1 for item in rows if float(item.get("bid_price") or 0) > 0 and float(item.get("ask_price") or 0) > 0)
-        except Exception:
-            two_sided = 0
-        print("MNT_OPTIONS_AUDIT " + json.dumps({
-            "source": source, "rows": len(rows), "two_sided_quotes": two_sided,
-            "meta": source_meta, "errors": errors[-3:],
-        }, separators=(",", ":")))
+    # Emit a compact, secret-free audit line for each of the five monitored
+    # option underlyings. This runs inside the API after the exchange response
+    # has been normalized, so logs show actual returned quotes, not UI guesses.
+    if coin in ("BTC", "ETH", "BNB", "ZEC", "MNT"):
+        valid_rows = [item for item in rows if isinstance(item, dict)]
+        two_sided_rows = []
+        fresh_rows = 0
+        trade_ready_rows = 0
+        for item in valid_rows:
+            try:
+                bid_value = float(item.get("bid_price") or 0)
+                ask_value = float(item.get("ask_price") or 0)
+                if bid_value > 0 and ask_value >= bid_value and ask_value > 0:
+                    two_sided_rows.append(item)
+                if item.get("exchange_quote_age_seconds") is not None and float(item["exchange_quote_age_seconds"]) <= 20:
+                    fresh_rows += 1
+                if item.get("quote_trade_ready"):
+                    trade_ready_rows += 1
+            except (TypeError, ValueError):
+                continue
+        two_sided_rows.sort(
+            key=lambda item: float(item.get("open_interest") or 0) + float(item.get("volume") or 0),
+            reverse=True
+        )
+        quote_samples = []
+        for item in two_sided_rows[:2]:
+            quote_samples.append({
+                "contract": item.get("instrument_name") or item.get("exchange_symbol"),
+                "bid": item.get("bid_price"), "ask": item.get("ask_price"),
+                "mark": item.get("mark_price"), "spread_pct": item.get("spread_pct"),
+                "bid_size": item.get("bid_size"), "ask_size": item.get("ask_size"),
+                "oi": item.get("open_interest"), "volume_24h": item.get("volume"),
+                "exchange_timestamp": item.get("exchange_quote_timestamp"),
+                "exchange_age_seconds": item.get("exchange_quote_age_seconds"),
+                "timestamp_verified": item.get("exchange_timestamp_verified"),
+                "trade_ready": item.get("quote_trade_ready"),
+                "blocked_reason": item.get("quote_block_reason"),
+            })
+        print("OPTION_DATA_AUDIT " + json.dumps({
+            "coin": coin, "source": source, "underlying": underlying,
+            "contracts": len(valid_rows), "two_sided_quotes": len(two_sided_rows),
+            "fresh_exchange_quotes_le_20s": fresh_rows,
+            "trade_ready_quotes": trade_ready_rows,
+            "samples": quote_samples, "source_meta": source_meta or None,
+            "errors": errors[-4:],
+            "checked_at": snapshot_at,
+        }, separators=(",", ":"), default=str))
     if rows:
         with _options_cache_lock:
             _options_cache[coin] = (time.monotonic(), response_payload)
