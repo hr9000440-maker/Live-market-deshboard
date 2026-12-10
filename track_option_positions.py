@@ -255,8 +255,13 @@ def main():
             # The rung size is adaptive to entry premium (default 5%, minimum $0.01).
             movement_entry = float(p.get("paper_entry_price") or p.get("entry") or 0.0)
             if p.get("status") == "ACTIVE" and movement_entry > 0:
-                step = float(p.get("premium_alert_step") or premium_ladder_step(movement_entry))
-                next_level = float(p.get("next_premium_alert_level") or (movement_entry + step))
+                step = premium_ladder_step(movement_entry)
+                old_step = float(p.get("premium_alert_step") or 0.0)
+                if old_step <= 0 or abs(old_step - step) > max(step * 0.001, 1e-9):
+                    # Start the new finer ladder from the current quote; don't replay old rungs.
+                    next_level = premium + step
+                else:
+                    next_level = float(p.get("next_premium_alert_level") or (movement_entry + step))
                 levels, next_level = crossed_premium_levels(premium, next_level, step)
                 if levels:
                     # Match the reference Telegram channel: one separate message per crossed premium rung.
