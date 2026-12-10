@@ -9737,7 +9737,7 @@
     "delta_source": "IV_BLACK_SCHOLES_ESTIMATE",
     "risk_unit": 96.58096087115287,
     "risk_model": "DELTA_ATR_V1",
-    "peak": 894.4639,
+    "peak": 1080.8876249999998,
     "stage": 0,
     "status": "ACTIVE",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
@@ -9753,9 +9753,10 @@
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
     "premium_alert_step": 9.428133,
-    "next_premium_alert_level": 903.892033,
-    "last_premium": 894.4639,
-    "last_checked": "2026-12-10T08:11:24.267438+00:00"
+    "next_premium_alert_level": 1083.0265599999993,
+    "last_premium": 1080.8876249999998,
+    "last_checked": "2026-12-10T08:15:43.128235+00:00",
+    "tp1_near_alerted": true
   },
   {
     "key": "ETH|ETH-11DEC26-1480-P|STRONG BUY PUT|1796888700000",
@@ -9791,7 +9792,7 @@
     "delta_source": "LIVE_GREEKS",
     "risk_unit": 2.414473150000001,
     "risk_model": "DELTA_ATR_V1",
-    "peak": 24.417195,
+    "peak": 27.95546,
     "stage": 0,
     "status": "ACTIVE",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
@@ -9807,10 +9808,9 @@
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
     "premium_alert_step": 0.2586255,
-    "next_premium_alert_level": 23.9043855,
+    "next_premium_alert_level": 28.042393500000014,
     "risk_stage": 2,
-    "last_premium": 23.64576,
-    "last_checked": "2026-12-10T08:11:25.428557+00:00",
-    "pending_telegram": "🔵 LIVE TRADE TRACKING — PAPER ONLY; NOT A REAL ORDER\nETH ETH-11DEC26-1480-P\nPlanned limit: 24.4172 USD\nSimulated entry (ASK): 25.8626 USD\nLive quote monitoring starts now. This is a simulated paper entry; no exchange order was placed.\n\n📋 PAPER TRACKING REPORT — ACTIVE\nETH ETH-11DEC26-1480-P\nSimulated Entry: 25.8626 USD | Current Bid/Mark: 23.6458 USD\nP/L: -8.57% | SL: 23.4481 | TP1: 29.4843 | TP2: 31.8987 | TP3: 35.5204 USD\nTarget stage: TP0 | Checked: 2026-12-10T08:11:25.428557+00:00\nPaper simulation only — no real order placed."
+    "last_premium": 27.95546,
+    "last_checked": "2026-12-10T08:16:05.373040+00:00"
   }
 ]
