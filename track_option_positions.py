@@ -42,30 +42,6 @@ def runner_trailing_floor(entry, tp1, tp2, peak, previous_trail=0.0, stage=3):
 
 
 
-def premium_ladder_step(entry):
-    """Adaptive premium ladder: default 5% of entry, with a $0.01 minimum step."""
-    try:
-        pct = float(os.getenv("OPTION_PREMIUM_ALERT_STEP_PCT", "1"))
-        minimum = float(os.getenv("OPTION_PREMIUM_ALERT_MIN_STEP_USD", "0.0001"))
-    except (TypeError, ValueError):
-        pct, minimum = 1.0, 0.0001
-    pct = min(max(pct, 0.5), 25.0)
-    minimum = max(minimum, 0.000001)
-    return max(float(entry) * pct / 100.0, minimum)
-
-
-def crossed_premium_levels(current, next_level, step):
-    """Return every upward price rung crossed, plus the next unreported rung."""
-    levels = []
-    current, next_level, step = float(current), float(next_level), float(step)
-    if step <= 0 or current < next_level:
-        return levels, next_level
-    # Bound a single Telegram message if a quote jumps across an extreme number of rungs.
-    while current + 1e-9 >= next_level and len(levels) < 100:
-        levels.append(round(next_level, 8))
-        next_level += step
-    return levels, next_level
-
 def contract_expiry_passed(contract, now=None):
     """Return True only when a recognizable Deribit-style expiry date is in the past."""
     parts = str(contract or "").split("-")
@@ -188,7 +164,8 @@ def main():
             ask_premium=ask*underlying if ask>0 else 0.0
             previous_premium=float(p.get("last_premium") or premium)
             extra_msgs=[]
-            ladder_msgs=[]
+            now=datetime.now(timezone.utc)
+            snapshot_bucket=datetime.fromtimestamp(int(now.timestamp()) // 300 * 300, timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
             # New signals remain pending until public ASK reaches or exceeds the ABOVE trigger.
             # This is a simulated paper entry only; no exchange order or fill is claimed.
             if p.get("status") == "PENDING_ENTRY":
@@ -251,27 +228,7 @@ def main():
                     "Limit level reached on public quote; actual order fill is NOT verified. No order placed."
                 )
                 p["entry_level_alerted"]=True
-            # Telegram price ladder: alert on each new upward premium rung.
-            # The rung size is adaptive to entry premium (default 1%, minimum $0.0001).
-            movement_entry = float(p.get("paper_entry_price") or p.get("entry") or 0.0)
-            if p.get("status") == "ACTIVE" and movement_entry > 0:
-                step = premium_ladder_step(movement_entry)
-                old_step = float(p.get("premium_alert_step") or 0.0)
-                if old_step <= 0 or abs(old_step - step) > max(step * 0.001, 1e-9):
-                    # Start the new finer ladder from the current quote; don't replay old rungs.
-                    next_level = premium + step
-                else:
-                    next_level = float(p.get("next_premium_alert_level") or (movement_entry + step))
-                levels, next_level = crossed_premium_levels(premium, next_level, step)
-                if levels:
-                    # Match the reference Telegram channel: one separate message per crossed premium rung.
-                    for level in levels:
-                        ladder_msgs.append(
-                            f"📈 {coin} {p['contract']}\n"
-                            f"Premium: {level:.8g} USD"
-                        )
-                p["premium_alert_step"] = step
-                p["next_premium_alert_level"] = next_level
+            # Report only actual sampled market quotes; never interpolate synthetic price rungs.
             suggested_entry=float(p["entry"])
             paper_entry=float(p.get("paper_entry_price") or suggested_entry)
             entry=paper_entry if p.get("status") == "ACTIVE" else suggested_entry
@@ -383,8 +340,23 @@ def main():
             if (not p.get("rocket_alerted",False)
                     and risk_unit > 0 and premium >= entry + 3.0 * risk_unit):
                 rocket_msg=f"🚀 MOMENTUM ALERT — +3R PREMIUM MOVE\n{coin} {p['contract']}\nSimulated Entry: {entry:.4f} USD\nCurrent Premium: {premium:.4f} USD\nMove: {move_pct:+.2f}%\nSame signal — no new entry or order. Review the existing targets manually."
+            if p.get("status") == "ACTIVE" and p.get("last_snapshot_bucket") != snapshot_bucket:
+                movement = premium - previous_premium
+                movement_pct = (movement / previous_premium * 100.0) if previous_premium > 0 else 0.0
+                movement_word = "ऊपर" if movement > 0 else "नीचे" if movement < 0 else "स्थिर"
+                extra_msgs.append(
+                    f"🕔 OPTIONS 5-MIN LIVE UPDATE — {coin} {p['contract']}\\n"
+                    f"Actual Bid Premium: {premium:.4f} USD | Ask Premium: {ask_premium:.4f} USD | Mark Premium: {mark*underlying:.4f} USD\\n"
+                    f"पिछले snapshot से: {movement:+.4f} USD ({movement_pct:+.2f}%, {movement_word})\\n"
+                    f"Paper Entry: {paper_entry:.4f} USD | P/L: {move_pct:+.2f}%\\n"
+                    f"Active SL: {effective_stop:.4f} | TP1: {tp1:.4f} | TP2: {tp2:.4f} | TP3: {tp3:.4f} USD\\n"
+                    f"Peak Premium: {peak:.4f} USD | Target stage: TP{int(p.get('stage',0))}\\n"
+                    f"Quote source: Deribit/public reference feed | Slot UTC: {snapshot_bucket}\\n"
+                    "Paper tracking only — no CoinSwitch order/fill is verified."
+                )
+                p["last_snapshot_bucket"] = snapshot_bucket
             p["last_premium"]=premium
-            p["last_checked"]=datetime.now(timezone.utc).isoformat()
+            p["last_checked"]=now.isoformat()
             changed=True
             # Consolidate event alerts into one report; do not send a repetitive 5-minute heartbeat.
             if rocket_msg:
@@ -413,17 +385,6 @@ def main():
                     existing=str(p.get("pending_telegram") or "").strip()
                     p["pending_telegram"]=(existing+"\n\n"+report_text).strip()
                     print("WARN tracking report queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
-            # Send each premium rung as its own Telegram message, in ascending order.
-            for rung_index, rung_message in enumerate(ladder_msgs):
-                try:
-                    telegram(rung_message)
-                    print(coin+" "+p["contract"]+": premium rung sent "+str(rung_index+1))
-                except Exception as notify_error:
-                    remaining="\n\n".join(ladder_msgs[rung_index:])
-                    existing=str(p.get("pending_telegram") or "").strip()
-                    p["pending_telegram"]=(existing+"\n\n"+remaining).strip()
-                    print("WARN premium ladder messages queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
-                    break
         except Exception as e:
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
             # If a legacy record's quote endpoint is temporarily down, its stored
