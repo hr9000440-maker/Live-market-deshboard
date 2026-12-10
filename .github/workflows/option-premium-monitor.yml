@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: option-positions-ledger
+  group: option-premium-monitor
   cancel-in-progress: false
 jobs:
   monitor:
