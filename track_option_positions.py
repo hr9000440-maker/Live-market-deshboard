@@ -45,10 +45,10 @@ def runner_trailing_floor(entry, tp1, tp2, peak, previous_trail=0.0, stage=3):
 def premium_ladder_step(entry):
     """Adaptive premium ladder: default 5% of entry, with a $0.01 minimum step."""
     try:
-        pct = float(os.getenv("OPTION_PREMIUM_ALERT_STEP_PCT", "5"))
+        pct = float(os.getenv("OPTION_PREMIUM_ALERT_STEP_PCT", "1"))
         minimum = float(os.getenv("OPTION_PREMIUM_ALERT_MIN_STEP_USD", "0.0001"))
     except (TypeError, ValueError):
-        pct, minimum = 5.0, 0.0001
+        pct, minimum = 1.0, 0.0001
     pct = min(max(pct, 0.5), 25.0)
     minimum = max(minimum, 0.000001)
     return max(float(entry) * pct / 100.0, minimum)
@@ -188,6 +188,7 @@ def main():
             ask_premium=ask*underlying if ask>0 else 0.0
             previous_premium=float(p.get("last_premium") or premium)
             extra_msgs=[]
+            ladder_msgs=[]
             # New signals remain pending until public ASK reaches the suggested BUY limit.
             # This is a simulated paper entry only; no exchange order or fill is claimed.
             if p.get("status") == "PENDING_ENTRY":
@@ -258,20 +259,12 @@ def main():
                 next_level = float(p.get("next_premium_alert_level") or (movement_entry + step))
                 levels, next_level = crossed_premium_levels(premium, next_level, step)
                 if levels:
-                    shown = levels[:20]
-                    level_lines = "\n".join(f"USD {level:.8g}" for level in shown)
-                    if len(levels) > len(shown):
-                        level_lines += f"\n…और {len(levels)-len(shown)} बीच के स्तर पार हुए"
-                    entry_pct = (premium / movement_entry - 1.0) * 100.0
-                    extra_msgs.append(
-                        f"📈 CRYPTO OPTION — PREMIUM PRICE LADDER\n{coin} {p['contract']}\n"
-                        f"Paper Entry: {movement_entry:.8g} USD\n"
-                        f"नए पार हुए Premium स्तर:\n{level_lines}\n"
-                        f"Current Bid/Mark: {premium:.8g} USD\n"
-                        f"Entry से बदलाव: {entry_pct:+.2f}%\n"
-                        f"अगला Telegram अलर्ट: {next_level:.8g} USD\n"
-                        "यह live quote आधारित paper/watch alert है; वास्तविक order या fill नहीं।"
-                    )
+                    # Match the reference Telegram channel: one separate message per crossed premium rung.
+                    for level in levels:
+                        ladder_msgs.append(
+                            f"📈 {coin} {p['contract']}\n"
+                            f"Premium: {level:.8g} USD"
+                        )
                 p["premium_alert_step"] = step
                 p["next_premium_alert_level"] = next_level
             suggested_entry=float(p["entry"])
@@ -410,11 +403,22 @@ def main():
                 report_text="\n\n".join(consolidated)
                 try:
                     telegram(report_text)
-                    print(coin+" "+p["contract"]+": consolidated tracking report sent")
+                    print(coin+" "+p["contract"]+": tracking event report sent")
                 except Exception as notify_error:
                     existing=str(p.get("pending_telegram") or "").strip()
                     p["pending_telegram"]=(existing+"\n\n"+report_text).strip()
-                    print("WARN consolidated report queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
+                    print("WARN tracking report queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
+            # Send each premium rung as its own Telegram message, in ascending order.
+            for rung_index, rung_message in enumerate(ladder_msgs):
+                try:
+                    telegram(rung_message)
+                    print(coin+" "+p["contract"]+": premium rung sent "+str(rung_index+1))
+                except Exception as notify_error:
+                    remaining="\n\n".join(ladder_msgs[rung_index:])
+                    existing=str(p.get("pending_telegram") or "").strip()
+                    p["pending_telegram"]=(existing+"\n\n"+remaining).strip()
+                    print("WARN premium ladder messages queued for retry "+coin+" "+p["contract__}: "+str(notify_error))
+                    break
         except Exception as e:
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
             # If a legacy record's quote endpoint is temporarily down, its stored
