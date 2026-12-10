@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import json, os, urllib.request, traceback
+import json, os, urllib.request
 COINS = ["BTC", "ETH", "ZEC", "BNB", "SOL", "DOGE", "XRP", "HYPE", "MNT"]
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
@@ -48,7 +48,7 @@ def candles(symbol, interval="15m"):
                 rows.append([ts, str(op), str(high), str(low), str(close), str(volume), close_time])
             rows.sort(key=lambda x: int(x[0]))
             if len(rows) >= 35:
-                return rows[-300:], str(item.get("source") or snapshot.get("source") or "CoinSwitch Futures V2") + " completed 15m"
+                return rows[-300:]
             errors.append("CoinSwitch MNT Futures: fewer than 35 completed 15m candles")
         except Exception as exc:
             errors.append("CoinSwitch MNT Futures: " + str(exc)[:140])
@@ -152,7 +152,6 @@ def minimum_order_cost_inr(coin, entry):
 
 def analyze(coin):
     rows=candles(coin, "15m")
-    if coin == "MNT": print("MNT 15m candle row sample:", repr(rows[-2:])[:2500])
     c=[float(x[4]) for x in rows]
     o=[float(x[1]) for x in rows]; h=[float(x[2]) for x in rows]; l=[float(x[3]) for x in rows]
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
@@ -268,7 +267,6 @@ def main():
       print(one_line)
       print(msg); send(msg); record_future_signal(coin, chosen); STATE[key]=stamp; save_state()
     except Exception as e:
-      if coin == "MNT": traceback.print_exc()
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
       print(err)
       # Rate-limit repeated errors to one per coin per hour.
