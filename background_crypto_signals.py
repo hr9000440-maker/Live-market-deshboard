@@ -151,7 +151,9 @@ def minimum_order_cost_inr(coin, entry):
     return minimum_usd*USD_INR_BUFFER
 
 def analyze(coin):
-    rows=candles(coin, "15m"); c=[float(x[4]) for x in rows]
+    rows=candles(coin, "15m")
+    if coin == "MNT": print("MNT 15m candle row sample:", repr(rows[-2:])[:2500])
+    c=[float(x[4]) for x in rows]
     o=[float(x[1]) for x in rows]; h=[float(x[2]) for x in rows]; l=[float(x[3]) for x in rows]
     e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
     try:
