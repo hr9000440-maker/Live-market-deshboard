@@ -38,8 +38,11 @@ def candles(symbol, interval="15m"):
                     continue
                 ts = int(row.get("start_time") or 0)
                 close_time = int(row.get("close_time") or 0)
-                op, high, low, close = (float(row.get(k) or 0) for k in ("open", "high", "low", "close"))
-                volume = float(row.get("volume") or 0)
+                raw_values = [row.get(k) for k in ("open", "high", "low", "close", "volume")]
+                # Ignore malformed nested values rather than aborting the whole MNT scan.
+                if any(isinstance(value, (list, tuple, dict)) for value in raw_values):
+                    continue
+                op, high, low, close, volume = (float(value or 0) for value in raw_values)
                 if ts <= 0 or close_time > now_ms or min(op, high, low, close) <= 0:
                     continue
                 rows.append([ts, str(op), str(high), str(low), str(close), str(volume), close_time])
