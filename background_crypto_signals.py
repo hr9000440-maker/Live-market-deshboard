@@ -163,12 +163,16 @@ def analyze(coin):
     tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(max(1,len(rows)-14),len(rows))]
     atr=sum(tr)/max(1,len(tr)); side="WAIT"
     previous_close=c[-2]
-    # Movement-first: use the completed candle's net move versus the prior close.
-    # Candle colour is only a fallback when the net close is unchanged; no EMA/RSI/ADX/volume gate.
-    if entry<previous_close: side="SELL / SHORT"
-    elif entry>previous_close: side="BUY / LONG"
-    elif entry<o[-1]: side="SELL / SHORT"
-    elif entry>o[-1]: side="BUY / LONG"
+    # Quality-first completed 15m futures signal. Avoid buying exhausted RSI spikes
+    # and shorting exhausted sell-offs; 1H is informational only, never a gate.
+    candle_range=max(h[-1]-l[-1],1e-12)
+    body_ratio=abs(c[-1]-o[-1])/candle_range
+    bullish=(entry>o[-1] and entry>previous_close and entry>e9>e21
+             and 50<=rv<=68 and body_ratio>=0.25)
+    bearish=(entry<o[-1] and entry<previous_close and entry<e9<e21
+             and 32<=rv<=50 and body_ratio>=0.25)
+    if bullish: side="BUY / LONG"
+    elif bearish: side="SELL / SHORT"
     direction=1 if side=="BUY / LONG" else -1 if side=="SELL / SHORT" else 0
     # ATR projections: several progressively wider targets plus an open runner.
     # These are estimates, not guaranteed fills; the market can reverse before any target.
