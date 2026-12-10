@@ -3,29 +3,6 @@
   "budget_inr": 500,
   "open_trades": [
     {
-      "id": "BNB:SELL:1796866200000",
-      "coin": "BNB",
-      "side": "SELL",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "OKX USDT swap",
-      "entry": 448.5,
-      "sl": 450.6891428571429,
-      "tp1": 446.67571428571426,
-      "tp2": 444.8514285714286,
-      "tp3": 443.02714285714285,
-      "qty": 0.011735023176670774,
-      "budget_inr": 500,
-      "rsi": 31.21,
-      "ema9": 452.5229547172553,
-      "ema21": 454.25365856290557,
-      "opened_at": "2026-12-10T01:50:39.074584+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796866200000
-    },
-    {
       "id": "ETH:SELL:1796866200000",
       "coin": "ETH",
       "side": "SELL",
@@ -74,6 +51,33 @@
     }
   ],
   "closed_trades": [
+    {
+      "id": "BNB:SELL:1796866200000",
+      "coin": "BNB",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 448.5,
+      "sl": 450.6891428571429,
+      "tp1": 446.67571428571426,
+      "tp2": 444.8514285714286,
+      "tp3": 443.02714285714285,
+      "qty": 0.011735023176670774,
+      "budget_inr": 500,
+      "rsi": 31.21,
+      "ema9": 452.5229547172553,
+      "ema21": 454.25365856290557,
+      "opened_at": "2026-12-10T01:50:39.074584+00:00",
+      "status": "CLOSED",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796866200000,
+      "exit": 450.6891428571429,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-10T03:27:43.976148+00:00",
+      "pnl_inr": -2.44
+    },
     {
       "id": "ETH:BUY:1796851800000",
       "coin": "ETH",
@@ -2533,7 +2537,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-10T01:50:51.607414+00:00",
+  "last_update": "2026-12-10T03:27:56.996046+00:00",
   "errors": {
     "MNT": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: Binance USD-M mirrors unavailable: fapi.binance.com: HTTP Error 451:  | fapi1.binance.com: Expecting value: line 1 column 1 (char 0) | fapi"
   },
