@@ -172,7 +172,7 @@ def check_options():
                 # Some exchanges list ZEC option instruments without executable
                 # two-sided quotes. Keep this visible as a warning, but do not
                 # mark the whole dashboard unhealthy or permit a synthetic quote.
-                notes.append(message + " — safely unavailable; no ZEC option alert will be generated")
+                notes.append(message + " — safely unavailable; no " + coin + " option alert will be generated")
             print("PASS " + coin + " options gateway: rows=" + str(len(rows)) + ", live bid/ask=" + str(live) + ", expiries=" + str(len(expiries)) + ", source=" + str(data.get("source")))
         except Exception as e:
             issues.append(coin + " options gateway: " + str(e))
@@ -322,8 +322,17 @@ def check_render_diagnostics(futures_fallback_coins=None):
                     print("PASS " + symbol + " diagnostics futures: verified REST futures fallback active")
                     continue
                 if state in ("ERROR", "BAD", "UNKNOWN"):
-                    issues.append(symbol + " diagnostics " + key + ": " + state + " " + " ".join(coin.get("errors") or [])[:180])
-                    print("FAIL " + symbol + " diagnostics " + key + ": " + state)
+                    detail = " ".join(coin.get("errors") or [])[:180]
+                    if symbol == "MNT":
+                        # MNT spot/derivatives REST mirrors may be blocked (403/451/400)
+                        # even while the independently checked CoinSwitch live futures
+                        # stream is healthy. Keep this visible as a warning; never treat
+                        # the failed diagnostic mirror as a tradable quote source.
+                        warnings.append("MNT diagnostics " + key + ": " + state + " — external REST sources unavailable; independent live-feed checks still gate signals. " + detail)
+                        print("WARN MNT diagnostics " + key + ": " + state + " (external REST source unavailable)")
+                    else:
+                        issues.append(symbol + " diagnostics " + key + ": " + state + " " + detail)
+                        print("FAIL " + symbol + " diagnostics " + key + ": " + state)
             option_state = str(coin.get("options") or "UNKNOWN").upper()
             if option_state in ("ERROR", "BAD"):
                 issues.append(symbol + " diagnostics options: " + option_state)
