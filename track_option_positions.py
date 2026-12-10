@@ -417,7 +417,7 @@ def main():
                     remaining="\n\n".join(ladder_msgs[rung_index:])
                     existing=str(p.get("pending_telegram") or "").strip()
                     p["pending_telegram"]=(existing+"\n\n"+remaining).strip()
-                    print("WARN premium ladder messages queued for retry "+coin+" "+p["contract__}: "+str(notify_error))
+                    print("WARN premium ladder messages queued for retry "+coin+" "+p["contract"]: "+str(notify_error))
                     break
         except Exception as e:
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
