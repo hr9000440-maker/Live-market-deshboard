@@ -232,7 +232,7 @@ def main():
                     p["entry_level_alerted"] = True
                     extra_msgs.append(
                         f"🔵 LIVE TRADE TRACKING — PAPER ONLY; NOT A REAL ORDER\n{coin} {p['contract']}\n"
-                        f"Planned limit: {float(p['entry']):.4f} USD\nSimulated entry (ASK): {ask_premium:.4f} USD\n"
+                        f"ABOVE trigger: {float(p['entry']):.4f} USD\nSimulated entry (ASK): {ask_premium:.4f} USD\n"
                         "Live quote monitoring starts now. This is a simulated paper entry; no exchange order was placed."
                     )
                 else:
@@ -247,7 +247,7 @@ def main():
             if not p.get("entry_level_alerted",False) and ask_premium>0 and ask_premium>=float(p["entry"]):
                 extra_msgs.append(
                     f"🟢 PAPER ENTRY LEVEL REACHED — WATCH TRACKING ACTIVE\n{coin} {p['contract']}\n"
-                    f"Suggested limit: {float(p['entry']):.4f} USD\nCurrent ASK: {ask_premium:.4f} USD\n"
+                    f"ABOVE trigger: {float(p['entry']):.4f} USD\nCurrent ASK: {ask_premium:.4f} USD\n"
                     "Limit level reached on public quote; actual order fill is NOT verified. No order placed."
                 )
                 p["entry_level_alerted"]=True
