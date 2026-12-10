@@ -9754,8 +9754,8 @@
     "entry_level_alerted": true,
     "premium_alert_step": 9.428133,
     "next_premium_alert_level": 1083.0265599999993,
-    "last_premium": 1080.8876249999998,
-    "last_checked": "2026-12-10T08:15:43.128235+00:00",
+    "last_premium": 988.439685,
+    "last_checked": "2026-12-10T08:22:06.111760+00:00",
     "tp1_near_alerted": true
   },
   {
@@ -9810,7 +9810,7 @@
     "premium_alert_step": 0.2586255,
     "next_premium_alert_level": 28.042393500000014,
     "risk_stage": 2,
-    "last_premium": 27.95546,
-    "last_checked": "2026-12-10T08:16:05.373040+00:00"
+    "last_premium": 26.534159999999996,
+    "last_checked": "2026-12-10T08:22:07.621028+00:00"
   }
 ]
