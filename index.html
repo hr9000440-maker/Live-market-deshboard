@@ -538,7 +538,7 @@ function expectedMoveIv(row){
 }
 function expectedMoveExpiryMs(value){
  const raw=String(value||'').trim().toUpperCase();
- const m=raw.match(/^(\\d{1,2})([A-Z]{3})(\\d{2}|\\d{4})$/);
+ const m=raw.match(/^(\d{1,2})([A-Z]{3})(\d{2}|\d{4})$/);
  if(m){const months={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};let y=Number(m[3]);if(y<100)y+=2000;return Date.UTC(y,months[m[2]],Number(m[1]),8,0,0);}
  const parsed=Date.parse(raw);
  return Number.isFinite(parsed)?parsed:NaN;
