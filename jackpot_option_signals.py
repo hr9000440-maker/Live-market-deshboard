@@ -5,6 +5,7 @@ import math
 import os
 import sys
 from datetime import datetime, timezone
+from gammaflip_public import format_gammaflip_context
 
 from options_strong_signals import (
     OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram, hourly_market_bias, five_minute_reversal_signal
@@ -366,6 +367,7 @@ def main():
                 + f"EMA अंतर: {signal['spread_pct']:.2f}%\n"
                 + f"15 मिनट डेटा स्रोत: {signal['source']}\n"
                 + f"Option डेटा स्रोत: {quote_source}\n"
+                + format_gammaflip_context(coin, underlying) + "\n"
                 + f"1 घंटे की दिशा (केवल जानकारी): {signal['market_bias_1h']}\n"
                 + "यह केवल सूचना है। बाहरी venue का भाव CoinSwitch का execution price नहीं है।\n"
                 + "10x लक्ष्य बहुत जोखिम वाला है; premium शून्य तक जा सकता है।\n"
