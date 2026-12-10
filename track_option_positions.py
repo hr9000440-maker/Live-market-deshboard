@@ -189,10 +189,10 @@ def main():
             previous_premium=float(p.get("last_premium") or premium)
             extra_msgs=[]
             ladder_msgs=[]
-            # New signals remain pending until public ASK reaches the suggested BUY limit.
+            # New signals remain pending until public ASK reaches or exceeds the ABOVE trigger.
             # This is a simulated paper entry only; no exchange order or fill is claimed.
             if p.get("status") == "PENDING_ENTRY":
-                if ask_premium > 0 and ask_premium <= float(p["entry"]):
+                if ask_premium > 0 and ask_premium >= float(p["entry"]):
                     if p.get("signal_type") != "JACKPOT":
                         delta_info = resolve_option_delta(row, underlying)
                         live_delta = float(delta_info["delta"]) if delta_info else float(p.get("delta") or 0)
@@ -240,11 +240,11 @@ def main():
                     p["last_checked"] = datetime.now(timezone.utc).isoformat()
                     p["monitor_state"] = "WAITING_FOR_ENTRY_LEVEL"
                     changed = True
-                    print(coin+" "+str(p.get("contract"))+": waiting for ASK <= suggested limit")
+                    print(coin+" "+str(p.get("contract"))+": waiting for ASK >= ABOVE trigger")
                     continue
-            # Paper/watch-only entry confirmation. A BUY limit is reachable when live ASK <= suggested limit.
+            # Paper/watch-only entry confirmation. ABOVE trigger is reached when live ASK >= suggested entry.
             # This is NOT an exchange fill and never claims a real order was executed.
-            if not p.get("entry_level_alerted",False) and ask_premium>0 and ask_premium<=float(p["entry"]):
+            if not p.get("entry_level_alerted",False) and ask_premium>0 and ask_premium>=float(p["entry"]):
                 extra_msgs.append(
                     f"🟢 PAPER ENTRY LEVEL REACHED — WATCH TRACKING ACTIVE\n{coin} {p['contract']}\n"
                     f"Suggested limit: {float(p['entry']):.4f} USD\nCurrent ASK: {ask_premium:.4f} USD\n"
