@@ -28,7 +28,7 @@ jobs:
           path: signal_state.json
           key: futures-signal-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: futures-signal-state-
-      - name: Run completed 15m movement-first perpetual futures scanner
+      - name: Run completed 15m movement-first BTC ETH ZEC BNB SOL DOGE XRP HYPE MNT perpetual futures scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
