@@ -1656,21 +1656,67 @@ async function loadLiquidationScanner(){
  }catch(e){document.getElementById('liqCascade').textContent='Scanner unavailable';document.getElementById('liqUpdated').textContent=String(e.message||e);}
 }
 async function loadLorisMarketContext(){
- const status=document.getElementById('lorisStatus');if(!status)return;
+ const status=document.getElementById('lorisStatus');
  const rows=document.getElementById('lorisMarketRows');
- const money=v=>v==null?'—':'
- const rows=document.getElementById('marketDiagnosticsRows'),updated=document.getElementById('marketDiagnosticsUpdated'),stream=document.getElementById('marketStreamStatus');
- if(!rows)return;
- rows.innerHTML='<tr><td colspan="6">Market APIs जाँचे जा रहे हैं…</td></tr>';updated.textContent='जाँच जारी है…';
+ if(!status||!rows)return;
+ const updated=document.getElementById('lorisUpdated');
+ const note=document.getElementById('lorisNote');
+ const show=v=>v===undefined||v===null||v===''?'—':String(v);
+ const pick=(obj,keys)=>{
+  if(!obj||typeof obj!=='object')return undefined;
+  for(const key of keys){if(obj[key]!==undefined&&obj[key]!==null)return obj[key];}
+  return undefined;
+ };
+ const number=(v,d=2)=>{
+  if(v===undefined||v===null||v==='')return '—';
+  const n=Number(v);return Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):show(v);
+ };
+ const getFunding=(data,symbol)=>{
+  const rates=data.funding_rates||{};
+  const value=rates[symbol]??rates[symbol.toLowerCase()];
+  if(value===undefined)return '—';
+  if(Array.isArray(value)){
+   const first=value[0];
+   return typeof first==='object'?show(pick(first,['rate_bps','funding_rate_bps','rate','funding_rate'])):show(first);
+  }
+  return typeof value==='object'?show(pick(value,['rate_bps','funding_rate_bps','rate','funding_rate'])):show(value);
+ };
+ status.textContent='Loris API जाँची जा रही है…';
+ rows.textContent='';
+ const waiting=document.createElement('tr'),cell=document.createElement('td');
+ cell.colSpan=6;cell.textContent='Loris snapshot की प्रतीक्षा…';waiting.appendChild(cell);rows.appendChild(waiting);
  try{
-  const response=await fetchWithTimeout('https://live-market-deshboard.onrender.com/api/diagnostics?ts='+Date.now(),45000,{cache:'no-store'});
-  const data=await response.json();if(!response.ok||!Array.isArray(data.coin_checks))throw new Error(data.error||'HTTP '+response.status);
-  const label=v=>v==='OK'?'OK':v||'UNKNOWN';
-  rows.innerHTML=data.coin_checks.map(c=>'<tr><td>'+c.coin+'</td><td>'+label(c.spot)+'</td><td>'+label(c.futures)+'</td><td>'+label(c.options)+'</td><td>'+Number(c.option_count||0)+'</td><td>'+((c.errors||[]).join(' | ')||'—')+'</td></tr>').join('');
-  updated.textContent='जाँच समय: '+new Date(data.checked_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
-  const streamData=data.coinswitch_stream||{},coins=streamData.coins||{};
-  stream.textContent='CoinSwitch stream: '+(streamData.connection||'UNKNOWN')+' • '+Object.entries(coins).map(([coin,v])=>coin+': '+(v.fresh?'FRESH':(v.candles?'STALE':'NO CANDLES'))).join(' • ')+(streamData.last_error?' • Error: '+streamData.last_error:'');
- }catch(e){rows.innerHTML='<tr><td colspan="6">जाँच विफल: '+String(e.message||e)+'</td></tr>';updated.textContent='Market health जाँच पूरी नहीं हुई।';stream.textContent='Stream स्थिति उपलब्ध नहीं।';}
+  const response=await fetch('/api/loris/funding?ts='+Date.now(),{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok||data.status!=='ok')throw new Error(data.message||data.status||('HTTP '+response.status));
+  const context=data.market_context||{};
+  const errors=data.market_context_errors||{};
+  rows.textContent='';
+  for(const symbol of ['BTC','ETH']){
+   const item=context[symbol];
+   const change=pick(item,['change_24h_pct','price_change_24h_pct','percent_change_24h','change_24h']);
+   const values=item?[
+    symbol,
+    number(pick(item,['price_usd','price','mark_price','last_price'])),
+    number(change)+(change===undefined?'':'%'),
+    number(pick(item,['open_interest_usd','oi_usd','open_interest','open_interest_value_usd']),0),
+    number(pick(item,['liquidations_24h_usd','liquidation_volume_24h_usd','total_liquidations_24h_usd','liquidations_usd']),0),
+    getFunding(data,symbol)
+   ]:[symbol,'—','—','—','—',errors[symbol]||'Unavailable'];
+   const tr=document.createElement('tr');
+   for(const value of values){const td=document.createElement('td');td.textContent=show(value);tr.appendChild(td);}
+   rows.appendChild(tr);
+  }
+  status.textContent=Object.keys(context).length?'Connected — market snapshot received':'Funding connected; market stats unavailable';
+  if(updated)updated.textContent=show(data.updated_at||data.timestamp);
+  if(note)note.textContent=data.market_context_note||data.note||'यह अतिरिक्त संदर्भ है; ट्रेड का अकेला संकेत नहीं।';
+ }catch(error){
+  status.textContent='Unavailable — '+String(error.message||error);
+  rows.textContent='';
+  const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Loris डेटा अभी उपलब्ध नहीं।';tr.appendChild(td);rows.appendChild(tr);
+  if(updated)updated.textContent='—';
+  if(note)note.textContent='API/plan/network की जाँच आवश्यक है। पुराने Futures/Options scanner और liquidation feed अलग चलते हैं।';
+ }
 }
 document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElementById('telegramToken'),tgChat=document.getElementById('telegramChatId');if(tgToken)tgToken.value=localStorage.getItem('telegramBotToken')||'';if(tgChat)tgChat.value=localStorage.getItem('telegramChatId')||'';loadLiquidationScanner();setInterval(loadLiquidationScanner,10000);loadLorisMarketContext();setInterval(loadLorisMarketContext,60000);loadMarketDiagnostics();setInterval(loadMarketDiagnostics,60000);renderCryptoMovementLog();renderOptionMovementTracker();loadBigPlayerAdvisor();setInterval(loadBigPlayerAdvisor,60000);loadHybridMarketAdvisor();setInterval(loadHybridMarketAdvisor,60000);loadCoinSwitchFeed();setInterval(loadCoinSwitchFeed,15000);loadPaperTradingLedger();setInterval(loadPaperTradingLedger,60000);renderDashboardSignalHistory();loadSignalAccuracyAudit();setInterval(loadSignalAccuracyAudit,300000);loadServerOptionSnapshots();setInterval(loadServerOptionSnapshots,300000);loadSavedOptionPositions();setInterval(loadSavedOptionPositions,60000);loadCryptoOptions();loadCryptoSignal();loadAllCryptoSignals();if(localStorage.getItem('signalNotificationsEnabled')==='1'&&'Notification' in window&&Notification.permission==='granted'){document.getElementById('notificationStatus').textContent='Notification: चालू';}setInterval(loadCryptoOptions,20000);setInterval(loadCryptoSignal,30000);setInterval(loadSavedOptionPositions,20000);setInterval(loadAllCryptoSignals,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();}});window.addEventListener('online',()=>{loadCryptoOptions();loadCryptoSignal();loadSavedOptionPositions();loadAllCryptoSignals();});});
 </script>
