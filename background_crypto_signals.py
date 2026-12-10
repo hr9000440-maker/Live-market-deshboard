@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import json, os, urllib.request
+import json, os, urllib.request, traceback
 COINS = ["BTC", "ETH", "ZEC", "BNB", "SOL", "DOGE", "XRP", "HYPE", "MNT"]
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
@@ -266,6 +266,7 @@ def main():
       print(one_line)
       print(msg); send(msg); record_future_signal(coin, chosen); STATE[key]=stamp; save_state()
     except Exception as e:
+      if coin == "MNT": traceback.print_exc()
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
       print(err)
       # Rate-limit repeated errors to one per coin per hour.
