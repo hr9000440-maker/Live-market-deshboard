@@ -234,7 +234,7 @@ def check_coinswitch_futures_feed():
                 connected_age = max(0.0, (datetime.datetime.now(datetime.timezone.utc) - connected_dt).total_seconds())
             now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
             coin_errors = []
-            for coin in ("BTC", "ETH", "BNB", "ZEC"):
+            for coin in ("BTC", "ETH", "BNB", "ZEC", "MNT"):
                 try:
                     item = coins.get(coin)
                     if not isinstance(item, dict):
@@ -331,7 +331,7 @@ def check_render_diagnostics(futures_fallback_coins=None):
                 notes.append(symbol + " options: listed contracts/quotes currently unavailable")
         stream = data.get("coinswitch_stream") or {}
         stream_connected = str(stream.get("connection") or "").lower() == "connected"
-        if not stream_connected and len(futures_fallback_coins or set()) < 4:
+        if not stream_connected and len(futures_fallback_coins or set()) < 5:
             issues.append("CoinSwitch diagnostics WebSocket: " + str(stream.get("connection") or "unknown") +
                           " (not all BTC/ETH/BNB/ZEC futures have a verified REST fallback)")
         for symbol, item in (stream.get("coins") or {}).items():
