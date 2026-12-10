@@ -315,25 +315,41 @@ def confirmed_signal(coin):
     last_open = float(closed[-1][1])
     prior_high=max(highs[-4:-1]); prior_low=min(lows[-4:-1])
     move = (close - last_open) / last_open if last_open > 0 else 0.0
-    # Movement-first: indicators are context only, never mandatory blockers.
-    bullish_structure = close > last_open
-    bearish_structure = close < last_open
-    bullish = bullish_structure and close > prior_high
-    bearish = bearish_structure and close < prior_low
-    fast_bearish = bearish_structure
-    fast_bullish = bullish_structure
-    direction = ("STRONG BUY CALL" if bullish else
-                 "STRONG BUY PUT" if bearish else
-                 "EARLY BUY PUT" if fast_bearish else
-                 "EARLY BUY CALL" if fast_bullish else None)
+    # Quality-first 15m setup: a green/red candle alone is NOT a trade signal.
+    # 1H remains context only. Volume is reported but is deliberately not a hard gate.
+    bullish_structure = close > last_open and close > closes[-2]
+    bearish_structure = close < last_open and close < closes[-2]
+    bullish_checks = {
+        "price_above_ema9": close > e9,
+        "ema9_above_ema21": e9 > e21,
+        "macd_positive": macd_hist > 0,
+        "adx_trending": adx_value >= 18,
+        "candle_body": body_ratio >= 0.30,
+        "breakout": close > prior_high,
+    }
+    bearish_checks = {
+        "price_below_ema9": close < e9,
+        "ema9_below_ema21": e9 < e21,
+        "macd_negative": macd_hist < 0,
+        "adx_trending": adx_value >= 18,
+        "candle_body": body_ratio >= 0.30,
+        "breakdown": close < prior_low,
+    }
+    bull_score = sum(bool(v) for v in bullish_checks.values())
+    bear_score = sum(bool(v) for v in bearish_checks.values())
+    # Require directional candle + MACD agreement + at least 4/6 quality checks.
+    # This removes the old "every green/red candle" EARLY alert behavior.
+    bullish = bullish_structure and macd_hist > 0 and bull_score >= 4
+    bearish = bearish_structure and macd_hist < 0 and bear_score >= 4
+    direction = "STRONG BUY CALL" if bullish else "STRONG BUY PUT" if bearish else None
     watch_direction = None
-    if direction is None and 15 < adx_value <= 25:
-        if bullish_structure:
-            watch_direction = "WATCH BUY CALL"
-        elif bearish_structure:
-            watch_direction = "WATCH BUY PUT"
     if direction is None:
-        print(f"{coin}: 15m signal WAIT | close={close:.6g} RSI={rv:.1f} ADX={adx_value:.1f} ST={st_direction}")
+        if bullish_structure and macd_hist > 0 and bull_score >= 2:
+            watch_direction = "WATCH BUY CALL — quality " + str(bull_score) + "/6"
+        elif bearish_structure and macd_hist < 0 and bear_score >= 2:
+            watch_direction = "WATCH BUY PUT — quality " + str(bear_score) + "/6"
+    if direction is None:
+        print(f"{coin}: 15m WATCH/WAIT | bull={bull_score}/6 bear={bear_score}/6 RSI={rv:.1f} ADX={adx_value:.1f} volume={volume_ratio:.2f}x")
     return {
         "direction": direction, "watch_direction": watch_direction, "price": close,
         "rsi": rv, "supertrend": st_direction, "ema9": e9, "ema21": e21,
@@ -342,6 +358,9 @@ def confirmed_signal(coin):
         "macd_hist": macd_hist, "adx": adx_value, "atr": atr_value,
         "atr_pct": (atr_value / close * 100.0) if close else 0.0,
         "candle_time": int(float(closed[-1][0])), "source": source + " completed 15m",
+        "quality_score": bull_score if bullish else bear_score,
+        "quality_checks": bullish_checks if bullish else bearish_checks,
+        "watch_direction": watch_direction,
         "direction_timeframe": "15m", "entry_timeframe": "15m", "market_bias_1h": hourly_bias["direction"], "market_bias_1h_source": hourly_bias["source"]
     }
 
