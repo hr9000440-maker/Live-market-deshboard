@@ -21,6 +21,34 @@ def candles(symbol, interval="15m"):
     bybit_interval = "15" if interval == "15m" else "60"
     gate_interval = interval
     errors = []
+    # Prefer the dashboard's verified CoinSwitch Futures V2 feed for MNT 15m candles.
+    # The endpoint also exposes a fresh REST-history fallback when WebSocket history is short.
+    if symbol == "MNT" and interval == "15m":
+        try:
+            endpoint = "https://live-market-deshboard.onrender.com/api/coinswitch/futures/klines"
+            req = urllib.request.Request(endpoint, headers={"User-Agent": "market-alerts/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as response:
+                snapshot = json.loads(response.read().decode("utf-8"))
+            item = (snapshot.get("coins") or {}).get("MNT") or {}
+            source_rows = item.get("candles") or []
+            now_ms = int(__import__("time").time() * 1000)
+            rows = []
+            for row in source_rows:
+                if not isinstance(row, dict) or not row.get("closed"):
+                    continue
+                ts = int(row.get("start_time") or 0)
+                close_time = int(row.get("close_time") or 0)
+                op, high, low, close = (float(row.get(k) or 0) for k in ("open", "high", "low", "close"))
+                volume = float(row.get("volume") or 0)
+                if ts <= 0 or close_time > now_ms or min(op, high, low, close) <= 0:
+                    continue
+                rows.append([ts, str(op), str(high), str(low), str(close), str(volume), close_time])
+            rows.sort(key=lambda x: int(x[0]))
+            if len(rows) >= 35:
+                return rows[-300:], str(item.get("source") or snapshot.get("source") or "CoinSwitch Futures V2") + " completed 15m"
+            errors.append("CoinSwitch MNT Futures: fewer than 35 completed 15m candles")
+        except Exception as exc:
+            errors.append("CoinSwitch MNT Futures: " + str(exc)[:140])
     try:
         url = f"https://fapi.binance.com/fapi/v1/klines?symbol={pair}&interval={interval}&limit=100"
         req = urllib.request.Request(url, headers={"User-Agent": "market-alerts/1.0"})
