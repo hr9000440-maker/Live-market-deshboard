@@ -577,31 +577,25 @@ def main():
                 warnings.append("MACD momentum signal की दिशा में confirm नहीं")
             confirmation = "CAUTION — " + "; ".join(warnings) if warnings else "GOOD — ADX/MACD/Volume aligned"
             message = (
-                ("🚨 STRONG OPTION TRADE SIGNAL\n" if signal["direction"].startswith("STRONG")
-                 else "⚡ EARLY 15m OPTION SIGNAL\n")
-                + f"Coin: {coin}\n{side}\nContract: {option['name']}\n"
-                f"Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\n"
-                f"Underlying: {underlying:,.2f} USD\n"
-                f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD\n"
-                f"Suggested LIMIT BUY: {option['entry']:.4f} USD\n"
-                f"🛑 Market SL (1× Delta-ATR): {option['sl']:.4f} USD\n"
-                f"🎯 TP1 (1.5R): {option['tp1']:.4f} USD\n"
-                f"🎯 TP2 (2.5R): {option['tp2']:.4f} USD\n"
-                f"🏁 Final target (4R): {option['tp3']:.4f} USD\n"
-                f"Risk unit: {option['risk_unit']:.4f} USD | Delta: {option['delta']:.4f} ({option['delta_source']})\n"
-                f"Spread: {option['spread']*100:.2f}% (max 10%) | {cost_line}\n"
-                f"REFERENCE OPTION FEED: {quote_source} — CoinSwitch execution price नहीं; accuracy/paper tracking only\n"
-                f"RSI 14: {signal['rsi']:.1f} | EMA9: {signal['ema9']:.2f} | EMA21: {signal['ema21']:.2f}\n"
-                f"Quality: volume {signal['volume_ratio']:.2f}x average | candle body {signal['body_ratio']*100:.0f}%\n"
-                f"MACD: {signal['macd']:.4f} | Signal: {signal['macd_signal']:.4f} | Histogram: {signal['macd_hist']:.4f}\\n"
-                f"ADX 14: {signal['adx']:.1f} (trend strength) | ATR 14: {signal['atr']:.4f} ({signal['atr_pct']:.2f}% volatility)\\n"
-                f"1H market direction (context only): {signal['market_bias_1h']}\n"
-                f"Confirmation: {confirmation}\\n"
-                f"15m signal source: {signal['source']}\n"
-                "LIMIT price is a suggestion at current ASK; quote may change. Signal only — कोई order अपने-आप place नहीं होगा।"
+                "🚀 ZERO TO HERO — CRYPTO OPTION SIGNAL\\n"
+                + f"{coin} {option['name']}\\n"
+                + f"{side}\\n"
+                + f"ENTRY ABOVE: {option['entry']:.4f} USD\\n"
+                + f"🎯 TARGET 1: {option['tp1']:.4f} USD\\n"
+                + f"🎯 TARGET 2: {option['tp2']:.4f} USD\\n"
+                + f"🏁 TARGET 3: {option['tp3']:.4f} USD\\n"
+                + f"🛑 STOP LOSS: {option['sl']:.4f} USD\\n"
+                + f"Underlying: {underlying:,.2f} USD | Strike: {option['strike']:,.2f} | Expiry: {option['expiry']}\\n"
+                + f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD | Spread: {option['spread']*100:.2f}%\\n"
+                + f"Delta: {option['delta']:.4f} ({option['delta_source']}) | Risk unit: {option['risk_unit']:.4f} USD\\n"
+                + f"RSI: {signal['rsi']:.1f} | ADX: {signal['adx']:.1f} | Volume: {signal['volume_ratio']:.2f}x\\n"
+                + f"MACD histogram: {signal['macd_hist']:.4f} | 1H direction (context only): {signal['market_bias_1h']}\\n"
+                + f"Option feed: {quote_source} — reference/paper tracking only; CoinSwitch execution not verified.\\n"
+                + f"Confirmation: {confirmation}\\n"
+                + "ABOVE trigger तभी paper-entry माना जाएगा जब public ASK trigger तक पहुँचे/ऊपर जाए। कोई वास्तविक order नहीं लगाया जाएगा।"
             )
-            one_line = (f"⚡ {coin} OPTIONS {side} | {option['name']} | Entry {option['entry']:.4f} | "
-                        f"SL {option['sl']:.4f} | TP1 {option['tp1']:.4f} | RSI {signal['rsi']:.1f}")
+            one_line = (f"🚀 {coin} OPTIONS {side} | {option['name']} | ABOVE {option['entry']:.4f} | "
+                        f"TGT {option['tp1']:.4f}/{option['tp2']:.4f}/{option['tp3']:.4f} | SL {option['sl']:.4f}")
             telegram(one_line)
             telegram(message)
             # Persist this exact contract for server-side premium / TP / SL monitoring.
