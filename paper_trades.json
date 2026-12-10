@@ -3,6 +3,52 @@
   "budget_inr": 500,
   "open_trades": [
     {
+      "id": "ETH:SELL:1796898600000",
+      "coin": "ETH",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 1463.34,
+      "sl": 1472.1925714285715,
+      "tp1": 1455.962857142857,
+      "tp2": 1448.5857142857142,
+      "tp3": 1441.2085714285713,
+      "qty": 0.0035966746584777582,
+      "budget_inr": 500,
+      "rsi": 27.49,
+      "ema9": 1463.8895995527314,
+      "ema21": 1469.6631205952199,
+      "opened_at": "2026-12-10T10:54:04.331646+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796898600000
+    },
+    {
+      "id": "BTC:SELL:1796898600000",
+      "coin": "BTC",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 47805.1,
+      "sl": 48123.759999999995,
+      "tp1": 47539.55,
+      "tp2": 47274.0,
+      "tp3": 47008.45,
+      "qty": 0.00011009615908630759,
+      "budget_inr": 500,
+      "rsi": 28.73,
+      "ema9": 47884.419110113915,
+      "ema21": 48173.0091045403,
+      "opened_at": "2026-12-10T10:54:04.331646+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796898600000
+    },
+    {
       "id": "BNB:SELL:1796892300000",
       "coin": "BNB",
       "side": "SELL",
@@ -2569,14 +2615,14 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-10T09:13:13.923954+00:00",
+  "last_update": "2026-12-10T10:54:12.757149+00:00",
   "errors": {
     "MNT": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: Binance USD-M mirrors unavailable: fapi.binance.com: HTTP Error 451:  | fapi1.binance.com: Expecting value: line 1 column 1 (char 0) | fapi"
   },
   "last_signal": {
     "ZEC": "ZEC:BUY:1796813100000",
-    "BTC": "BTC:SELL:1796851800000",
-    "ETH": "ETH:SELL:1796866200000",
+    "BTC": "BTC:SELL:1796898600000",
+    "ETH": "ETH:SELL:1796898600000",
     "BNB": "BNB:SELL:1796892300000"
   }
 }
