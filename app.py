@@ -1275,6 +1275,35 @@ def _fetch_loris_funding():
             payload = json.loads(response.read().decode("utf-8"))
         if not isinstance(payload, dict) or not isinstance(payload.get("funding_rates"), dict):
             return {"status": "invalid_response", "message": "Loris returned an unexpected funding response."}, 502
+
+        # Free tier includes aggregated BTC/ETH market stats (including 24h
+        # liquidation totals), but NOT the live liquidation-events feed.
+        # Keep this as risk context only; never use it as a standalone trigger.
+        market_context = {}
+        market_context_errors = {}
+        for symbol in ("BTC", "ETH"):
+            try:
+                stats_request = Request(
+                    "https://api.loris.tools/markets/" + symbol + "/stats",
+                    headers={"Accept": "application/json", "X-Api-Key": api_key,
+                             "User-Agent": "LiveMarketDashboard/1.0"},
+                    method="GET",
+                )
+                with urlopen(stats_request, timeout=8) as stats_response:
+                    stats_payload = json.loads(stats_response.read().decode("utf-8"))
+                if isinstance(stats_payload, dict) and stats_payload.get("symbol"):
+                    market_context[symbol] = stats_payload
+                else:
+                    market_context_errors[symbol] = "invalid_response"
+            except Exception as stats_exc:
+                stats_code = getattr(stats_exc, "code", None)
+                market_context_errors[symbol] = (
+                    "unauthorized" if stats_code == 401 else
+                    "tier_limited" if stats_code == 403 else
+                    "rate_limited" if stats_code == 429 else
+                    "unavailable"
+                )
+
         return {
             "status": "ok",
             "source": "Loris Tools",
@@ -1283,6 +1312,9 @@ def _fetch_loris_funding():
             "funding_rates": payload.get("funding_rates", {}),
             "funding_intervals": payload.get("funding_intervals", {}),
             "oi_rankings": payload.get("oi_rankings", {}),
+            "market_context": market_context,
+            "market_context_errors": market_context_errors,
+            "market_context_note": "BTC/ETH aggregate stats include 24h liquidation totals and OI. This is delayed aggregate context, not a live liquidation feed or trade trigger.",
             "note": "Funding rates are 8-hour-normalized basis points. Context only; not a trade trigger."
         }, 200
     except Exception as exc:
