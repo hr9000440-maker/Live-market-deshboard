@@ -8,6 +8,7 @@ import json, math, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from option_risk import resolve_option_delta
+from gammaflip_public import format_gammaflip_context
 
 COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT")
 OPTION_API = "https://live-market-deshboard.onrender.com/api/options/{coin}"
@@ -612,6 +613,7 @@ def main():
                 + f"RSI: {signal['rsi']:.1f} | ADX: {signal['adx']:.1f} | Volume: {signal['volume_ratio']:.2f}x\n"
                 + f"MACD histogram: {signal['macd_hist']:.4f} | 1H direction (context only): {signal['market_bias_1h']}\n"
                 + f"Option feed: {quote_source} — reference/paper tracking only; CoinSwitch execution not verified.\n"
+                + format_gammaflip_context(coin, underlying) + "\n"
                 + f"Confirmation: {confirmation}\n"
                 + "ABOVE trigger तभी paper-entry माना जाएगा जब public ASK trigger तक पहुँचे/ऊपर जाए। कोई वास्तविक order नहीं लगाया जाएगा।"
             )
