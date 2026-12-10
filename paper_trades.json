@@ -3,27 +3,50 @@
   "budget_inr": 500,
   "open_trades": [
     {
-      "id": "ETH:BUY:1796851800000",
-      "coin": "ETH",
-      "side": "BUY",
+      "id": "BNB:SELL:1796866200000",
+      "coin": "BNB",
+      "side": "SELL",
       "timeframe": "15m CONFIRMED",
       "data_source": "OKX USDT swap",
-      "entry": 1505.49,
-      "sl": 1484.2662857142857,
-      "tp1": 1523.1764285714285,
-      "tp2": 1540.8628571428571,
-      "tp3": 1558.5492857142856,
-      "qty": 0.003495976655266287,
+      "entry": 448.5,
+      "sl": 450.6891428571429,
+      "tp1": 446.67571428571426,
+      "tp2": 444.8514285714286,
+      "tp3": 443.02714285714285,
+      "qty": 0.011735023176670774,
       "budget_inr": 500,
-      "rsi": 47.73,
-      "ema9": 1499.687827806995,
-      "ema21": 1497.6355794332817,
-      "opened_at": "2026-12-09T21:58:41.381527+00:00",
+      "rsi": 31.21,
+      "ema9": 452.5229547172553,
+      "ema21": 454.25365856290557,
+      "opened_at": "2026-12-10T01:50:39.074584+00:00",
       "status": "OPEN",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796851800000
+      "signal_candle": 1796866200000
+    },
+    {
+      "id": "ETH:SELL:1796866200000",
+      "coin": "ETH",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 1479.28,
+      "sl": 1488.0357142857142,
+      "tp1": 1471.9835714285714,
+      "tp2": 1464.6871428571428,
+      "tp3": 1457.3907142857142,
+      "qty": 0.0035579186460554073,
+      "budget_inr": 500,
+      "rsi": 26.35,
+      "ema9": 1493.8421177580478,
+      "ema21": 1498.1234265630953,
+      "opened_at": "2026-12-10T01:50:39.074584+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796866200000
     },
     {
       "id": "BTC:SELL:1796851800000",
@@ -43,13 +66,41 @@
       "ema21": 50108.942098237116,
       "opened_at": "2026-12-09T21:58:41.381527+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796851800000
+      "signal_candle": 1796851800000,
+      "tp1_hit_at": "2026-12-10T01:50:39.074584+00:00"
     }
   ],
   "closed_trades": [
+    {
+      "id": "ETH:BUY:1796851800000",
+      "coin": "ETH",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 1505.49,
+      "sl": 1484.2662857142857,
+      "tp1": 1523.1764285714285,
+      "tp2": 1540.8628571428571,
+      "tp3": 1558.5492857142856,
+      "qty": 0.003495976655266287,
+      "budget_inr": 500,
+      "rsi": 47.73,
+      "ema9": 1499.687827806995,
+      "ema21": 1497.6355794332817,
+      "opened_at": "2026-12-09T21:58:41.381527+00:00",
+      "status": "CLOSED",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796851800000,
+      "exit": 1484.2662857142857,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-10T01:50:39.074584+00:00",
+      "pnl_inr": -7.05
+    },
     {
       "id": "ZEC:BUY:1796813100000",
       "coin": "ZEC",
@@ -2482,14 +2533,14 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-09T21:58:54.437096+00:00",
+  "last_update": "2026-12-10T01:50:51.607414+00:00",
   "errors": {
     "MNT": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: Binance USD-M mirrors unavailable: fapi.binance.com: HTTP Error 451:  | fapi1.binance.com: Expecting value: line 1 column 1 (char 0) | fapi"
   },
   "last_signal": {
     "ZEC": "ZEC:BUY:1796813100000",
     "BTC": "BTC:SELL:1796851800000",
-    "ETH": "ETH:BUY:1796851800000",
-    "BNB": "BNB:BUY:1796813100000"
+    "ETH": "ETH:SELL:1796866200000",
+    "BNB": "BNB:SELL:1796866200000"
   }
 }
