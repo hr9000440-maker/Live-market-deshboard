@@ -81,6 +81,19 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <p class="note">Option chain में provider से उपलब्ध Delta/Gamma/Vega/Theta/IV, OI, volume और top-of-book Bid/Ask size दिखते हैं। यह full-depth order book नहीं है। OI में हर contract पर buyer और seller दोनों होते हैं; OI से अकेले buyer/seller की पहचान नहीं होती। Call/Put OI concentration केवल संभावित support/resistance क्षेत्र का संकेत है। जहाँ provider Greeks या size नहीं देता वहाँ — दिखेगा, अनुमान नहीं। Signal के लिए live bid/ask, spread और liquidity जाँचे जाते हैं। Option premium SL/TP live option Delta और underlying 5m ATR से निकलते हैं; Greeks/ATR न मिलें तो स्तर उपलब्ध नहीं दिखेंगे। कोई automatic order place नहीं होता।</p>
 </section>
 
+
+<section class="panel" id="expected-move-free">
+<h2>📐 BTC / ETH — EXPECTED MOVE (FREE PUBLIC IV)</h2>
+<p class="note">Deribit के सार्वजनिक Options chain से ATM Implied Volatility लेकर ±1σ / ±2σ की सांख्यिकीय रेंज। समय-सीमा निकटतम उपलब्ध expiry तक है। यह अनुमान है, price target या BUY/SELL signal नहीं।</p>
+<div class="grid">
+ <div class="result"><small>BTC Spot / ATM IV</small><strong id="emBtcSpot">डेटा की प्रतीक्षा…</strong><p class="note" id="emBtcIv">—</p></div>
+ <div class="result"><small>BTC Expected Move (±1σ)</small><strong id="emBtcOne">—</strong><p class="note" id="emBtcTwo">±2σ: —</p><p class="note" id="emBtcExpiry">Expiry: —</p></div>
+ <div class="result"><small>ETH Spot / ATM IV</small><strong id="emEthSpot">डेटा की प्रतीक्षा…</strong><p class="note" id="emEthIv">—</p></div>
+ <div class="result"><small>ETH Expected Move (±1σ)</small><strong id="emEthOne">—</strong><p class="note" id="emEthTwo">±2σ: —</p><p class="note" id="emEthExpiry">Expiry: —</p></div>
+</div>
+<p class="note" id="expectedMoveStatus" aria-live="polite">Deribit public options data से ATM IV की प्रतीक्षा है। IV उपलब्ध न होने पर अनुमान नहीं दिखाया जाएगा।</p>
+</section>
+
 <section class="panel" id="liquidation-scanner">
 <h2>⚠️ LIVE LIQUIDATION SCANNER — BINANCE / BYBIT / HYPERLIQUID</h2>
 <p class="note">Binance और Bybit के सार्वजनिक Futures feeds से वास्तविक Long/Short liquidations। Hyperliquid का सार्वजनिक trades feed केवल बड़े trade का proxy दिखाता है—इसे confirmed liquidation नहीं माना जाएगा। यह read-only monitoring है; अकेले इससे BUY/SELL trade नहीं लेना है।</p>
@@ -516,6 +529,50 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 </main>
 
 <script>
+
+function expectedMoveIv(row){
+ let iv=Number(row?.mark_iv??row?.iv??row?.implied_volatility);
+ if(!Number.isFinite(iv)||iv<=0)return null;
+ if(iv>3)iv/=100;
+ return iv>0&&iv<=5?iv:null;
+}
+function expectedMoveExpiryMs(value){
+ const raw=String(value||'').trim().toUpperCase();
+ const m=raw.match(/^(\\d{1,2})([A-Z]{3})(\\d{2}|\\d{4})$/);
+ if(m){const months={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};let y=Number(m[3]);if(y<100)y+=2000;return Date.UTC(y,months[m[2]],Number(m[1]),8,0,0);}
+ const parsed=Date.parse(raw);
+ return Number.isFinite(parsed)?parsed:NaN;
+}
+function renderExpectedMoveForCoin(coin){
+ const rows=cryptoOptionData[coin]||[],spot=Number(cryptoOptionUnderlying[coin]);
+ if(!(spot>0)||!rows.length)return false;
+ const valid=rows.map(row=>({row,expiry:expectedMoveExpiryMs(row.expiry||optionDate(String(row.instrument_name||''))),iv:expectedMoveIv(row),strike:Number(row.strike)})).filter(x=>Number.isFinite(x.expiry)&&x.expiry>Date.now()&&x.iv&&x.strike>0);
+ if(!valid.length)return false;
+ const nearestExpiry=Math.min(...valid.map(x=>x.expiry));
+ const expiryRows=valid.filter(x=>x.expiry===nearestExpiry);
+ const nearestStrike=Math.min(...expiryRows.map(x=>Math.abs(x.strike-spot)));
+ const atmRows=expiryRows.filter(x=>Math.abs(x.strike-spot)<=nearestStrike+1e-8);
+ const ivs=atmRows.map(x=>x.iv).filter(x=>x>0);
+ if(!ivs.length)return false;
+ const iv=ivs.reduce((a,b)=>a+b,0)/ivs.length;
+ const years=(nearestExpiry-Date.now())/(365.25*24*60*60*1000);
+ if(!(years>0))return false;
+ const one=spot*iv*Math.sqrt(years),two=2*one;
+ const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+ const prefix=coin==='BTC'?'emBtc':'emEth';
+ document.getElementById(prefix+'Spot').textContent=fmt(spot)+' USD';
+ document.getElementById(prefix+'Iv').textContent='ATM IV: '+(iv*100).toFixed(2)+'%';
+ document.getElementById(prefix+'One').textContent=fmt(spot-one)+' – '+fmt(spot+one)+' USD';
+ document.getElementById(prefix+'Two').textContent='±2σ: '+fmt(spot-two)+' – '+fmt(spot+two)+' USD';
+ document.getElementById(prefix+'Expiry').textContent='Expiry: '+new Date(nearestExpiry).toLocaleString('en-IN',{timeZone:'UTC',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' UTC';
+ return true;
+}
+function renderExpectedMoveDashboard(){
+ const btc=renderExpectedMoveForCoin('BTC'),eth=renderExpectedMoveForCoin('ETH');
+ const status=document.getElementById('expectedMoveStatus');
+ if(status)status.textContent=btc&&eth?'दोनों कॉइन का अनुमान Deribit public options IV से निकाला गया। यह expiry तक की रेंज है; डेटा refresh होने पर अपडेट होगा।':(!btc&&!eth?'ATM IV/active expiry अभी उपलब्ध नहीं; कोई अनुमान नहीं बनाया गया।':'एक कॉइन का डेटा उपलब्ध है; दूसरे के लिए लाइव ATM IV/expiry की प्रतीक्षा है।');
+}
+
 let cryptoOptionData={BTC:[],ETH:[],BNB:[],ZEC:[],DOGE:[],MNT:[]},cryptoOptionUnderlying={BTC:null,ETH:null,BNB:null,ZEC:null,DOGE:null,MNT:null},cryptoTrendSignal={BTC:'WAIT',ETH:'WAIT',BNB:'WAIT',ZEC:'WAIT',HYPE:'WAIT',DOGE:'WAIT',MNT:'WAIT'},cryptoSignalStrength={BTC:false,ETH:false,BNB:false,ZEC:false,HYPE:false,DOGE:false,MNT:false};let optionLoadToken=0;
 // Every dashboard data request has a hard timeout so a stalled connection cannot leave a panel on "Loading…" forever.
 async function fetchWithTimeout(url,timeoutMs=10000,options={}){
@@ -667,6 +724,7 @@ async function loadCryptoOptions(){
   document.getElementById('optUpdated').textContent=payload.updated_at?new Date(payload.updated_at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}):new Date().toLocaleTimeString('en-IN');
   status.textContent=rows.length?rows.length+' active '+coin+' option contracts मिले। Source: '+(payload.source||'server options gateway')+'.'+(payload.details?.length?' नोट: '+payload.details.join(' | '):''):'API से active '+coin+' option contracts नहीं मिले।';
   renderCryptoOptions();populateOptionChartContracts();
+  renderExpectedMoveDashboard();
  }catch(e){
   if(token!==optionLoadToken)return;
   cryptoOptionDataFresh[coin]=false;
