@@ -252,7 +252,7 @@ def main():
                 )
                 p["entry_level_alerted"]=True
             # Telegram price ladder: alert on each new upward premium rung.
-            # The rung size is adaptive to entry premium (default 5%, minimum $0.01).
+            # The rung size is adaptive to entry premium (default 1%, minimum $0.0001).
             movement_entry = float(p.get("paper_entry_price") or p.get("entry") or 0.0)
             if p.get("status") == "ACTIVE" and movement_entry > 0:
                 step = premium_ladder_step(movement_entry)
@@ -422,7 +422,7 @@ def main():
                     remaining="\n\n".join(ladder_msgs[rung_index:])
                     existing=str(p.get("pending_telegram") or "").strip()
                     p["pending_telegram"]=(existing+"\n\n"+remaining).strip()
-                    print("WARN premium ladder messages queued for retry "+coin+" "+p["contract"]: "+str(notify_error))
+                    print("WARN premium ladder messages queued for retry "+coin+" "+p["contract"]+": "+str(notify_error))
                     break
         except Exception as e:
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
