@@ -238,11 +238,17 @@ def record_future_signal(coin, chosen):
     fh.write("\n")
 
 def main():
+  sent_count = 0
+  no_signal_coins = []
+  error_coins = []
   for coin in COINS:
     try:
       signal15m=analyze(coin)
       # Direction is determined only from the latest CLOSED 15m candle.
       if signal15m["side"] == "WAIT":
+        reason = (f"{coin} WAIT (RSI {signal15m['rsi']:.1f}; close {signal15m['entry']:.8g}; "
+                  f"EMA9 {signal15m['ema9']:.8g}; EMA21 {signal15m['ema21']:.8g})")
+        no_signal_coins.append(reason)
         print(f"{coin}: NO CONFIRMED 15m SIGNAL | close={signal15m['entry']:.8g} open={signal15m['open']:.8g} prev={signal15m['previous_close']:.8g} RSI={signal15m['rsi']:.1f} EMA9={signal15m['ema9']:.8g} EMA21={signal15m['ema21']:.8g}")
         continue
       chosen=signal15m
@@ -281,6 +287,23 @@ def main():
         except Exception as delivery_error:
           print(f"{coin}: Telegram error-alert delivery failed: {delivery_error}")
 
+  # Report a quiet but healthy scan once per hour; never loosen trade filters.
+  if sent_count == 0:
+    hour = str(int(__import__("time").time() // 3600))
+    if STATE.get("_no_signal_report_hour") != hour:
+      lines = ["⏳ FUTURES SCANNER STATUS — RUNNING",
+               "Completed 15m scan: no trade-ready signal this pass."]
+      if no_signal_coins:
+        lines.append("Conditions not met:")
+        lines.extend("• " + item for item in no_signal_coins[:9])
+      if error_coins:
+        lines.append("Data errors (individual alerts/logs also recorded): " + ", ".join(error_coins))
+      lines.append("1H is context only. No order was placed.")
+      try:
+        send("\n".join(lines))
+        STATE["_no_signal_report_hour"] = hour
+      except Exception as report_error:
+        print("No-signal status Telegram delivery failed: " + str(report_error)[:160])
   save_state()
 
 if __name__=="__main__": main()
