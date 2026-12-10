@@ -1596,7 +1596,7 @@ def option_positions():
         active = active[:50]
         response = make_response(jsonify({
             "records": active, "count": len(active), "updated_at": _utc_now(),
-            "note": "Paper ledger: PENDING_ENTRY waits for public ASK <= suggested limit; ACTIVE is a simulated entry only. RECENT means recently checked, not a real exchange fill."
+            "note": "Paper ledger: PENDING_ENTRY waits for public ASK >= ABOVE trigger; ACTIVE is a simulated entry only. RECENT means recently checked, not a real exchange fill."
         }))
         response.headers["Cache-Control"] = "no-store, max-age=0"
         return response
