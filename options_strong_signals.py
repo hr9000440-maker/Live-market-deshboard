@@ -561,12 +561,14 @@ def save_state(state):
 def main():
     state = load_state()
     sent = 0
+    no_signal_reasons = []
     errors = 0
     skipped = 0
     for coin in COINS:
         try:
             signal = confirmed_signal(coin)
             if not signal["direction"]:
+                no_signal_reasons.append(coin + ": 15m direction conditions not met")
                 print(coin + ": no directional 15m movement in the latest closed candle")
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
@@ -676,6 +678,7 @@ def main():
             if ("eligible" in message and "contract नहीं मिला" in message) or provider_access_denied:
                 skipped += 1
                 reason = "provider access denied/unavailable" if provider_access_denied else "no eligible live option quote"
+                no_signal_reasons.append(coin + ": " + reason)
                 print(coin + ": SKIPPED — " + reason + "; no alert sent: " + message)
                 continue
             # A transient per-coin public market-data outage must not cancel
@@ -688,14 +691,30 @@ def main():
             )
             if isolated_feed_outage:
                 skipped += 1
+                no_signal_reasons.append(coin + ": temporary public market-data outage")
                 print(coin + ": SKIPPED — temporary public market-data outage; other coins continue: " + message,
                       file=sys.stderr)
                 continue
             errors += 1
+            no_signal_reasons.append(coin + ": scanner error — " + message[:120])
             print(coin + ": ERROR: " + message, file=sys.stderr)
             import traceback
             traceback.print_exc()
     print(f"Completed. Telegram alerts sent: {sent}; safely skipped: {skipped}; coin errors: {errors}")
+    # Explain an empty scan once per hour, without weakening contract or signal filters.
+    if sent == 0:
+        hour = str(int(time.time() // 3600))
+        if state.get("_no_signal_report_hour") != hour:
+            lines = ["⏳ OPTIONS SCANNER STATUS — RUNNING",
+                     "Completed 15m scan: no trade-ready option signal this pass."]
+            lines.extend("• " + item for item in no_signal_reasons[:8])
+            lines.append("No synthetic bid/ask was used. Public-feed alerts are paper/reference only; no order placed.")
+            try:
+                telegram("\n".join(lines))
+                state["_no_signal_report_hour"] = hour
+                save_state(state)
+            except Exception as report_error:
+                print("No-signal status Telegram delivery failed: " + str(report_error)[:180])
     if errors:
         raise SystemExit(1)
 
