@@ -13,7 +13,7 @@ def save_state():
     with open(STATE_FILE,"w") as f: json.dump(STATE,f)
 
 def candles(symbol, interval="15m"):
-    """Return completed perpetual-futures candles for the requested timeframe."""
+    """\nThe futures signal scan is independent from option scanning and keeps its own 15m closed-candle schedule.Return completed perpetual-futures candles for the requested timeframe."""
     if interval not in ("15m", "1h"):
         raise ValueError("Unsupported futures interval: " + str(interval))
     pair = symbol + "USDT"
