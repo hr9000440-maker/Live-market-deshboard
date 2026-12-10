@@ -1,0 +1,21 @@
+name: Market structure checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "hybrid_advisor.py"
+      - "tests/test_market_structure.py"
+      - ".github/workflows/market-structure-check.yml"
+  workflow_dispatch:
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile advisor
+        run: python -m py_compile hybrid_advisor.py
+      - name: Run market structure unit tests
+        run: python -m unittest discover -s tests -v
