@@ -18380,5 +18380,27 @@
     "last_snapshot_price": null,
     "peak_favorable_price": 0.7956,
     "trail_sl": null
+  },
+  {
+    "id": "ETH-1796922900000",
+    "coin": "ETH",
+    "symbol": "ETHUSDT",
+    "market": "USDT_PERPETUAL",
+    "side": "BUY / LONG",
+    "entry": 1473.91,
+    "sl": 1460.2711428571429,
+    "tp1": 1490.9585714285715,
+    "tp2": 1508.0071428571428,
+    "tp3": 1530.7385714285715,
+    "tp4": 1564.8357142857142,
+    "atr": 11.365714285714262,
+    "signal_candle": 1796922900000,
+    "created_at": "2026-12-10T17:30:13.002119+00:00",
+    "status": "ACTIVE",
+    "stage": 0,
+    "last_snapshot_bucket": null,
+    "last_snapshot_price": null,
+    "peak_favorable_price": 1473.91,
+    "trail_sl": null
   }
 ]
