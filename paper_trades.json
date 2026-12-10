@@ -3,6 +3,31 @@
   "budget_inr": 500,
   "open_trades": [
     {
+      "id": "BNB:SELL:1796892300000",
+      "coin": "BNB",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "OKX USDT swap",
+      "entry": 443.25,
+      "sl": 445.49657142857143,
+      "tp1": 441.3778571428571,
+      "tp2": 439.5057142857143,
+      "tp3": 437.63357142857143,
+      "qty": 0.01187401668299344,
+      "budget_inr": 500,
+      "rsi": 32.41,
+      "ema9": 447.34706357923176,
+      "ema21": 448.876068964014,
+      "opened_at": "2026-12-10T09:13:01.292024+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796892300000
+    }
+  ],
+  "closed_trades": [
+    {
       "id": "ETH:SELL:1796866200000",
       "coin": "ETH",
       "side": "SELL",
@@ -19,11 +44,16 @@
       "ema9": 1493.8421177580478,
       "ema21": 1498.1234265630953,
       "opened_at": "2026-12-10T01:50:39.074584+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
+      "status": "CLOSED",
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796866200000
+      "signal_candle": 1796866200000,
+      "tp1_hit_at": "2026-12-10T09:13:01.292024+00:00",
+      "exit": 1457.3907142857142,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-10T09:13:01.292024+00:00",
+      "pnl_inr": 7.4
     },
     {
       "id": "BTC:SELL:1796851800000",
@@ -42,15 +72,17 @@
       "ema9": 50060.257643788034,
       "ema21": 50108.942098237116,
       "opened_at": "2026-12-09T21:58:41.381527+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796851800000,
-      "tp1_hit_at": "2026-12-10T01:50:39.074584+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-10T01:50:39.074584+00:00",
+      "exit": 48393.95714285714,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-10T09:13:01.292024+00:00",
+      "pnl_inr": 16.63
+    },
     {
       "id": "BNB:SELL:1796866200000",
       "coin": "BNB",
@@ -2537,7 +2569,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-10T03:27:56.996046+00:00",
+  "last_update": "2026-12-10T09:13:13.923954+00:00",
   "errors": {
     "MNT": "Bybit linear and Binance USD-M unavailable: Bybit linear: HTTP Error 403: Forbidden | Binance USD-M: Binance USD-M mirrors unavailable: fapi.binance.com: HTTP Error 451:  | fapi1.binance.com: Expecting value: line 1 column 1 (char 0) | fapi"
   },
@@ -2545,6 +2577,6 @@
     "ZEC": "ZEC:BUY:1796813100000",
     "BTC": "BTC:SELL:1796851800000",
     "ETH": "ETH:SELL:1796866200000",
-    "BNB": "BNB:SELL:1796866200000"
+    "BNB": "BNB:SELL:1796892300000"
   }
 }
