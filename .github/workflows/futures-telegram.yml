@@ -1,3 +1,4 @@
+# Re-trigger futures scan and preserve the independent 15m signal schedule.
 name: Perpetual Futures 15m Movement Telegram Signals
 on:
   push:
