@@ -30,7 +30,7 @@ jobs:
           path: state/option_telegram_signals.json
           key: option-alert-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: option-alert-state-
-      - name: Send BTC ETH BNB ZEC DOGE option alerts
+      - name: Send BTC ETH BNB ZEC DOGE MNT option alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
