@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import json, os, urllib.request
 from gammaflip_public import format_gammaflip_context
-COINS = ["BTC", "ETH", "ZEC", "BNB", "SOL", "DOGE", "XRP", "HYPE", "MNT"]
+COINS = ["BTC", "ETH", "ZEC", "BNB", "SOL", "DOGE", "XRP", "HYPE", "MNT", "ANT"]
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
 STATE_FILE = "signal_state.json"
