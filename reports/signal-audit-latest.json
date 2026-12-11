@@ -1,16 +1,17 @@
 {
-  "generated_at_utc": "2026-12-11T09:50:33.980202+00:00",
-  "total_signals": 226,
+  "generated_at_utc": "2026-12-11T11:34:24.967795+00:00",
+  "total_signals": 227,
   "status_counts": {
     "STOPPED": 122,
     "TRAIL_STOPPED": 16,
     "TARGET_HIT": 9,
     "EXPIRED": 12,
-    "EXPIRED_BEFORE_ENTRY": 67
+    "EXPIRED_BEFORE_ENTRY": 67,
+    "PENDING_ENTRY": 1
   },
   "active_signals": 0,
-  "closed_or_resolved_signals": 226,
-  "signals_with_quality_metrics": 210,
+  "closed_or_resolved_signals": 227,
+  "signals_with_quality_metrics": 211,
   "legacy_or_incomplete_metric_records": 16,
   "records_missing_valid_entry": 0,
   "by_coin": {
@@ -29,7 +30,8 @@
       "TARGET_HIT": 3,
       "EXPIRED": 4,
       "TRAIL_STOPPED": 8,
-      "EXPIRED_BEFORE_ENTRY": 32
+      "EXPIRED_BEFORE_ENTRY": 32,
+      "PENDING_ENTRY": 1
     }
   },
   "positions": [
@@ -5905,6 +5907,32 @@
       "adx": 20.199688176951717,
       "atr": 7.02928571428572,
       "atr_pct": 0.48665109277673524,
+      "confirmation": "CAUTION — Volume average से कम: participation कमजोर",
+      "market_data_source": "KuCoin Spot 15m completed 15m",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-12DEC26-1460-C",
+      "direction": "STRONG BUY CALL",
+      "status": "PENDING_ENTRY",
+      "stage": 0,
+      "entry": 21.157675,
+      "peak": 21.157675,
+      "last_premium": null,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": null,
+      "signal_time": "2026-12-11T10:59:38.679863+00:00",
+      "has_quality_metrics": true,
+      "rsi": 58.119165440870994,
+      "volume_ratio": 0.502823694026587,
+      "candle_body_ratio": 0.3236994219653487,
+      "macd": 0.9755820056857374,
+      "macd_signal": -1.2940919453507134,
+      "macd_hist": 2.2696739510364505,
+      "adx": 21.271301270820384,
+      "atr": 7.637142857142878,
+      "atr_pct": 0.524118674742501,
       "confirmation": "CAUTION — Volume average से कम: participation कमजोर",
       "market_data_source": "KuCoin Spot 15m completed 15m",
       "option_quote_source": "Deribit public options API"
