@@ -10820,8 +10820,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T10:59:38.679863+00:00",
-    "last_premium": 2.976078,
-    "last_checked": "2026-12-11T15:15:03.500409+00:00"
+    "last_premium": 3.580175,
+    "last_checked": "2026-12-11T16:53:22.155495+00:00"
   },
   {
     "key": "BTC|BTC-12DEC26-46500-P|STRONG BUY PUT|1796996700000",
@@ -10859,7 +10859,7 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 870.6854500000001,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T14:09:37.801411+00:00",
     "tracking_state": "LIVE_TRADE_TRACKING_PAPER",
@@ -10872,11 +10872,10 @@
     "entry_confirmed_at": "2026-12-11T15:15:05.880008+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "risk_stage": 1,
+    "risk_stage": 3,
     "last_snapshot_bucket": "2026-12-11T15:15Z",
-    "last_premium": 870.6854500000001,
-    "last_checked": "2026-12-11T15:15:05.879881+00:00",
-    "pending_telegram": "🔵 LIVE TRADE TRACKING — PAPER ONLY; NOT A REAL ORDER\nBTC BTC-12DEC26-46500-P\nABOVE trigger: 741.1355 USD\nSimulated entry (ASK): 962.3366 USD\nLive quote monitoring starts now. This is a simulated paper entry; no exchange order was placed.\n\n🕔 OPTIONS 5-MIN LIVE UPDATE — BTC BTC-12DEC26-46500-P\\nActual Bid Premium: 870.6855 USD | Ask Premium: 962.3366 USD | Mark Premium: 937.5234 USD\\nपिछले snapshot से: +0.0000 USD (+0.00%, स्थिर)\\nPaper Entry: 962.3366 USD | P/L: -9.52%\\nActive SL: 850.6476 | TP1: 1129.8699 | TP2: 1241.5588 | TP3: 1409.0922 USD\\nPeak Premium: 870.6855 USD | Target stage: TP0\\nQuote source: Deribit/public reference feed | Slot UTC: 2026-12-11T15:15Z\\nPaper tracking only — no CoinSwitch order/fill is verified.\n\n📋 PAPER TRACKING REPORT — ACTIVE\nBTC BTC-12DEC26-46500-P\nSimulated Entry: 962.3366 USD | Current Bid/Mark: 870.6855 USD\nP/L: -9.52% | SL: 850.6476 | TP1: 1129.8699 | TP2: 1241.5588 | TP3: 1409.0922 USD\nTarget stage: TP0 | Checked: 2026-12-11T15:15:05.879881+00:00\nPaper simulation only — no real order placed."
+    "last_premium": 464.2054,
+    "last_checked": "2026-12-11T16:53:26.003644+00:00"
   },
   {
     "key": "ETH|ETH-12DEC26-1440-P|STRONG BUY PUT|1796996700000",
@@ -10914,7 +10913,7 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 29.052190000000003,
     "stage": 0,
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T14:09:42.508247+00:00",
     "tracking_state": "LIVE_TRADE_TRACKING_PAPER",
@@ -10927,9 +10926,9 @@
     "entry_confirmed_at": "2026-12-11T15:15:06.819795+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "risk_stage": 1,
+    "risk_stage": 3,
     "last_snapshot_bucket": "2026-12-11T15:15Z",
-    "last_premium": 29.052190000000003,
-    "last_checked": "2026-12-11T15:15:06.819724+00:00"
+    "last_premium": 17.18484,
+    "last_checked": "2026-12-11T16:53:26.003782+00:00"
   }
 ]
