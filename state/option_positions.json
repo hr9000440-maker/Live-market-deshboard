@@ -10079,8 +10079,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-10T13:23:13.785158+00:00",
-    "last_premium": 14.135216999999999,
-    "last_checked": "2026-12-11T01:35:48.190886+00:00"
+    "last_premium": 5.9334490924,
+    "last_checked": "2026-12-11T03:19:13.335854+00:00"
   },
   {
     "key": "ETH|ETH-11DEC26-1480-C|EARLY BUY CALL|1796907600000",
@@ -10121,8 +10121,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-10T13:23:18.590317+00:00",
-    "last_premium": 1.5998510000000001,
-    "last_checked": "2026-12-11T01:35:49.782708+00:00"
+    "last_premium": 0.722295,
+    "last_checked": "2026-12-11T03:19:15.035603+00:00"
   },
   {
     "key": "ETH|ETH-11DEC26-1460-P|STRONG BUY PUT|1796913900000",
@@ -10212,8 +10212,8 @@
     "delta_source": "LIVE_GREEKS",
     "risk_unit": 201.0065330000003,
     "risk_model": "DELTA_ATR_V1",
-    "peak": 703.5702,
-    "stage": 0,
+    "peak": 930.2264,
+    "stage": 1,
     "status": "ACTIVE",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-10T16:53:16.304331+00:00",
@@ -10227,10 +10227,11 @@
     "entry_confirmed_at": "2026-12-10T17:08:34.238490+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_snapshot_bucket": "2026-12-11T01:35Z",
-    "last_premium": 518.29129,
-    "last_checked": "2026-12-11T01:35:49.782786+00:00",
-    "risk_stage": 1
+    "last_snapshot_bucket": "2026-12-11T03:15Z",
+    "last_premium": 930.2264,
+    "last_checked": "2026-12-11T03:19:15.035672+00:00",
+    "risk_stage": 1,
+    "trail": 790.69244
   },
   {
     "key": "ETH|ETH-11DEC26-1600-P|STRONG BUY PUT|1796920200000",
@@ -10320,8 +10321,8 @@
     "delta_source": "IV_BLACK_SCHOLES_ESTIMATE",
     "risk_unit": 198.19794200086386,
     "risk_model": "DELTA_ATR_V1",
-    "peak": 703.5702,
-    "stage": 0,
+    "peak": 930.2264,
+    "stage": 1,
     "status": "ACTIVE",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-10T17:22:48.606706+00:00",
@@ -10335,10 +10336,11 @@
     "entry_confirmed_at": "2026-12-10T18:36:16.122011+00:00",
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
-    "last_snapshot_bucket": "2026-12-11T01:35Z",
-    "last_premium": 518.29129,
-    "last_checked": "2026-12-11T01:35:50.743869+00:00",
-    "risk_stage": 1
+    "last_snapshot_bucket": "2026-12-11T03:15Z",
+    "last_premium": 930.2264,
+    "last_checked": "2026-12-11T03:19:15.886232+00:00",
+    "risk_stage": 1,
+    "trail": 790.69244
   },
   {
     "key": "ETH|ETH-11DEC26-1350-C|STRONG BUY CALL|1796931000000",
@@ -10433,8 +10435,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-10T22:17:49.433351+00:00",
-    "last_premium": 730.319545,
-    "last_checked": "2026-12-11T01:35:51.661647+00:00"
+    "last_premium": 325.57924,
+    "last_checked": "2026-12-11T03:19:16.655935+00:00"
   },
   {
     "key": "BTC|BTC-11DEC26-49000-P|STRONG BUY PUT|1796944500000",
@@ -10581,7 +10583,9 @@
     "stage": 0,
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-11T02:33:14.774064+00:00"
+    "created_at": "2026-12-11T02:33:14.774064+00:00",
+    "last_premium": 627.90282,
+    "last_checked": "2026-12-11T03:19:16.655960+00:00"
   },
   {
     "key": "ETH|ETH-11DEC26-1350-C|STRONG BUY CALL|1796955300000",
@@ -10621,6 +10625,8 @@
     "stage": 0,
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-11T02:33:18.787869+00:00"
+    "created_at": "2026-12-11T02:33:18.787869+00:00",
+    "last_premium": 91.00917,
+    "last_checked": "2026-12-11T03:19:16.655978+00:00"
   }
 ]
