@@ -1,13 +1,12 @@
 {
-  "generated_at_utc": "2026-12-11T07:48:22.540384+00:00",
+  "generated_at_utc": "2026-12-11T09:50:33.980202+00:00",
   "total_signals": 226,
   "status_counts": {
     "STOPPED": 122,
     "TRAIL_STOPPED": 16,
     "TARGET_HIT": 9,
     "EXPIRED": 12,
-    "EXPIRED_BEFORE_ENTRY": 60,
-    "PENDING_ENTRY": 7
+    "EXPIRED_BEFORE_ENTRY": 67
   },
   "active_signals": 0,
   "closed_or_resolved_signals": 226,
@@ -20,8 +19,7 @@
       "STOPPED": 59,
       "TARGET_HIT": 6,
       "EXPIRED": 8,
-      "EXPIRED_BEFORE_ENTRY": 31,
-      "PENDING_ENTRY": 4
+      "EXPIRED_BEFORE_ENTRY": 35
     },
     "DOGE": {
       "STOPPED": 1
@@ -31,8 +29,7 @@
       "TARGET_HIT": 3,
       "EXPIRED": 4,
       "TRAIL_STOPPED": 8,
-      "EXPIRED_BEFORE_ENTRY": 29,
-      "PENDING_ENTRY": 3
+      "EXPIRED_BEFORE_ENTRY": 32
     }
   },
   "positions": [
@@ -5526,7 +5523,7 @@
       "coin": "BTC",
       "contract": "BTC-11DEC26-48500-C",
       "direction": "EARLY BUY CALL",
-      "status": "PENDING_ENTRY",
+      "status": "EXPIRED_BEFORE_ENTRY",
       "stage": 0,
       "entry": 774.8508800000001,
       "peak": 774.8508800000001,
@@ -5552,7 +5549,7 @@
       "coin": "ETH",
       "contract": "ETH-11DEC26-1480-C",
       "direction": "EARLY BUY CALL",
-      "status": "PENDING_ENTRY",
+      "status": "EXPIRED_BEFORE_ENTRY",
       "stage": 0,
       "entry": 20.659380000000002,
       "peak": 20.659380000000002,
@@ -5708,7 +5705,7 @@
       "coin": "BTC",
       "contract": "BTC-11DEC26-46500-C",
       "direction": "STRONG BUY CALL",
-      "status": "PENDING_ENTRY",
+      "status": "EXPIRED_BEFORE_ENTRY",
       "stage": 0,
       "entry": 1065.39255,
       "peak": 1065.39255,
@@ -5786,7 +5783,7 @@
       "coin": "BTC",
       "contract": "BTC-11DEC26-46000-C",
       "direction": "STRONG BUY CALL",
-      "status": "PENDING_ENTRY",
+      "status": "EXPIRED_BEFORE_ENTRY",
       "stage": 0,
       "entry": 1031.45702,
       "peak": 1031.45702,
@@ -5812,7 +5809,7 @@
       "coin": "ETH",
       "contract": "ETH-11DEC26-1350-C",
       "direction": "STRONG BUY CALL",
-      "status": "PENDING_ENTRY",
+      "status": "EXPIRED_BEFORE_ENTRY",
       "stage": 0,
       "entry": 105.19967499999998,
       "peak": 105.19967499999998,
@@ -5864,7 +5861,7 @@
       "coin": "BTC",
       "contract": "BTC-11DEC26-48500-P",
       "direction": "STRONG BUY PUT",
-      "status": "PENDING_ENTRY",
+      "status": "EXPIRED_BEFORE_ENTRY",
       "stage": 0,
       "entry": 1913.61432,
       "peak": 1913.61432,
@@ -5890,7 +5887,7 @@
       "coin": "ETH",
       "contract": "ETH-11DEC26-1520-P",
       "direction": "STRONG BUY PUT",
-      "status": "PENDING_ENTRY",
+      "status": "EXPIRED_BEFORE_ENTRY",
       "stage": 0,
       "entry": 77.40594,
       "peak": 77.40594,

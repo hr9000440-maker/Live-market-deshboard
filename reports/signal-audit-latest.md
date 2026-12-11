@@ -1,6 +1,6 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-11T07:48:22.540384+00:00
+Generated (UTC): 2026-12-11T09:50:33.980202+00:00
 
 ## Summary
 - Total tracked signals: **226**
@@ -235,21 +235,21 @@ Generated (UTC): 2026-12-11T07:48:22.540384+00:00
 | ETH | ETH-11DEC26-1460-P | STOPPED | 0 | +0.00% | -18.99% | 34.5 | 0.60 | 55% | 27.1 | -1.61855 | 0.47% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-11DEC26-48000-P | TRAIL_STOPPED | 1 | +33.28% | +5.25% | 46.5 | 1.01 | 48% | 48.7 | 78.19760 | 0.54% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
 | ETH | ETH-11DEC26-1480-P | TRAIL_STOPPED | 1 | +23.82% | -30.72% | 48.5 | 1.25 | 41% | 37.2 | 1.52758 | 0.47% | CAUTION — MACD momentum signal की दिशा में confirm नहीं |
-| BTC | BTC-11DEC26-48500-C | PENDING_ENTRY | 0 | +0.00% | -99.99% | 54.6 | 1.40 | 43% | 51.8 | 88.80844 | 0.44% | GOOD — ADX/MACD/Volume aligned |
-| ETH | ETH-11DEC26-1480-C | PENDING_ENTRY | 0 | +0.00% | -98.99% | 56.4 | 1.28 | 33% | 47.9 | 1.81068 | 0.37% | GOOD — ADX/MACD/Volume aligned |
+| BTC | BTC-11DEC26-48500-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -99.99% | 54.6 | 1.40 | 43% | 51.8 | 88.80844 | 0.44% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-11DEC26-1480-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -98.99% | 56.4 | 1.28 | 33% | 47.9 | 1.81068 | 0.37% | GOOD — ADX/MACD/Volume aligned |
 | ETH | ETH-11DEC26-1460-P | STOPPED | 0 | +13.53% | -42.36% | 38.8 | 1.32 | 52% | 45.1 | -0.23065 | 0.60% | GOOD — ADX/MACD/Volume aligned |
 | BTC | BTC-11DEC26-47500-P | TRAIL_STOPPED | 1 | +69.65% | +27.82% | 40.3 | 0.84 | 18% | 31.7 | -50.36665 | 0.90% | CAUTION — Volume average से कम: participation कमजोर |
 | ETH | ETH-11DEC26-1600-P | STOPPED | 0 | +1.47% | -8.70% | 47.3 | 0.78 | 47% | 30.5 | -0.04324 | 0.81% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-11DEC26-47500-P | TRAIL_STOPPED | 1 | +62.91% | +22.75% | 40.2 | 0.41 | 7% | 27.2 | -29.43071 | 0.80% | CAUTION — Volume average से कम: participation कमजोर |
 | ETH | ETH-11DEC26-1350-C | STOPPED | 0 | +0.00% | -14.63% | 53.1 | 0.38 | 47% | 20.8 | 0.35823 | 0.47% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-11DEC26-46500-C | PENDING_ENTRY | 0 | +0.00% | -67.01% | 43.8 | 0.26 | 92% | 21.1 | 16.36642 | 0.37% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-11DEC26-46500-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -67.01% | 43.8 | 0.26 | 92% | 21.1 | 16.36642 | 0.37% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-11DEC26-49000-P | STOPPED | 0 | +0.00% | -12.52% | 40.1 | 1.01 | 67% | 31.4 | -7.74909 | 0.49% | GOOD — ADX/MACD/Volume aligned |
 | ETH | ETH-11DEC26-1520-P | STOPPED | 0 | +0.00% | -8.84% | 37.7 | 0.72 | 42% | 26.0 | -1.33018 | 0.47% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-11DEC26-46000-C | PENDING_ENTRY | 0 | +0.00% | -22.77% | 47.8 | 0.84 | 79% | 60.9 | 26.71426 | 0.58% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-11DEC26-1350-C | PENDING_ENTRY | 0 | +0.00% | -7.68% | 51.1 | 0.79 | 90% | 51.6 | 0.79519 | 0.55% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-11DEC26-46000-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -22.77% | 47.8 | 0.84 | 79% | 60.9 | 26.71426 | 0.58% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-11DEC26-1350-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -7.68% | 51.1 | 0.79 | 90% | 51.6 | 0.79519 | 0.55% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-11DEC26-49000-P | STOPPED | 0 | +0.00% | -10.25% | 38.9 | 0.64 | 3% | 50.7 | -35.68513 | 0.58% | CAUTION — Volume average से कम: participation कमजोर |
-| BTC | BTC-11DEC26-48500-P | PENDING_ENTRY | 0 | +0.00% | -19.19% | 39.6 | 0.50 | 69% | 47.3 | -5.78267 | 0.46% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-11DEC26-1520-P | PENDING_ENTRY | 0 | +0.00% | -12.92% | 40.4 | 0.62 | 81% | 20.2 | -0.33335 | 0.49% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-11DEC26-48500-P | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -19.19% | 39.6 | 0.50 | 69% | 47.3 | -5.78267 | 0.46% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-11DEC26-1520-P | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -12.92% | 40.4 | 0.62 | 81% | 20.2 | -0.33335 | 0.49% | CAUTION — Volume average से कम: participation कमजोर |
 
 ## Audit limitations
 
