@@ -18600,5 +18600,27 @@
     "last_snapshot_price": null,
     "peak_favorable_price": 59.822,
     "trail_sl": null
+  },
+  {
+    "id": "MNT-1796958900000",
+    "coin": "MNT",
+    "symbol": "MNTUSDT",
+    "market": "USDT_PERPETUAL",
+    "side": "BUY / LONG",
+    "entry": 0.243,
+    "sl": 0.24138857142857142,
+    "tp1": 0.2450142857142857,
+    "tp2": 0.24702857142857143,
+    "tp3": 0.24971428571428572,
+    "tp4": 0.25374285714285716,
+    "atr": 0.0013428571428571437,
+    "signal_candle": 1796958900000,
+    "created_at": "2026-12-11T03:43:27.636992+00:00",
+    "status": "ACTIVE",
+    "stage": 0,
+    "last_snapshot_bucket": null,
+    "last_snapshot_price": null,
+    "peak_favorable_price": 0.243,
+    "trail_sl": null
   }
 ]
