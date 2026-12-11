@@ -3,6 +3,29 @@
   "budget_inr": 500,
   "open_trades": [
     {
+      "id": "ZEC:SELL:1796998500000",
+      "coin": "ZEC",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "Gate.io USDT swap",
+      "entry": 713.52,
+      "sl": 720.0445714285714,
+      "tp1": 708.0828571428572,
+      "tp2": 702.6457142857142,
+      "tp3": 697.2085714285714,
+      "qty": 0.007376328476758665,
+      "budget_inr": 500,
+      "rsi": 34.11,
+      "ema9": 717.4083912535077,
+      "ema21": 719.9554374656874,
+      "opened_at": "2026-12-11T14:44:37.389492+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796998500000
+    },
+    {
       "id": "MNT:BUY:1796982300000",
       "coin": "MNT",
       "side": "BUY",
@@ -24,7 +47,9 @@
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796982300000
-    },
+    }
+  ],
+  "closed_trades": [
     {
       "id": "BTC:SELL:1796957100000",
       "coin": "BTC",
@@ -42,15 +67,17 @@
       "ema9": 47027.431942144394,
       "ema21": 47128.549966146995,
       "opened_at": "2026-12-11T03:04:09.527960+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796957100000,
-      "tp1_hit_at": "2026-12-11T08:18:54.703544+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-11T08:18:54.703544+00:00",
+      "exit": 45921.15,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-11T14:44:37.389492+00:00",
+      "pnl_inr": 8.73
+    },
     {
       "id": "BNB:BUY:1796982300000",
       "coin": "BNB",
@@ -3085,10 +3112,10 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-11T12:58:39.092472+00:00",
+  "last_update": "2026-12-11T14:44:55.589672+00:00",
   "errors": {},
   "last_signal": {
-    "ZEC": "ZEC:SELL:1796941800000",
+    "ZEC": "ZEC:SELL:1796998500000",
     "BTC": "BTC:SELL:1796957100000",
     "ETH": "ETH:SELL:1796937300000",
     "BNB": "BNB:BUY:1796982300000",
