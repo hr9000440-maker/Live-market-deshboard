@@ -1,24 +1,24 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-11T13:35:40.446138+00:00
+Generated (UTC): 2026-12-11T15:36:26.286355+00:00
 
 ## Summary
-- Total tracked signals: **227**
-- Active: **0**
+- Total tracked signals: **229**
+- Active: **2**
 - STOPPED: **122**
 - Trailing SL stopped: **16**
 - Final target hit: **9**
 - Other statuses: **80**
-- Records with quality metrics: **211/227**
+- Records with quality metrics: **213/229**
 - Records missing a valid entry: **0**
 
 ## By coin
 
 | Coin | Active | SL stopped | Trailing SL | Target hit | Other |
 |---|---:|---:|---:|---:|---:|
-| BTC | 0 | 59 | 8 | 6 | 43 |
+| BTC | 1 | 59 | 8 | 6 | 43 |
 | DOGE | 0 | 1 | 0 | 0 | 0 |
-| ETH | 0 | 62 | 8 | 3 | 37 |
+| ETH | 1 | 62 | 8 | 3 | 37 |
 
 ## Per-signal detail
 
@@ -250,7 +250,9 @@ Generated (UTC): 2026-12-11T13:35:40.446138+00:00
 | BTC | BTC-11DEC26-49000-P | STOPPED | 0 | +0.00% | -10.25% | 38.9 | 0.64 | 3% | 50.7 | -35.68513 | 0.58% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-11DEC26-48500-P | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -19.19% | 39.6 | 0.50 | 69% | 47.3 | -5.78267 | 0.46% | CAUTION — Volume average से कम: participation कमजोर |
 | ETH | ETH-11DEC26-1520-P | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -12.92% | 40.4 | 0.62 | 81% | 20.2 | -0.33335 | 0.49% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-12DEC26-1460-C | PENDING_ENTRY | 0 | +0.00% | -17.32% | 58.1 | 0.50 | 32% | 21.3 | 2.26967 | 0.52% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-12DEC26-1460-C | PENDING_ENTRY | 0 | +0.00% | -85.93% | 58.1 | 0.50 | 32% | 21.3 | 2.26967 | 0.52% | CAUTION — Volume average से कम: participation कमजोर |
+| BTC | BTC-12DEC26-46500-P | ACTIVE | 0 | +17.48% | +17.48% | 41.7 | 1.55 | 71% | 34.2 | -18.61453 | 0.35% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-12DEC26-1440-P | ACTIVE | 0 | +26.54% | +26.54% | 40.6 | 1.77 | 88% | 39.3 | -1.26788 | 0.35% | GOOD — ADX/MACD/Volume aligned |
 
 ## Audit limitations
 
