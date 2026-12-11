@@ -11604,6 +11604,45 @@
       "range_pct": 1.671,
       "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
     },
+    "BTC:1797003900000": {
+      "body_move_pct": 0.782,
+      "candle_time": 1797003900000,
+      "close": 46707.93,
+      "close_time": 1797004800000,
+      "coin": "BTC",
+      "detected_at": "2026-12-11T17:06:21.429903+00:00",
+      "direction": "BUY / LONG",
+      "pro_1h": {
+        "adx14": 35.88,
+        "as_of_utc": "2026-12-11T16:00:00+00:00",
+        "buy_core": false,
+        "close": 46707.93,
+        "ema200": 49278.72098577849,
+        "ema21": 46898.342579757336,
+        "ema50": 47440.62799750991,
+        "ema9": 46582.758346242466,
+        "expected_core_pass": false,
+        "expected_side": "BUY",
+        "hourly_candle_close_utc": "2026-12-11T16:00:00+00:00",
+        "macd": -379.9274425712647,
+        "macd_signal": -404.4188735098243,
+        "minus_di14": 24.95,
+        "note": "Independent Wilder ADX14 and standard Supertrend(3,10) estimates from completed 1H OHLC; verify against the exact TradingView feed/settings.",
+        "observable_failures": [
+          "BUY EMA stack fail",
+          "BUY RSI confirmation fail",
+          "BUY Supertrend(3,10) not bullish"
+        ],
+        "plus_di14": 11.23,
+        "ready": true,
+        "rsi14": 45.72,
+        "sell_core": false,
+        "supertrend_direction": "SELL",
+        "supertrend_line": 47739.63130215171
+      },
+      "range_pct": 1.439,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
     "ETH:1795462200000": {
       "body_move_pct": -0.85,
       "candle_time": 1795462200000,
@@ -38247,5 +38286,5 @@
     }
   },
   "reported_batches": 0,
-  "updated_at": "2026-12-11T15:48:07.204024+00:00"
+  "updated_at": "2026-12-11T17:10:41.524568+00:00"
 }
