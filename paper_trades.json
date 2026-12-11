@@ -26,29 +26,6 @@
       "signal_candle": 1796982300000
     },
     {
-      "id": "BNB:BUY:1796982300000",
-      "coin": "BNB",
-      "side": "BUY",
-      "timeframe": "15m CONFIRMED",
-      "data_source": "Gate.io USDT swap",
-      "entry": 442.5,
-      "sl": 440.25,
-      "tp1": 444.375,
-      "tp2": 446.25,
-      "tp3": 448.125,
-      "qty": 0.011894142134998514,
-      "budget_inr": 500,
-      "rsi": 63.09,
-      "ema9": 440.07018088154274,
-      "ema21": 440.0481015722621,
-      "opened_at": "2026-12-11T10:04:22.190523+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
-      "tp2_hit": false,
-      "tp3_hit": false,
-      "signal_candle": 1796982300000
-    },
-    {
       "id": "BTC:SELL:1796957100000",
       "coin": "BTC",
       "side": "SELL",
@@ -74,6 +51,33 @@
     }
   ],
   "closed_trades": [
+    {
+      "id": "BNB:BUY:1796982300000",
+      "coin": "BNB",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "Gate.io USDT swap",
+      "entry": 442.5,
+      "sl": 440.25,
+      "tp1": 444.375,
+      "tp2": 446.25,
+      "tp3": 448.125,
+      "qty": 0.011894142134998514,
+      "budget_inr": 500,
+      "rsi": 63.09,
+      "ema9": 440.07018088154274,
+      "ema21": 440.0481015722621,
+      "opened_at": "2026-12-11T10:04:22.190523+00:00",
+      "status": "CLOSED",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1796982300000,
+      "exit": 440.25,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-11T12:58:22.717204+00:00",
+      "pnl_inr": -2.54
+    },
     {
       "id": "BNB:SELL:1796968800000",
       "coin": "BNB",
@@ -3081,7 +3085,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-11T10:04:34.179376+00:00",
+  "last_update": "2026-12-11T12:58:39.092472+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1796941800000",
