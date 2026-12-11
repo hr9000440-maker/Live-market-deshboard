@@ -20,11 +20,14 @@
       "ema21": 719.9554374656874,
       "opened_at": "2026-12-11T14:44:37.389492+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796998500000
-    },
+      "signal_candle": 1796998500000,
+      "tp1_hit_at": "2026-12-11T16:13:52.713024+00:00"
+    }
+  ],
+  "closed_trades": [
     {
       "id": "MNT:BUY:1796982300000",
       "coin": "MNT",
@@ -42,14 +45,17 @@
       "ema9": 0.24193820057859983,
       "ema21": 0.24160353935432244,
       "opened_at": "2026-12-11T10:04:22.190523+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
+      "status": "CLOSED",
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1796982300000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1796982300000,
+      "tp1_hit_at": "2026-12-11T16:13:52.713024+00:00",
+      "exit": 0.24762857142857142,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-11T16:13:52.713024+00:00",
+      "pnl_inr": 8.27
+    },
     {
       "id": "BTC:SELL:1796957100000",
       "coin": "BTC",
@@ -3112,7 +3118,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-11T14:44:55.589672+00:00",
+  "last_update": "2026-12-11T16:14:11.788613+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1796998500000",
