@@ -1375,7 +1375,7 @@ async function notifyTelegramCryptoSignal(s){
 async function loadAllCryptoSignals(){
  if(window.cryptoSignalRefreshBusy)return;window.cryptoSignalRefreshBusy=true;
  try{
- const coins=['BTC','ETH','BNB','ZEC','HYPE','MNT'];
+ const coins=['BTC','ETH','BNB','ZEC','HYPE','MNT','ANT'];
  await Promise.all(coins.map(async coin=>{
   try{
    const s=await analyzeCryptoCoin(coin);
