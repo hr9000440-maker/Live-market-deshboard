@@ -10076,11 +10076,13 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 774.8508800000001,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-10T13:23:13.785158+00:00",
     "last_premium": 0.041235488800000004,
-    "last_checked": "2026-12-11T06:43:00.069244+00:00"
+    "last_checked": "2026-12-11T06:43:00.069244+00:00",
+    "expired_at": "2026-12-11T08:43:19.629469+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "ETH|ETH-11DEC26-1480-C|EARLY BUY CALL|1796907600000",
@@ -10118,11 +10120,13 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 20.659380000000002,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-10T13:23:18.590317+00:00",
     "last_premium": 0.20873376,
-    "last_checked": "2026-12-11T06:43:01.845873+00:00"
+    "last_checked": "2026-12-11T06:43:01.845873+00:00",
+    "expired_at": "2026-12-11T08:43:19.629505+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "ETH|ETH-11DEC26-1460-P|STRONG BUY PUT|1796913900000",
@@ -10432,11 +10436,13 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 1065.39255,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-10T22:17:49.433351+00:00",
     "last_premium": 351.438825,
-    "last_checked": "2026-12-11T06:43:01.845963+00:00"
+    "last_checked": "2026-12-11T06:43:01.845963+00:00",
+    "expired_at": "2026-12-11T08:43:19.629520+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "BTC|BTC-11DEC26-49000-P|STRONG BUY PUT|1796944500000",
@@ -10581,11 +10587,13 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 1031.45702,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T02:33:14.774064+00:00",
     "last_premium": 796.5946700000001,
-    "last_checked": "2026-12-11T06:43:01.845990+00:00"
+    "last_checked": "2026-12-11T06:43:01.845990+00:00",
+    "expired_at": "2026-12-11T08:43:19.629530+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "ETH|ETH-11DEC26-1350-C|STRONG BUY CALL|1796955300000",
@@ -10623,11 +10631,13 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 105.19967499999998,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T02:33:18.787869+00:00",
     "last_premium": 97.11918,
-    "last_checked": "2026-12-11T06:43:01.846010+00:00"
+    "last_checked": "2026-12-11T06:43:01.846010+00:00",
+    "expired_at": "2026-12-11T08:43:19.629539+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "BTC|BTC-11DEC26-49000-P|STRONG BUY PUT|1796960700000",
@@ -10719,11 +10729,13 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 1913.61432,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T05:51:33.842649+00:00",
     "last_premium": 1546.33083,
-    "last_checked": "2026-12-11T06:43:01.846068+00:00"
+    "last_checked": "2026-12-11T06:43:01.846068+00:00",
+    "expired_at": "2026-12-11T08:43:19.629546+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "ETH|ETH-11DEC26-1520-P|STRONG BUY PUT|1796967000000",
@@ -10761,10 +10773,12 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 77.40594,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T05:51:38.123640+00:00",
     "last_premium": 67.40361,
-    "last_checked": "2026-12-11T06:43:01.846087+00:00"
+    "last_checked": "2026-12-11T06:43:01.846087+00:00",
+    "expired_at": "2026-12-11T08:43:19.629553+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   }
 ]
