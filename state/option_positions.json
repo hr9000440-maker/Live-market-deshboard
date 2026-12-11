@@ -10820,8 +10820,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T10:59:38.679863+00:00",
-    "last_premium": 2.449734,
-    "last_checked": "2026-12-11T19:51:44.238619+00:00"
+    "last_premium": 1.291329,
+    "last_checked": "2026-12-11T20:57:26.377134+00:00"
   },
   {
     "key": "BTC|BTC-12DEC26-46500-P|STRONG BUY PUT|1796996700000",
@@ -10970,7 +10970,7 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-11T17:07:02.664493+00:00",
-    "last_premium": 722.4678650000001,
-    "last_checked": "2026-12-11T19:51:46.532558+00:00"
+    "last_premium": 580.56025,
+    "last_checked": "2026-12-11T20:57:28.082003+00:00"
   }
 ]
