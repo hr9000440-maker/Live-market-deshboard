@@ -47,7 +47,9 @@
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1797010200000
-    },
+    }
+  ],
+  "closed_trades": [
     {
       "id": "ZEC:SELL:1796998500000",
       "coin": "ZEC",
@@ -65,15 +67,17 @@
       "ema9": 717.4083912535077,
       "ema21": 719.9554374656874,
       "opened_at": "2026-12-11T14:44:37.389492+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1796998500000,
-      "tp1_hit_at": "2026-12-11T16:13:52.713024+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-11T16:13:52.713024+00:00",
+      "exit": 720.0445714285714,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-11T22:34:44.687886+00:00",
+      "pnl_inr": -4.57
+    },
     {
       "id": "MNT:BUY:1796982300000",
       "coin": "MNT",
@@ -3164,7 +3168,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-11T17:47:20.162871+00:00",
+  "last_update": "2026-12-11T22:35:02.415083+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1796998500000",
