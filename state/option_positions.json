@@ -10819,6 +10819,8 @@
     "stage": 0,
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-11T10:59:38.679863+00:00"
+    "created_at": "2026-12-11T10:59:38.679863+00:00",
+    "last_premium": 17.492520000000003,
+    "last_checked": "2026-12-11T11:57:23.331929+00:00"
   }
 ]
