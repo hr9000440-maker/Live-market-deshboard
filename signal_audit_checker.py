@@ -14,6 +14,12 @@ JSON_PATH = os.path.join(OUT_DIR, "signal-audit-latest.json")
 def pct(a, b):
     return ((a / b) - 1.0) * 100.0 if b else None
 
+
+def count_resolved_signals(statuses):
+    """Count terminal outcomes only; pending and blocked records are not resolved."""
+    non_terminal = {"ACTIVE", "PENDING_ENTRY", "RISK_LEVELS_UNAVAILABLE"}
+    return sum(count for status, count in statuses.items() if status not in non_terminal)
+
 def main():
     try:
         with open(SOURCE, encoding="utf-8") as f:
@@ -65,7 +71,7 @@ def main():
         })
 
     total = len(positions)
-    final_count = sum(v for k, v in statuses.items() if k != "ACTIVE")
+    final_count = count_resolved_signals(statuses)
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "total_signals": total, "status_counts": dict(statuses),

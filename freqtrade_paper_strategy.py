@@ -10,7 +10,7 @@ import os
 import time
 from datetime import datetime, timezone
 
-from options_strong_signals import candles_1h, candles_5m, ema, rsi, macd, trend_strength
+from options_strong_signals import candles, ema, rsi, macd, trend_strength
 
 COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE")
 STATE_PATH = "state/freqtrade_paper_strategy.json"
@@ -167,8 +167,8 @@ def main():
     errors = {}
     for coin in COINS:
         try:
-            hour_rows, source_1h = candles_1h(coin)
-            five_rows, source_5m = candles_5m(coin)
+            hour_rows, source_1h = candles(coin, "1h")
+            five_rows, source_5m = candles(coin, "5m")
             five_closed = [x for x in five_rows if int(float(x[0])) + 300000 <= int(time.time() * 1000)]
             if not five_closed:
                 raise RuntimeError("no completed 5m candle")
