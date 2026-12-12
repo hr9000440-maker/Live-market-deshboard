@@ -19392,5 +19392,27 @@
     "last_snapshot_price": null,
     "peak_favorable_price": 0.2349,
     "trail_sl": null
+  },
+  {
+    "id": "DOGE-1797034500000",
+    "coin": "DOGE",
+    "symbol": "DOGEUSDT",
+    "market": "USDT_PERPETUAL",
+    "side": "BUY / LONG",
+    "entry": 0.0474,
+    "sl": 0.047177142857142855,
+    "tp1": 0.047678571428571424,
+    "tp2": 0.04795714285714285,
+    "tp3": 0.04832857142857142,
+    "tp4": 0.048885714285714275,
+    "atr": 0.0001857142857142851,
+    "signal_candle": 1797034500000,
+    "created_at": "2026-12-12T00:33:58.974915+00:00",
+    "status": "ACTIVE",
+    "stage": 0,
+    "last_snapshot_bucket": null,
+    "last_snapshot_price": null,
+    "peak_favorable_price": 0.0474,
+    "trail_sl": null
   }
 ]
