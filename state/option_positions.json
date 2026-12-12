@@ -11503,8 +11503,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-12T08:15:06.763103+00:00",
-    "last_premium": 1855.2253199999998,
-    "last_checked": "2026-12-12T09:53:36.728383+00:00"
+    "last_premium": 1809.8130800000001,
+    "last_checked": "2026-12-12T10:51:24.463855+00:00"
   },
   {
     "key": "ETH|ETH-13DEC26-1600-P|STRONG BUY PUT|1797062400000",
@@ -11545,8 +11545,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-12T08:15:11.518138+00:00",
-    "last_premium": 135.150825,
-    "last_checked": "2026-12-12T09:53:38.356572+00:00"
+    "last_premium": 135.1721,
+    "last_checked": "2026-12-12T10:51:26.158993+00:00"
   },
   {
     "key": "ETH|ETH-13DEC26-1440-P|STRONG BUY PUT|1797071400000",
@@ -11586,6 +11586,8 @@
     "stage": 0,
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-12T10:45:56.225906+00:00"
+    "created_at": "2026-12-12T10:45:56.225906+00:00",
+    "last_premium": 3.945564,
+    "last_checked": "2026-12-12T10:51:26.159067+00:00"
   }
 ]
