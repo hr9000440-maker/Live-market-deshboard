@@ -1,17 +1,17 @@
 {
-  "generated_at_utc": "2026-12-12T09:24:01.652420+00:00",
-  "total_signals": 241,
+  "generated_at_utc": "2026-12-12T10:51:21.069478+00:00",
+  "total_signals": 242,
   "status_counts": {
     "STOPPED": 128,
     "TRAIL_STOPPED": 16,
     "TARGET_HIT": 9,
     "EXPIRED": 16,
     "EXPIRED_BEFORE_ENTRY": 70,
-    "PENDING_ENTRY": 2
+    "PENDING_ENTRY": 3
   },
   "active_signals": 0,
-  "closed_or_resolved_signals": 241,
-  "signals_with_quality_metrics": 225,
+  "closed_or_resolved_signals": 239,
+  "signals_with_quality_metrics": 226,
   "legacy_or_incomplete_metric_records": 16,
   "records_missing_valid_entry": 0,
   "by_coin": {
@@ -32,7 +32,7 @@
       "EXPIRED": 5,
       "TRAIL_STOPPED": 8,
       "EXPIRED_BEFORE_ENTRY": 34,
-      "PENDING_ENTRY": 1
+      "PENDING_ENTRY": 2
     }
   },
   "positions": [
@@ -6258,9 +6258,9 @@
       "stage": 0,
       "entry": 2250.214175,
       "peak": 2250.214175,
-      "last_premium": 1947.4155400000002,
+      "last_premium": 1855.2253199999998,
       "max_favorable_pct": 0.0,
-      "last_mark_pct": -13.46,
+      "last_mark_pct": -17.55,
       "signal_time": "2026-12-12T08:15:06.763103+00:00",
       "has_quality_metrics": true,
       "rsi": 52.446823663233786,
@@ -6284,9 +6284,9 @@
       "stage": 0,
       "entry": 147.17215000000002,
       "peak": 147.17215000000002,
-      "last_premium": 135.093475,
+      "last_premium": 135.150825,
       "max_favorable_pct": 0.0,
-      "last_mark_pct": -8.21,
+      "last_mark_pct": -8.17,
       "signal_time": "2026-12-12T08:15:11.518138+00:00",
       "has_quality_metrics": true,
       "rsi": 51.77820206733394,
@@ -6299,6 +6299,32 @@
       "atr": 3.3628571428571212,
       "atr_pct": 0.2305221512789362,
       "confirmation": "GOOD — ADX/MACD/Volume aligned",
+      "market_data_source": "KuCoin Spot 15m completed 15m",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-13DEC26-1440-P",
+      "direction": "STRONG BUY PUT",
+      "status": "PENDING_ENTRY",
+      "stage": 0,
+      "entry": 4.817109,
+      "peak": 4.817109,
+      "last_premium": null,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": null,
+      "signal_time": "2026-12-12T10:45:56.225906+00:00",
+      "has_quality_metrics": true,
+      "rsi": 52.56951174196421,
+      "volume_ratio": 0.6617348960927449,
+      "candle_body_ratio": 0.5155709342560406,
+      "macd": 1.547352295154269,
+      "macd_signal": 1.9121729176215143,
+      "macd_hist": -0.3648206224672452,
+      "adx": 35.14651955629795,
+      "atr": 3.629285714285694,
+      "atr_pct": 0.24831419051333115,
+      "confirmation": "CAUTION — Volume average से कम: participation कमजोर",
       "market_data_source": "KuCoin Spot 15m completed 15m",
       "option_quote_source": "Deribit public options API"
     }
