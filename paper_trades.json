@@ -20,10 +20,11 @@
       "ema21": 742.3449842808019,
       "opened_at": "2026-12-12T14:06:38.918751+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797083100000
+      "signal_candle": 1797083100000,
+      "tp1_hit_at": "2026-12-12T15:08:30.690498+00:00"
     },
     {
       "id": "BNB:BUY:1797010200000",
@@ -48,7 +49,9 @@
       "tp3_hit": false,
       "signal_candle": 1797010200000,
       "tp1_hit_at": "2026-12-12T03:53:42.857007+00:00"
-    },
+    }
+  ],
+  "closed_trades": [
     {
       "id": "BTC:BUY:1797010200000",
       "coin": "BTC",
@@ -66,15 +69,17 @@
       "ema9": 46661.288220162445,
       "ema21": 46586.5391283414,
       "opened_at": "2026-12-11T17:47:02.492586+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1797010200000,
-      "tp1_hit_at": "2026-12-12T02:22:59.301006+00:00"
-    }
-  ],
-  "closed_trades": [
+      "tp1_hit_at": "2026-12-12T02:22:59.301006+00:00",
+      "exit": 48085.05,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-12T15:08:30.690498+00:00",
+      "pnl_inr": 12.52
+    },
     {
       "id": "ETH:BUY:1797046200000",
       "coin": "ETH",
@@ -3331,7 +3336,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-12T14:06:56.470084+00:00",
+  "last_update": "2026-12-12T15:08:50.618310+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1797083100000",
