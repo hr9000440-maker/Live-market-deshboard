@@ -20,10 +20,11 @@
       "ema21": 0.23859830020645637,
       "opened_at": "2026-12-12T10:47:33.082794+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797071400000
+      "signal_candle": 1797071400000,
+      "tp1_hit_at": "2026-12-12T11:50:34.834188+00:00"
     },
     {
       "id": "ZEC:BUY:1797062400000",
@@ -43,10 +44,11 @@
       "ema21": 738.1004800685745,
       "opened_at": "2026-12-12T08:21:18.766336+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797062400000
+      "signal_candle": 1797062400000,
+      "tp1_hit_at": "2026-12-12T11:50:34.834188+00:00"
     },
     {
       "id": "ETH:BUY:1797046200000",
@@ -3294,7 +3296,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-12T10:47:44.743885+00:00",
+  "last_update": "2026-12-12T11:50:47.897039+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1797062400000",
