@@ -2,7 +2,7 @@
 """Server-side premium monitor for contracts emitted by options_strong_signals.py.
 Alert-only: never places or closes orders.
 """
-import json, os, urllib.request, urllib.error, urllib.parse
+import json, math, os, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timezone
 from option_risk import resolve_option_delta
 
@@ -39,6 +39,23 @@ def runner_trailing_floor(entry, tp1, tp2, peak, previous_trail=0.0, stage=3):
     stage = int(stage)
     milestone_floor = entry if stage <= 1 else (tp1 if stage == 2 else tp2)
     return max(float(previous_trail or 0.0), float(entry), float(milestone_floor), float(peak) * 0.85)
+
+def tighten_buy_option_stop(entry, existing_sl, candidate_sl):
+    """Return a valid, monotonic BUY-option stop strictly below its entry."""
+    entry = float(entry)
+    candidate_sl = float(candidate_sl)
+    try:
+        existing_sl = float(existing_sl or 0.0)
+    except (TypeError, ValueError, OverflowError):
+        existing_sl = 0.0
+    if not math.isfinite(entry) or not math.isfinite(candidate_sl) or entry <= 0:
+        raise ValueError("BUY-option entry and candidate SL must be finite and positive")
+    if candidate_sl <= 0 or candidate_sl >= entry:
+        raise ValueError("BUY-option candidate SL must be strictly below entry")
+    if not math.isfinite(existing_sl) or not (0 < existing_sl < entry):
+        existing_sl = 0.0
+    return max(existing_sl, candidate_sl) if existing_sl else candidate_sl
+
 
 
 
@@ -137,7 +154,7 @@ def main():
                     p["risk_unit"] = risk_unit
                     p["risk_model"] = "DELTA_ATR_V1"
                     # Never widen an existing stop during migration; keep the tighter level.
-                    p["sl"] = max(old_sl, anchor - risk_unit) if old_sl > 0 else anchor - risk_unit
+                    p["sl"] = tighten_buy_option_stop(anchor, old_sl, anchor - risk_unit)
                     p["tp1"] = anchor + 1.5 * risk_unit
                     p["tp2"] = anchor + 2.5 * risk_unit
                     p["tp3"] = anchor + 4.0 * risk_unit
@@ -192,7 +209,7 @@ def main():
                         p["risk_unit"] = risk_unit
                         p["risk_model"] = "DELTA_ATR_V1"
                         # Preserve the tighter of the previous stop and the newly rebased ATR stop.
-                        p["sl"] = max(prior_sl, ask_premium - risk_unit) if prior_sl > 0 else ask_premium - risk_unit
+                        p["sl"] = tighten_buy_option_stop(ask_premium, prior_sl, ask_premium - risk_unit)
                         p["tp1"] = ask_premium + 1.5 * risk_unit
                         p["tp2"] = ask_premium + 2.5 * risk_unit
                         p["tp3"] = ask_premium + 4.0 * risk_unit
@@ -399,7 +416,7 @@ def main():
                         old_sl = float(p.get("sl") or 0)
                         p["risk_unit"] = risk_unit
                         p["risk_model"] = "DELTA_ATR_V1"
-                        p["sl"] = max(old_sl, anchor-risk_unit) if old_sl > 0 else anchor-risk_unit
+                        p["sl"] = tighten_buy_option_stop(anchor, old_sl, anchor-risk_unit)
                         p["tp1"] = anchor + 1.5*risk_unit
                         p["tp2"] = anchor + 2.5*risk_unit
                         p["tp3"] = anchor + 4.0*risk_unit
