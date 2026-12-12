@@ -3,6 +3,29 @@
   "budget_inr": 500,
   "open_trades": [
     {
+      "id": "MNT:SELL:1797050700000",
+      "coin": "MNT",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "Gate.io USDT swap",
+      "entry": 0.2376,
+      "sl": 0.23856857142857144,
+      "tp1": 0.23679285714285714,
+      "tp2": 0.2359857142857143,
+      "tp3": 0.23517857142857143,
+      "qty": 22.151337940811626,
+      "budget_inr": 500,
+      "rsi": 38.1,
+      "ema9": 0.2378710618466646,
+      "ema21": 0.23795073421693408,
+      "opened_at": "2026-12-12T05:06:48.754630+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1797050700000
+    },
+    {
       "id": "ETH:BUY:1797046200000",
       "coin": "ETH",
       "side": "BUY",
@@ -3193,13 +3216,13 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-12T03:53:59.865219+00:00",
+  "last_update": "2026-12-12T05:07:08.384513+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1796998500000",
     "BTC": "BTC:BUY:1797010200000",
     "ETH": "ETH:BUY:1797046200000",
     "BNB": "BNB:BUY:1797010200000",
-    "MNT": "MNT:BUY:1796982300000"
+    "MNT": "MNT:SELL:1797050700000"
   }
 }
