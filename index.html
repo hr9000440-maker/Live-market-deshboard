@@ -390,14 +390,29 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <button type="button" onclick="loadHybridMarketAdvisor()">🔄 Hybrid Advisor Refresh करें</button>
 </section>
 
+
+<section class="panel" id="ant-one-minute-monitor">
+<h2>⚡ ANTUSDT — 1 MINUTE TECHNICAL MONITOR</h2>
+<p class="note">ANT perpetual का अलग 1m monitor: EMA 9/26, RSI 14, MACD 12/26/9 और Volume। 1m दिशा शुरुआती चेतावनी है, अकेले ट्रेड एंट्री नहीं। अंतिम trade confirmation मौजूदा बंद 15m signal से ही होगी।</p>
+<div class="grid">
+ <div class="result"><small>1m Direction</small><strong id="ant1mDirection">डेटा लोड हो रहा है…</strong></div>
+ <div class="result"><small>ANT Price / Source</small><strong id="ant1mPrice">—</strong><p class="note" id="ant1mSource">—</p></div>
+ <div class="result"><small>EMA 9 / 26</small><strong id="ant1mEma">—</strong></div>
+ <div class="result"><small>RSI 14 / MACD</small><strong id="ant1mMomentum">—</strong></div>
+ <div class="result"><small>Volume Ratio</small><strong id="ant1mVolume">—</strong></div>
+ <div class="result"><small>Last Closed 1m Candle</small><strong id="ant1mUpdated">—</strong></div>
+</div>
+<p class="note" id="ant1mNote">यह read-only monitor है। कोई order नहीं लगेगा।</p>
+<button type="button" onclick="loadAntOneMinute()">ANT 1m अभी Refresh करें</button>
+</section>
 <section class="panel" id="crypto-signals">
-<h2>🚦 CRYPTO 15 MIN MOVEMENT SIGNALS — BTC / ETH OPTIONS + BNB / ZEC / HYPE FUTURES</h2>
+<h2>🚦 CRYPTO 15 MIN MOVEMENT SIGNALS — BTC / ETH OPTIONS + BNB / ZEC / HYPE / ANT FUTURES</h2>
 <p class="note">LIVE MARKET TRADE SIGNAL MODE — BTC/ETH/BNB/ZEC/HYPE के signals पूरी बंद 15m candle से बनेंगे; 1H candle केवल market direction बताती है, signal confirmation नहीं। BUY/LONG और SELL/SHORT का प्राथमिक trigger price movement और recent high/low breakout है। Volume, RSI, EMA, MACD, ADX और Supertrend केवल अतिरिक्त जानकारी हैं, अनिवार्य रोक नहीं। 1H केवल trend context है; 1H confirmation gate नहीं होगा। Entry बंद 15m close पर और SL/TP 15m ATR से होंगे। BTC/ETH के लिए दिशा BUY CALL / BUY PUT option alert में जाएगी; BNB/ZEC/HYPE के लिए futures BUY/LONG या SELL/SHORT alert होगा। यह signal-only dashboard है; अपने-आप order place नहीं होगा।</p>
 <div class="grid">
 <div class="result"><small>BTCUSDT • 15m OPTION SIGNAL</small><strong id="sig-BTC">लोड हो रहा है…</strong><p class="note" id="siginfo-BTC">कैंडल डेटा जाँचा जा रहा है</p></div>
 <div class="result"><small>ETHUSDT • 15m OPTION SIGNAL</small><strong id="sig-ETH">लोड हो रहा है…</strong><p class="note" id="siginfo-ETH">कैंडल डेटा जाँचा जा रहा है</p></div>
 <div class="result"><small>BNBUSDT • 15m FUTURES</small><strong id="sig-BNB">लोड हो रहा है…</strong><p class="note" id="siginfo-BNB">कैंडल डेटा जाँचा जा रहा है</p></div>
-<div class="result"><small>ZECUSDT • 15m FUTURES</small><strong id="sig-ZEC">लोड हो रहा है…</strong><p class="note" id="siginfo-ZEC">कैंडल डेटा जाँचा जा रहा है</p></div><div class="result"><small>HYPEUSDT • 15m FUTURES</small><strong id="sig-HYPE">लोड हो रहा है…</strong><p class="note" id="siginfo-HYPE">कैंडल डेटा जाँचा जा रहा है</p></div>
+<div class="result"><small>ZECUSDT • 15m FUTURES</small><strong id="sig-ZEC">लोड हो रहा है…</strong><p class="note" id="siginfo-ZEC">कैंडल डेटा जाँचा जा रहा है</p></div><div class="result"><small>HYPEUSDT • 15m FUTURES</small><strong id="sig-HYPE">लोड हो रहा है…</strong><p class="note" id="siginfo-HYPE">कैंडल डेटा जाँचा जा रहा है</p></div><div class="result"><small>ANTUSDT • 15m FUTURES</small><strong id="sig-ANT">लोड हो रहा है…</strong><p class="note" id="siginfo-ANT">ANT perpetual data जाँचा जा रहा है</p></div>
 </div>
 <section class="panel" id="market-data-health">
 <h2>🩺 LIVE MARKET DATA HEALTH</h2>
@@ -1197,7 +1212,7 @@ function renderCryptoOrderRow(s){
  logDashboardTradeSignal(s);
  const tbody=document.getElementById('cryptoOrderRows');if(!tbody||!s)return;
  const rows=window.cryptoOrderSnapshots||{};rows[s.coin]=s;window.cryptoOrderSnapshots=rows;
- const names=['BTC','ETH','BNB','ZEC','HYPE'];
+ const names=['BTC','ETH','BNB','ZEC','HYPE','ANT'];
  const active=names.map(coin=>rows[coin]).filter(x=>x&&x.side!=='WAIT'&&x.strong);
  if(!active.length){tbody.innerHTML='<tr><td colspan="10">अभी कोई confirmed मजबूत BUY/SELL signal उपलब्ध नहीं है।</td></tr>';return;}
  tbody.innerHTML=active.map(x=>{const coin=x.coin;const direction=(coin==='BTC'||coin==='ETH')?(x.side==='BUY / LONG'?'BUY CALL':'BUY PUT'):(x.side==='BUY / LONG'?'BUY / LONG':'SELL / SHORT');const cls=direction.includes('BUY')?'call-text':'put-text';return '<tr><td>'+coin+'</td><td>'+(x.strong?'CONFIRMED':'EARLY')+'</td><td class="'+cls+'"><strong>'+direction+'</strong></td><td>'+fmt(x.entry)+'</td><td>'+fmt(x.sl)+'</td><td>'+fmt(x.t1)+'</td><td>'+fmt(x.t2)+'</td><td>'+fmt(x.t3)+'</td><td>'+fmt(x.rv)+'</td><td>'+x.time+'</td></tr>'}).join('');
@@ -1341,7 +1356,7 @@ function notifyCryptoDataError(coin,message){
 
 async function notifyTelegramCryptoSignal(s){
  // BTC/ETH are handled only by the option-premium alert above. Futures budget filter applies to BNB/ZEC/HYPE.
- if(!s||!['BNB','ZEC','HYPE'].includes(s.coin)||!s.side||s.side==='WAIT')return;
+ if(!s||!['BNB','ZEC','HYPE','ANT'].includes(s.coin)||!s.side||s.side==='WAIT')return;
  const cfg=tgConfig();if(!cfg.token||!cfg.chatId)return;
  let minCostINR;
  try{minCostINR=await telegramFuturesMinOrderINR(s.coin+'USDT',s.entry);}
@@ -1372,6 +1387,24 @@ async function notifyTelegramCryptoSignal(s){
  });
 }
 
+
+async function loadAntOneMinute(){
+ const fields={direction:document.getElementById('ant1mDirection'),price:document.getElementById('ant1mPrice'),source:document.getElementById('ant1mSource'),ema:document.getElementById('ant1mEma'),momentum:document.getElementById('ant1mMomentum'),volume:document.getElementById('ant1mVolume'),updated:document.getElementById('ant1mUpdated'),note:document.getElementById('ant1mNote')};
+ if(!fields.direction)return;
+ try{
+  const response=await fetchWithTimeout('https://live-market-deshboard.onrender.com/api/ant/technical?interval=1m&ts='+Date.now(),12000,{cache:'no-store'});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'ANT 1m HTTP '+response.status);
+  fields.direction.textContent=data.direction;fields.direction.className=data.direction==='BUY / LONG'?'call-text':data.direction==='SELL / SHORT'?'put-text':'signal-neutral';
+  fields.price.textContent=fmt(data.price);fields.source.textContent='Source: '+data.source;
+  fields.ema.textContent=fmt(data.ema9)+' / '+fmt(data.ema26);
+  fields.momentum.textContent=fmt(data.rsi14)+' / '+fmt(data.macd_histogram);
+  fields.volume.textContent=data.volume_ratio==null?'—':Number(data.volume_ratio).toFixed(2)+'×';
+  fields.updated.textContent=new Date(data.last_closed_candle).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+  fields.note.textContent='1m '+data.direction+' • RSI '+fmt(data.rsi14)+' • MACD histogram '+fmt(data.macd_histogram)+' • Volume '+(data.volume_ratio==null?'N/A':Number(data.volume_ratio).toFixed(2)+'×')+' • '+data.note;
+ }catch(error){
+  fields.direction.textContent='DATA ERROR';fields.direction.className='signal-neutral';fields.note.textContent='ANT 1m data उपलब्ध नहीं: '+error.message+' • पुराने data से signal नहीं बनाया गया।';
+ }
+}
 async function loadAllCryptoSignals(){
  if(window.cryptoSignalRefreshBusy)return;window.cryptoSignalRefreshBusy=true;
  try{
@@ -1409,6 +1442,7 @@ async function loadAllCryptoSignals(){
  // Refresh the option table after BTC/ETH trend directions are updated.
  // This prevents an initial WAIT state from remaining visible after async data loads.
  if(document.getElementById('optCurrency'))renderCryptoOptions();
+ loadAntOneMinute();
  }finally{window.cryptoSignalRefreshBusy=false;}
 }
 async function loadCryptoSignal(){
