@@ -1,0 +1,37 @@
+name: Engineering Regression Tests
+
+on:
+  push:
+    branches: [main, "fix/**"]
+    paths:
+      - "track_option_positions.py"
+      - "freqtrade_paper_strategy.py"
+      - "signal_audit_checker.py"
+      - "tests/**"
+      - ".github/workflows/engineering-regression.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "track_option_positions.py"
+      - "freqtrade_paper_strategy.py"
+      - "signal_audit_checker.py"
+      - "tests/**"
+      - ".github/workflows/engineering-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile changed Python modules
+        run: python -m py_compile track_option_positions.py freqtrade_paper_strategy.py signal_audit_checker.py
+      - name: Run engineering regression tests
+        run: python -m unittest discover -s tests -v
