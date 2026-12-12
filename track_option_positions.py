@@ -40,6 +40,18 @@ def runner_trailing_floor(entry, tp1, tp2, peak, previous_trail=0.0, stage=3):
     milestone_floor = entry if stage <= 1 else (tp1 if stage == 2 else tp2)
     return max(float(previous_trail or 0.0), float(entry), float(milestone_floor), float(peak) * 0.85)
 
+def buy_option_levels_valid(entry, sl, tp1, tp2, tp3):
+    """Validate BUY-option premium levels in one contract and one currency unit."""
+    try:
+        values = [float(value) for value in (entry, sl, tp1, tp2, tp3)]
+    except (TypeError, ValueError, OverflowError):
+        return False
+    if not all(math.isfinite(value) for value in values):
+        return False
+    entry, sl, tp1, tp2, tp3 = values
+    return 0 < sl < entry < tp1 < tp2 < tp3
+
+
 def tighten_buy_option_stop(entry, existing_sl, candidate_sl):
     """Return a valid, monotonic BUY-option stop strictly below its entry."""
     entry = float(entry)
@@ -136,6 +148,19 @@ def main():
             mark=float(row.get("mark_price") or 0)
             underlying=float(payload.get("underlying") or 0)
             if mark<=0: raise RuntimeError("Premium unavailable")
+            # Never let an invalid/stale BUY-option stop reach the tracker or Telegram result logic.
+            risk_anchor = float(p.get("paper_entry_price") or p.get("entry") or 0)
+            if not buy_option_levels_valid(risk_anchor, p.get("sl"), p.get("tp1"), p.get("tp2"), p.get("tp3")):
+                if "legacy_invalid_risk_levels" not in p:
+                    p["legacy_invalid_risk_levels"] = {
+                        "entry": risk_anchor, "sl": p.get("sl"), "tp1": p.get("tp1"),
+                        "tp2": p.get("tp2"), "tp3": p.get("tp3")
+                    }
+                p.pop("risk_model", None)
+                p["sl"] = p["tp1"] = p["tp2"] = p["tp3"] = None
+                p["monitor_note"] = "Invalid BUY-option premium levels blocked; attempting safe risk-level rebuild. No trade-ready SL/TP is available."
+                changed = True
+                print(coin + " " + str(p.get("contract")) + ": invalid BUY-option risk levels blocked; attempting rebuild")
             # Migrate legacy fixed-percentage records to market-derived Delta-ATR levels.
             if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "DELTA_ATR_V1":
                 try:

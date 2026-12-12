@@ -20,6 +20,14 @@ class RiskStopGuardTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     tighten_buy_option_stop(100.0, 0.0, candidate)
 
+    def test_buy_option_levels_must_be_strictly_ordered(self):
+        from track_option_positions import buy_option_levels_valid
+        self.assertTrue(buy_option_levels_valid(100, 75, 125, 150, 175))
+        self.assertFalse(buy_option_levels_valid(100, 105, 125, 150, 175))
+        self.assertFalse(buy_option_levels_valid(100, 75, 100, 150, 175))
+        self.assertFalse(buy_option_levels_valid(100, 75, 125, 150, 150))
+        self.assertFalse(buy_option_levels_valid(100, None, 125, 150, 175))
+
 
 class SignalAuditCountTests(unittest.TestCase):
     def test_pending_and_blocked_records_are_not_resolved(self):
