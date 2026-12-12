@@ -11503,8 +11503,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-12T08:15:06.763103+00:00",
-    "last_premium": 1786.82475,
-    "last_checked": "2026-12-12T10:54:52.314251+00:00"
+    "last_premium": 1809.36772,
+    "last_checked": "2026-12-12T11:59:46.268107+00:00"
   },
   {
     "key": "ETH|ETH-13DEC26-1600-P|STRONG BUY PUT|1797062400000",
@@ -11545,8 +11545,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-12T08:15:11.518138+00:00",
-    "last_premium": 135.178575,
-    "last_checked": "2026-12-12T10:54:53.886025+00:00"
+    "last_premium": 133.81509,
+    "last_checked": "2026-12-12T11:59:47.879289+00:00"
   },
   {
     "key": "ETH|ETH-13DEC26-1440-P|STRONG BUY PUT|1797071400000",
@@ -11587,8 +11587,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-12T10:45:56.225906+00:00",
-    "last_premium": 3.799614,
-    "last_checked": "2026-12-12T10:54:53.886104+00:00"
+    "last_premium": 3.363658,
+    "last_checked": "2026-12-12T11:59:47.879360+00:00"
   },
   {
     "key": "BTC|BTC-13DEC26-47500-P|STRONG BUY PUT|1797075000000",
@@ -11616,18 +11616,31 @@
     "execution_venue": "NOT COINSWITCH",
     "accuracy_tracking_only": true,
     "entry": 286.0074,
-    "sl": 236.7252010714277,
-    "tp1": 359.93069839285846,
-    "tp2": 409.2128973214308,
-    "tp3": 483.1361957142892,
-    "delta": 0.42083,
+    "sl": 257.47811714285626,
+    "tp1": 387.52559928571566,
+    "tp2": 439.54459214285947,
+    "tp3": 517.5730814285752,
+    "delta": 0.4442,
     "delta_source": "LIVE_GREEKS",
-    "risk_unit": 49.2821989285723,
+    "risk_unit": 52.01899285714378,
     "risk_model": "DELTA_ATR_V1",
     "peak": 286.0074,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "ACTIVE",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-12T11:50:21.399877+00:00"
+    "created_at": "2026-12-12T11:50:21.399877+00:00",
+    "tracking_state": "LIVE_TRADE_TRACKING_PAPER",
+    "entry_confirmed": true,
+    "paper_entry_price": 309.49711,
+    "planned_sl": 257.47811714285626,
+    "planned_tp1": 387.52559928571566,
+    "planned_tp2": 439.54459214285947,
+    "planned_tp3": 517.5730814285752,
+    "entry_confirmed_at": "2026-12-12T11:59:47.879398+00:00",
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "entry_level_alerted": true,
+    "last_snapshot_bucket": "2026-12-12T11:55Z",
+    "last_premium": 285.68964,
+    "last_checked": "2026-12-12T11:59:47.879383+00:00"
   }
 ]
