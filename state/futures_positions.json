@@ -19788,5 +19788,27 @@
     "last_snapshot_price": null,
     "peak_favorable_price": 120.9,
     "trail_sl": null
+  },
+  {
+    "id": "HYPE-1797082200000",
+    "coin": "HYPE",
+    "symbol": "HYPEUSDT",
+    "market": "USDT_PERPETUAL",
+    "side": "BUY / LONG",
+    "entry": 60.222,
+    "sl": 59.995285714285714,
+    "tp1": 60.50539285714286,
+    "tp2": 60.788785714285716,
+    "tp3": 61.16664285714286,
+    "tp4": 61.733428571428576,
+    "atr": 0.18892857142857164,
+    "signal_candle": 1797082200000,
+    "created_at": "2026-12-12T13:52:10.302675+00:00",
+    "status": "ACTIVE",
+    "stage": 0,
+    "last_snapshot_bucket": null,
+    "last_snapshot_price": null,
+    "peak_favorable_price": 60.222,
+    "trail_sl": null
   }
 ]
