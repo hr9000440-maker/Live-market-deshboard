@@ -22,7 +22,7 @@ _OPTIONS_CACHE_TTL = 15
 # CoinSwitch public Futures V2 market-data stream. This connection is read-only:
 # no account actions, order endpoints, API secrets, or trading permissions are used.
 COINS = ("BTC", "ETH", "BNB", "ZEC")  # option-health/advisor supported set
-FUTURES_COINS = COINS + ("HYPE", "MNT")
+FUTURES_COINS = COINS + ("HYPE", "MNT", "ANT")
 SYMBOLS = {coin + "USDT": coin for coin in FUTURES_COINS}
 NAMESPACE = "/exchange_2"
 KLINE_EVENT = "FETCH_CANDLESTICK_CS_PRO"
@@ -1807,6 +1807,128 @@ def diagnostics_report():
 def health():
     return jsonify({"status": "ok", "service": "live-market-dashboard"})
 
+
+
+
+
+@app.get("/api/ant/technical")
+def ant_technical():
+    """Read-only ANT USDT perpetual technical snapshot; 1m is early context, not a trade trigger."""
+    interval = str(request.args.get("interval", "1m")).lower()
+    if interval not in ("1m", "15m"):
+        return jsonify({"error": "interval must be 1m or 15m"}), 400
+    now_ms = int(time.time() * 1000)
+    errors = []
+    rows = []
+    source = None
+    # Binance USD-M Futures is the primary ANT perpetual feed.
+    for host in ("https://fapi.binance.com", "https://fapi1.binance.com", "https://fapi2.binance.com"):
+        try:
+            payload = _fetch_json(
+                host + "/fapi/v1/klines?symbol=ANTUSDT&interval=" + interval + "&limit=120",
+                timeout=8, retries=1
+            )
+            if not isinstance(payload, list) or len(payload) < 35:
+                raise RuntimeError("insufficient ANT futures candles")
+            rows = [x for x in payload if isinstance(x, list) and len(x) >= 7 and int(x[6]) <= now_ms]
+            if len(rows) < 35:
+                raise RuntimeError("fewer than 35 closed ANT futures candles")
+            source = "Binance USD-M Futures"
+            break
+        except Exception as exc:
+            errors.append("Binance: " + str(exc)[:120])
+    if not rows:
+        try:
+            payload = _fetch_json(
+                "https://api.bybit.com/v5/market/kline?category=linear&symbol=ANTUSDT&interval="
+                + ("1" if interval == "1m" else "15") + "&limit=120",
+                timeout=8, retries=1
+            )
+            if payload.get("retCode") != 0:
+                raise RuntimeError(str(payload.get("retMsg", "Bybit response error")))
+            duration = 60000 if interval == "1m" else 900000
+            for x in (payload.get("result") or {}).get("list", []):
+                ts = int(x[0])
+                if ts + duration - 1 <= now_ms:
+                    rows.append([ts, x[1], x[2], x[3], x[4], x[5], ts + duration - 1])
+            rows.sort(key=lambda x: int(x[0]))
+            if len(rows) < 35:
+                raise RuntimeError("fewer than 35 closed ANT futures candles")
+            source = "Bybit USDT Perpetual"
+        except Exception as exc:
+            errors.append("Bybit: " + str(exc)[:120])
+    if not rows:
+        try:
+            payload = _fetch_json(
+                "https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=ANT_USDT&interval="
+                + interval + "&limit=120",
+                timeout=8, retries=1
+            )
+            for x in payload if isinstance(payload, list) else []:
+                if not isinstance(x, dict):
+                    continue
+                ts = int(x.get("t", 0)) * 1000
+                close_time = ts + (60000 if interval == "1m" else 900000) - 1
+                if close_time <= now_ms:
+                    rows.append([ts, x.get("o"), x.get("h"), x.get("l"), x.get("c"), x.get("v", 0), close_time])
+            rows.sort(key=lambda x: int(x[0]))
+            if len(rows) < 35:
+                raise RuntimeError("fewer than 35 closed ANT futures candles")
+            source = "Gate.io USDT Perpetual"
+        except Exception as exc:
+            errors.append("Gate.io: " + str(exc)[:120])
+    if not rows:
+        return jsonify({"error": "ANT perpetual futures data unavailable", "details": errors}), 502
+
+    candles = []
+    try:
+        for x in rows[-100:]:
+            op, high, low, close, volume = map(float, (x[1], x[2], x[3], x[4], x[5]))
+            if min(op, high, low, close) <= 0 or high < max(op, close, low) or low > min(op, close, high) or volume < 0:
+                continue
+            candles.append({"time": int(x[0]), "open": op, "high": high, "low": low,
+                            "close": close, "volume": volume})
+    except (TypeError, ValueError, OverflowError):
+        return jsonify({"error": "ANT candle data malformed", "source": source}), 502
+    if len(candles) < 35:
+        return jsonify({"error": "ANT candle history insufficient", "source": source}), 502
+
+    closes = [x["close"] for x in candles]
+    def calc_ema(values, period):
+        alpha = 2.0 / (period + 1.0)
+        result = values[0]
+        for value in values[1:]:
+            result = value * alpha + result * (1.0 - alpha)
+        return result
+    def calc_rsi(values, period=14):
+        changes = [values[i] - values[i - 1] for i in range(1, len(values))]
+        sample = changes[-period:]
+        gains = sum(max(v, 0.0) for v in sample) / period
+        losses = sum(max(-v, 0.0) for v in sample) / period
+        return 100.0 if losses == 0 else 100.0 - 100.0 / (1.0 + gains / losses)
+    ema9 = calc_ema(closes[-60:], 9)
+    ema26 = calc_ema(closes[-100:], 26)
+    # MACD is computed as the difference of EMA12/EMA26 over the available series.
+    fast_values, slow_values = [], []
+    for i in range(len(closes)):
+        fast_values.append(calc_ema(closes[:i + 1], 12))
+        slow_values.append(calc_ema(closes[:i + 1], 26))
+    macd_line = [a - b for a, b in zip(fast_values, slow_values)]
+    signal_line = calc_ema(macd_line[-60:], 9)
+    macd_value = macd_line[-1]
+    volume_avg = sum(x["volume"] for x in candles[-21:-1]) / 20.0
+    volume_ratio = candles[-1]["volume"] / volume_avg if volume_avg > 0 else None
+    rsi_value = calc_rsi(closes)
+    side = "BUY / LONG" if closes[-1] > ema9 > ema26 and rsi_value >= 50 and macd_value > signal_line else "SELL / SHORT" if closes[-1] < ema9 < ema26 and rsi_value <= 50 and macd_value < signal_line else "WAIT"
+    return jsonify({
+        "symbol": "ANTUSDT", "market": "USDT_PERPETUAL", "interval": interval,
+        "source": source, "updated_at": _utc_now(), "last_closed_candle": candles[-1]["time"],
+        "price": closes[-1], "ema9": ema9, "ema26": ema26, "rsi14": rsi_value,
+        "macd": macd_value, "macd_signal": signal_line, "macd_histogram": macd_value - signal_line,
+        "volume": candles[-1]["volume"], "volume_avg20": volume_avg, "volume_ratio": volume_ratio,
+        "direction": side, "candles": candles[-40:], "mode": "READ_ONLY_PAPER_SIGNAL",
+        "note": "1m is early direction only; wait for a completed 15m signal before considering a trade."
+    })
 
 
 @app.get("/api/backtest/klines/<symbol>")
