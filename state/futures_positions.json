@@ -19502,5 +19502,27 @@
     "last_snapshot_price": null,
     "peak_favorable_price": 0.2367,
     "trail_sl": null
+  },
+  {
+    "id": "ZEC-1797064200000",
+    "coin": "ZEC",
+    "symbol": "ZECUSDT",
+    "market": "USDT_PERPETUAL",
+    "side": "BUY / LONG",
+    "entry": 744.41,
+    "sl": 738.5917142857143,
+    "tp1": 751.6828571428571,
+    "tp2": 758.9557142857143,
+    "tp3": 768.6528571428571,
+    "tp4": 783.1985714285714,
+    "atr": 4.848571428571428,
+    "signal_candle": 1797064200000,
+    "created_at": "2026-12-12T08:47:42.923306+00:00",
+    "status": "ACTIVE",
+    "stage": 0,
+    "last_snapshot_bucket": null,
+    "last_snapshot_price": null,
+    "peak_favorable_price": 744.41,
+    "trail_sl": null
   }
 ]
