@@ -163,7 +163,7 @@ def main():
                 changed = True
                 print(coin + " " + str(p.get("contract")) + ": invalid BUY-option risk levels blocked; attempting rebuild")
             # Migrate legacy fixed-percentage records to market-derived Delta-ATR levels.
-            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "DELTA_ATR_V1":
+            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") not in ("DELTA_ATR_V1", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE"):
                 try:
                     signal_atr = float(p.get("signal_atr") or 0)
                 except (TypeError, ValueError):
@@ -432,7 +432,7 @@ def main():
             print("WARN "+coin+" "+str(p.get("contract"))+": "+str(e))
             # If a legacy record's quote endpoint is temporarily down, its stored
             # signal ATR and Delta are still enough to migrate risk levels safely.
-            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") != "DELTA_ATR_V1":
+            if p.get("signal_type") != "JACKPOT" and p.get("risk_model") not in ("DELTA_ATR_V1", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE"):
                 try:
                     signal_atr = float(p.get("signal_atr") or 0)
                     stored_delta = abs(float(p.get("delta") or 0))
