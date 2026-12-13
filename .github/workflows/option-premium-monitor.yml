@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: option-position-ledger
+  group: option-premium-monitor
   cancel-in-progress: false
 jobs:
   monitor:
@@ -36,15 +36,25 @@ jobs:
           if [[ -n "$(git status --porcelain state/option_positions.json)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add state/option_positions.json
-            git commit -m "Update option premium TP SL tracking state"
+            cp state/option_positions.json /tmp/local_option_positions.json
             for attempt in 1 2 3 4 5; do
-              git pull --rebase origin main
-              if git push; then
+              git fetch origin main
+              if ! git show origin/main:state/option_positions.json > /tmp/remote_option_positions.json 2>/dev/null; then
+                printf '[]\n' > /tmp/remote_option_positions.json
+              fi
+              python3 scripts/merge_option_positions.py /tmp/remote_option_positions.json /tmp/local_option_positions.json /tmp/merged_option_positions.json
+              git reset --hard origin/main
+              mkdir -p state
+              cp /tmp/merged_option_positions.json state/option_positions.json
+              if [[ -n "$(git status --porcelain state/option_positions.json)" ]]; then
+                git add state/option_positions.json
+                git commit -m "Merge option position ledger updates"
+              fi
+              if git push origin HEAD:main; then
                 exit 0
               fi
               sleep $((attempt * 2))
             done
-            echo "Could not publish option monitoring state after 5 retries"
+            echo "Could not publish merged option positions after 5 retries"
             exit 1
           fi
