@@ -1,5 +1,5 @@
 # Re-trigger futures scan and preserve the independent 15m signal schedule.
-name: Perpetual Futures 15m Movement Telegram Signals
+name: Perpetual Futures Four-Timeframe Movement Telegram Signals
 on:
   push:
     branches: [main]
@@ -29,7 +29,7 @@ jobs:
           path: signal_state.json
           key: futures-signal-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: futures-signal-state-
-      - name: Run completed 15m movement-first BTC ETH ZEC BNB SOL DOGE XRP HYPE MNT perpetual futures scanner
+      - name: Run completed 15m/1h/2h/4h weighted BTC ETH ZEC BNB SOL DOGE XRP HYPE MNT perpetual futures scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
