@@ -1458,34 +1458,30 @@ function notifyCryptoDataError(coin,message){
 }
 
 async function notifyTelegramCryptoSignal(s){
- // BTC/ETH are handled only by the option-premium alert above. Futures budget filter applies to BNB/ZEC/HYPE.
- if(!s||!['BNB','ZEC','HYPE','ANT'].includes(s.coin)||!s.side||s.side==='WAIT')return;
+ if(!s||s.side==='WAIT')return;
  const cfg=tgConfig();if(!cfg.token||!cfg.chatId)return;
+ if(s.earlyAlert){
+  const key='tgEarlyMovement_'+s.coin,stamp=String(s.candleTime||s.time||'')+'_'+s.side;
+  const tf=s.timeframes||{},summary=['4h','2h','1h','15m'].map(k=>k.toUpperCase()+' '+(tf[k]?.side||'N/A')).join(' | ');
+  const msg='👀 '+s.coin+' EARLY MOVEMENT ALERT — '+s.side+'\n'+summary+'\n15m ADX: '+fmt(s.adx)+' | weighted confidence: '+fmt(s.confidence)+'\nSL/TP अभी केवल market structure के प्रारंभिक स्तर हैं; यह trade-ready signal नहीं है।\nकोई order नहीं लगाया गया।';
+  sendTelegramDeduped(key,stamp,msg,e=>telegramStatus('Early movement alert failed: '+e.message));
+  return;
+ }
+ if(!s.strong)return;
+ // BTC/ETH options alerts remain separately quote-validated; futures budget filter applies to BNB/ZEC/HYPE.
+ if(['BTC','ETH'].includes(s.coin))return;
  let minCostINR;
  try{minCostINR=await telegramFuturesMinOrderINR(s.coin+'USDT',s.entry);}
  catch(e){telegramStatus('₹500 budget check: '+e.message+' — alert रोक दिया गया।');return;}
  if(minCostINR>TELEGRAM_BUDGET_INR)return;
  const alerts=[];
- // Send only when the fully closed 15m candle sets the signal direction.
- if(s.strong&&s.confirmedSide&&s.confirmedSide!=='WAIT'&&s.confirmedSide===s.side)alerts.push({type:'MOVEMENT 15M',side:s.side,entry:s.entry,sl:s.sl,t1:s.t1,t2:s.t2,t3:s.t3,reason:s.reason,rv:s.rv,e9:s.e9,e21:s.e21,time:s.time,candle:s.candleTime});
+ if(s.confirmedSide&&s.confirmedSide!=='WAIT'&&s.confirmedSide===s.side)alerts.push({type:'MARKET MOVEMENT 4TF',side:s.side,entry:s.entry,sl:s.sl,t1:s.t1,t2:s.t2,t3:s.t3,reason:s.reason,rv:s.rv,e9:s.e9,e21:s.e21,time:s.time,candle:s.candleTime});
  alerts.forEach(a=>{
   const stamp=String(a.candle)+'_'+a.side+'_'+a.type;
   const key='tgCryptoSignal_'+s.coin+'_'+a.type.replace(/[^A-Z0-9]/gi,'');
-  const dir=(s.coin==='BTC'||s.coin==='ETH')?(a.side==='BUY / LONG'?'🟢 BUY CALL':'🔴 BUY PUT'):(a.side==='BUY / LONG'?'🟢 BUY / LONG':'🔴 SELL / SHORT');
-  const msg='🚨 CRYPTO '+a.type+' SIGNAL\n'+
-   'Coin: '+s.coin+'\n'+
-   'Signal: '+dir+'\n'+
-   'Entry: '+fmt(a.entry)+'\n'+
-   '🛑 SL: '+fmt(a.sl)+'\n'+
-   '🎯 TP1: '+fmt(a.t1)+'\n'+
-   '🎯 TP2: '+fmt(a.t2)+'\n'+
-   '🎯 TP3: '+fmt(a.t3)+'\n'+
-   'RSI: '+fmt(a.rv)+'\n'+
-   'EMA9: '+fmt(a.e9)+'\n'+
-   'EMA21: '+fmt(a.e21)+'\n'+
-   'Time: '+(a.time||new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+'\n'+
-   'Reason: '+(a.reason||'15m movement signal')+'\n'+
-   '⚠️ Signal only — automatic order नहीं।';
+  const dir=a.side==='BUY / LONG'?'🟢 BUY / LONG':'🔴 SELL / SHORT';
+  const tf=s.timeframes||{},summary=['4h','2h','1h','15m'].map(k=>k.toUpperCase()+' '+(tf[k]?.side||'N/A')).join(' | ');
+  const msg='🚨 CRYPTO '+a.type+' SIGNAL\nCoin: '+s.coin+'\nSignal: '+dir+'\nEntry: '+fmt(a.entry)+'\n🛑 Market-structure SL: '+fmt(a.sl)+'\n🎯 Market TP1: '+fmt(a.t1)+'\n🎯 Market TP2: '+fmt(a.t2)+'\n🎯 Market TP3: '+fmt(a.t3)+'\n'+summary+'\nWeighted confidence: '+fmt(s.confidence)+' | ADX: '+fmt(s.adx)+'\nSignal only — automatic order नहीं।';
   sendTelegramDeduped(key,stamp,msg,e=>telegramStatus('Signal alert भेजने में error: '+e.message));
  });
 }
