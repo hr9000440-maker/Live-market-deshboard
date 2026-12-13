@@ -1,7 +1,10 @@
-name: Eight Coin 5m Movement Telegram Signals
+name: Eight Coin 15m Movement Telegram Signals
 
-# Signals use completed 15m Spot candles only. The five-minute cron is polling cadence, not a signal timeframe.
+# Signals use completed 15m Spot candles. The 1H trend is context only, never a confirmation gate.
 on:
+  schedule:
+    - cron: '2,17,32,47 * * * *'
+      timezone: 'Asia/Kolkata'
   workflow_dispatch:
 
 permissions:
@@ -37,7 +40,7 @@ jobs:
           });
           console.log('Validated ' + blocks.length + ' inline JavaScript block(s).');
           NODE
-      - name: Fetch completed 5m candles and send Telegram alerts
+      - name: Fetch completed 15m candles and send Telegram alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAMBOTTOKAN: ${{ secrets.TELEGRAMBOTTOKAN }}
