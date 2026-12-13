@@ -1172,7 +1172,8 @@ function combineMarketTimeframes(states){
  const total=buy+sell,weightedSide=buy>sell?'BUY':sell>buy?'SELL':'NEUTRAL',confidence=total?Math.max(buy,sell)/total:0.5;
  const entrySide=states['15m'].side,htfSupport=['4h','2h','1h'].reduce((sum,tf)=>sum+(states[tf].side===weightedSide?weights[tf]:0),0);
  let side='WAIT',signalClass='NO_TRADE';
- if(weightedSide!=='NEUTRAL'&&entrySide===weightedSide&&confidence>=0.57&&htfSupport>=2){side=weightedSide;signalClass='STRONG';}
+ const allAligned=weightedSide!=='NEUTRAL'&&Object.keys(weights).every(tf=>states[tf].side===weightedSide);
+ if(allAligned&&entrySide===weightedSide&&confidence>=0.57){side=weightedSide;signalClass='STRONG';}
  else if(['BUY','SELL'].includes(entrySide)&&(weightedSide===entrySide||confidence<0.57)){side=entrySide;signalClass='EARLY';}
  return {side,signalClass,confidence,states,weightedBuy:buy,weightedSell:sell};
 }
