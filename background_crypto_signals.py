@@ -274,7 +274,7 @@ def main():
            f"Market-structure TP3: {chosen['tp3']:.8g}\nRunner reference: {chosen['tp4']:.8g}\n"
            f"ATR 14: {chosen['atr']:.8g} | 15m move vs previous close: {chosen['move_pct']:.3f}%\n"
            f"RSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\n"
-           f"1H direction (4H/2H also weighted): {chosen['market_bias_1h']}\nClosed 15m candle UTC: {chosen['candle']}\n"
+           f"4H/2H/1H/15M: {chosen['timeframes']['4h']['side']}/{chosen['timeframes']['2h']['side']}/{chosen['timeframes']['1h']['side']}/{chosen['timeframes']['15m']['side']}\nWeighted confidence: {chosen['confidence']:.2f} | ADX 15m: {chosen['adx']:.1f}\nClosed 15m candle UTC: {chosen['candle']}\n"
            + format_gammaflip_context(coin, chosen['entry']) + "\n"
            "SL/TP are based on market pivots and live volatility, not fixed percentages or fixed ATR multiples. Signal only; no orders." + budget_warning)
       one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
