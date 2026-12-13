@@ -11821,7 +11821,7 @@
       "tp3": 811.7197885714304
     },
     "monitor_note": "Invalid BUY-option premium levels blocked; attempting safe risk-level rebuild. No trade-ready SL/TP is available.",
-    "last_data_warning_at": "2026-12-13T16:17:00.695188+00:00"
+    "last_data_warning_at": "2026-12-13T16:21:13.822656+00:00"
   },
   {
     "key": "JACKPOT|ETH|ETH-14DEC26-1480-C|REVERSAL BUY CALL|1797087900000",
@@ -11879,7 +11879,7 @@
       "tp3": 22.998313828571522
     },
     "monitor_note": "Invalid BUY-option premium levels blocked; attempting safe risk-level rebuild. No trade-ready SL/TP is available.",
-    "last_data_warning_at": "2026-12-13T16:17:02.512079+00:00"
+    "last_data_warning_at": "2026-12-13T16:21:21.018582+00:00"
   },
   {
     "key": "BTC|BTC-13DEC26-47500-C|STRONG BUY CALL|1797091200000",
@@ -12895,8 +12895,8 @@
     "status": "PENDING_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-13T12:36:33.497167+00:00",
-    "last_premium": 14.761400000000002,
-    "last_checked": "2026-12-13T16:17:02.512172+00:00"
+    "last_premium": 16.214879999999997,
+    "last_checked": "2026-12-13T16:21:21.018671+00:00"
   },
   {
     "key": "BTC|BTC-14DEC26-47000-C|STRONG BUY CALL|1797173100000",
@@ -12975,7 +12975,7 @@
     "tp3": 584.729599714286,
     "peak": 334.13163,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "STOPPED",
     "alert_status": "TRADE READY",
     "quality_checks": {
       "spread_ok": true,
@@ -12984,11 +12984,20 @@
       "open_interest_available": true,
       "volume_available": true
     },
-    "tracking_state": "WAITING_FOR_PAPER_ENTRY_LEVEL",
-    "entry_confirmed": false,
+    "tracking_state": "LIVE_TRADE_TRACKING_PAPER",
+    "entry_confirmed": true,
     "created_at": "2026-12-13T15:53:48.538699+00:00",
-    "last_premium": 263.02891999999997,
-    "last_checked": "2026-12-13T16:17:02.512267+00:00",
-    "monitor_state": "WAITING_FOR_ENTRY_LEVEL"
+    "last_premium": 286.41450000000003,
+    "last_checked": "2026-12-13T16:21:21.018705+00:00",
+    "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
+    "paper_entry_price": 334.15025,
+    "planned_sl": 296.94463535714283,
+    "planned_tp1": 428.1058686428572,
+    "planned_tp2": 490.75536107142875,
+    "planned_tp3": 584.729599714286,
+    "entry_confirmed_at": "2026-12-13T16:21:21.018713+00:00",
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "entry_level_alerted": true,
+    "risk_stage": 3
   }
 ]
