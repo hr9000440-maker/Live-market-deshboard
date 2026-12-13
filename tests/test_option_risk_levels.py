@@ -3,32 +3,30 @@ import unittest
 from options_strong_signals import market_risk_levels
 
 
-class DeltaAtrRiskLevelTests(unittest.TestCase):
-    def test_configured_levels_use_underlying_atr_times_delta(self):
-        levels = market_risk_levels(100.0, 12.0, 0.50)
+class MarketStructureOptionRiskTests(unittest.TestCase):
+    def test_levels_map_underlying_pivots_by_live_delta(self):
+        structure = {"sl": 90.0, "tp1": 110.0, "tp2": 120.0, "tp3": 140.0}
+        levels = market_risk_levels(100.0, 12.0, 0.50, structure, 100.0)
         self.assertIsNotNone(levels)
-        self.assertAlmostEqual(levels["sl"], 94.0)
-        self.assertAlmostEqual(levels["tp1"], 109.0)
-        self.assertAlmostEqual(levels["tp2"], 115.0)
-        self.assertAlmostEqual(levels["tp3"], 124.0)
-        self.assertLess(levels["sl"], 100.0)
-        self.assertLess(100.0, levels["tp1"])
-        self.assertLess(levels["tp1"], levels["tp2"])
-        self.assertLess(levels["tp2"], levels["tp3"])
+        self.assertEqual(levels["sl"], 95.0)
+        self.assertEqual(levels["tp1"], 105.0)
+        self.assertEqual(levels["tp2"], 110.0)
+        self.assertEqual(levels["tp3"], 120.0)
+        self.assertEqual(levels["risk_unit"], 5.0)
 
-    def test_call_and_put_use_their_own_delta_for_risk(self):
-        # Direction selects the contract; premium risk levels are identical
-        # for BUY CALL and BUY PUT once the selected contract's entry is known.
-        call = market_risk_levels(240.0, 18.0, 0.42)
-        put = market_risk_levels(240.0, 18.0, 0.61)
-        self.assertEqual([call["sl"], call["tp1"], call["tp2"], call["tp3"]],
-                         [232.44, 251.34, 258.9, 270.24])
-        self.assertEqual([put["sl"], put["tp1"], put["tp2"], put["tp3"]],
-                         [229.02, 256.47, 267.45, 283.92])
-        self.assertNotEqual(call["risk_unit"], put["risk_unit"])
+    def test_call_and_put_map_their_underlying_structure_separately(self):
+        call = market_risk_levels(240.0, 18.0, 0.42,
+            {"sl": 100.0, "tp1": 300.0, "tp2": 340.0, "tp3": 400.0}, 200.0)
+        put = market_risk_levels(240.0, 18.0, 0.61,
+            {"sl": 300.0, "tp1": 150.0, "tp2": 120.0, "tp3": 80.0}, 200.0)
+        self.assertEqual(call["sl"], 198.0)
+        self.assertEqual(call["tp1"], 282.0)
+        self.assertEqual(put["sl"], 179.0)
+        self.assertEqual(put["tp1"], 270.5)
 
-    def test_invalid_inputs_fail_closed(self):
-        for args in ((0, 10, 0.5), (100, 0, 0.5), (100, 10, 0), (100, 10, 1.1)):
+    def test_missing_or_invalid_structure_fails_closed(self):
+        for args in ((100, 12, 0.5, None, 100), (100, 12, 0.5, {}, 100),
+                     (100, 12, 0, {"sl":90,"tp1":110,"tp2":120,"tp3":130}, 100)):
             self.assertIsNone(market_risk_levels(*args))
 
 
