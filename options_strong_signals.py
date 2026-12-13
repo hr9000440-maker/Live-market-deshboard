@@ -515,8 +515,21 @@ def main():
         try:
             signal = confirmed_signal(coin)
             if not signal["direction"]:
-                no_signal_reasons.append(coin + ": 15m direction conditions not met")
-                print(coin + ": no directional 15m movement in the latest closed candle")
+                if signal.get("early_direction"):
+                    early_key = "EARLY|" + coin + "|" + str(signal["early_direction"])
+                    early_stamp = str(signal["candle_time"])
+                    if state.get(early_key) != early_stamp:
+                        tf = signal["timeframes"]
+                        telegram(
+                            f"👀 {coin} OPTION EARLY MOVEMENT ALERT — {signal['early_direction']}\n"
+                            f"4H {tf['4h']['side']} | 2H {tf['2h']['side']} | 1H {tf['1h']['side']} | 15M {tf['15m']['side']}\n"
+                            f"15m ADX {signal['adx']:.1f} | weighted confidence {signal['confidence']:.2f}\n"
+                            "यह सूचना है, trade-ready option entry नहीं। Premium/chain की पुष्टि बाकी है; कोई order नहीं लगाया गया."
+                        )
+                        state[early_key] = early_stamp
+                        save_state(state)
+                no_signal_reasons.append(coin + ": no strong weighted multi-timeframe direction")
+                print(coin + ": no trade-ready direction; early alert checked")
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             source = str(payload.get("source") or "")
@@ -537,8 +550,8 @@ def main():
                          else "Estimated premium value: unavailable (lot metadata missing)")
             quote_source = str(payload.get("source") or "unknown")
             warnings = []
-            if signal["adx"] < 20:
-                warnings.append("ADX 20 से कम: trend कमजोर")
+            if signal["adx"] <= 25:
+                warnings.append("ADX 25 या कम: trend strength सीमित; ADX दिशा नहीं बताता")
             if signal["volume_ratio"] < 1:
                 warnings.append("Volume average से कम: participation कमजोर")
             if ("CALL" in signal["direction"] and signal["macd_hist"] <= 0) or ("PUT" in signal["direction"] and signal["macd_hist"] >= 0):
@@ -557,7 +570,7 @@ def main():
                 + f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD | Spread: {option['spread']*100:.2f}%\n"
                 + f"Delta: {option['delta']:.4f} ({option['delta_source']}) | Risk unit: {option['risk_unit']:.4f} USD\n"
                 + f"RSI: {signal['rsi']:.1f} | ADX: {signal['adx']:.1f} | Volume: {signal['volume_ratio']:.2f}x\n"
-                + f"MACD histogram: {signal['macd_hist']:.4f} | 1H direction (context only): {signal['market_bias_1h']}\n"
+                + f"MACD histogram: {signal['macd_hist']:.4f} | 4H/2H/1H weighted context: {signal['market_bias_1h']}\n"
                 + f"Option feed: {quote_source} — reference/paper tracking only; CoinSwitch execution not verified.\n"
                 + format_gammaflip_context(coin, underlying) + "\n"
                 + f"Confirmation: {confirmation}\n"
