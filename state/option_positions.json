@@ -12951,5 +12951,41 @@
     "last_snapshot_bucket": "2026-12-13T15:05Z",
     "last_premium": 1079.925525,
     "last_checked": "2026-12-13T15:08:50.309074+00:00"
+  },
+  {
+    "key": "JACKPOT|BTC|BTC-14DEC26-47500-P|REVERSAL BUY PUT|1797176700000",
+    "signal_key": "JACKPOT|BTC|BTC-14DEC26-47500-P|REVERSAL BUY PUT",
+    "signal_candle_time": "1797176700000",
+    "signal_type": "JACKPOT",
+    "entry_timeframe": "5m",
+    "sl_timeframe": "5m",
+    "tp_timeframe": "15m",
+    "sl_risk_unit": 37.186994642857144,
+    "tp_risk_unit": 62.64949242857151,
+    "coin": "BTC",
+    "contract": "BTC-14DEC26-47500-P",
+    "source": "Deribit public options API",
+    "entry": 334.13163,
+    "premium_inr": 31742.504849999998,
+    "gamma": 0.00036,
+    "delta": 0.40913,
+    "sl": 296.94463535714283,
+    "tp1": 428.1058686428572,
+    "tp2": 490.75536107142875,
+    "tp3": 584.729599714286,
+    "peak": 334.13163,
+    "stage": 0,
+    "status": "PENDING_ENTRY",
+    "alert_status": "TRADE READY",
+    "quality_checks": {
+      "spread_ok": true,
+      "gamma_available": true,
+      "delta_valid": true,
+      "open_interest_available": true,
+      "volume_available": true
+    },
+    "tracking_state": "WAITING_FOR_PAPER_ENTRY_LEVEL",
+    "entry_confirmed": false,
+    "created_at": "2026-12-13T15:53:48.538699+00:00"
   }
 ]
