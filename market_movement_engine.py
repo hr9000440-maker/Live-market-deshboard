@@ -211,7 +211,7 @@ def market_structure_levels(rows, side, entry=None):
         stop = min(above) + 0.12*atr if above else price + 1.15*atr
         targets = below[:4]
         cursor = targets[-1] if targets else price
-        while len(targets) < 3:
+        while len(targets) < 4:
             cursor = min(cursor - 0.9*atr, price - 0.9*atr)
             targets.append(cursor)
     # Keep targets in travel order and stop on the protective side.
@@ -225,7 +225,7 @@ def market_structure_levels(rows, side, entry=None):
         targets = sorted(set(x for x in targets if x < price), reverse=True)
         while len(targets) < 3:
             targets.append((targets[-1] if targets else price) - 0.9*atr)
-        targets = targets[:3]
+        targets = targets[:4]
         stop = max(stop, price + max(atr*0.05, 1e-12))
     return {"sl": stop, "tp1": targets[0], "tp2": targets[1], "tp3": targets[2], "tp4": targets[3],
             "atr": atr, "support": max(supports) if supports else None,
