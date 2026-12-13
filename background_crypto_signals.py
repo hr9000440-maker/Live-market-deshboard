@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json, os, urllib.request
 from gammaflip_public import format_gammaflip_context
+from market_movement_engine import multi_timeframe_signal, market_structure_levels
 COINS = ["BTC", "ETH", "ZEC", "BNB", "SOL", "DOGE", "XRP", "HYPE", "MNT", "ANT"]
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
@@ -15,11 +16,11 @@ def save_state():
 
 def candles(symbol, interval="15m"):
     """\nThe futures signal scan is independent from option scanning and keeps its own 15m closed-candle schedule.Return completed perpetual-futures candles for the requested timeframe."""
-    if interval not in ("15m", "1h"):
+    if interval not in ("15m", "1h", "2h", "4h"):
         raise ValueError("Unsupported futures interval: " + str(interval))
     pair = symbol + "USDT"
-    duration_ms = 900000 if interval == "15m" else 3600000
-    bybit_interval = "15" if interval == "15m" else "60"
+    duration_ms = {"15m":900000,"1h":3600000,"2h":7200000,"4h":14400000}[interval]
+    bybit_interval = {"15m":"15","1h":"60","2h":"120","4h":"240"}[interval]
     gate_interval = interval
     errors = []
     # Prefer the dashboard's verified CoinSwitch Futures V2 feed for MNT 15m candles.
@@ -152,40 +153,34 @@ def minimum_order_cost_inr(coin, entry):
     return minimum_usd*USD_INR_BUFFER
 
 def analyze(coin):
-    rows=candles(coin, "15m")
-    c=[float(x[4]) for x in rows]
-    o=[float(x[1]) for x in rows]; h=[float(x[2]) for x in rows]; l=[float(x[3]) for x in rows]
-    e9=ema(c[-30:],9); e21=ema(c[-50:],21); rv=rsi(c); entry=c[-1]
-    try:
-        hourly_bias=hourly_market_bias(coin)
-    except Exception as exc:
-        hourly_bias={"direction":"UNAVAILABLE"}
-        print(f"{coin}: 1H trend context unavailable; 15m futures signal continues: {str(exc)[:120]}")
-    tr=[max(h[i]-l[i],abs(h[i]-c[i-1]),abs(l[i]-c[i-1])) for i in range(max(1,len(rows)-14),len(rows))]
-    atr=sum(tr)/max(1,len(tr)); side="WAIT"
-    previous_close=c[-2]
-    # Quality-first completed 15m futures signal. Avoid buying exhausted RSI spikes
-    # and shorting exhausted sell-offs; 1H is informational only, never a gate.
-    candle_range=max(h[-1]-l[-1],1e-12)
-    body_ratio=abs(c[-1]-o[-1])/candle_range
-    bullish=(entry>o[-1] and entry>previous_close and entry>e9>e21
-             and 50<=rv<=68 and body_ratio>=0.25)
-    bearish=(entry<o[-1] and entry<previous_close and entry<e9<e21
-             and 32<=rv<=50 and body_ratio>=0.25)
-    if bullish: side="BUY / LONG"
-    elif bearish: side="SELL / SHORT"
-    direction=1 if side=="BUY / LONG" else -1 if side=="SELL / SHORT" else 0
-    # ATR projections: several progressively wider targets plus an open runner.
-    # These are estimates, not guaranteed fills; the market can reverse before any target.
-    sl=entry-direction*1.2*atr if direction else None
-    tp1=entry+direction*1.5*atr if direction else None
-    tp2=entry+direction*3.0*atr if direction else None
-    tp3=entry+direction*5.0*atr if direction else None
-    tp4=entry+direction*8.0*atr if direction else None
-    return {"side":side,"entry":entry,"sl":sl,"tp1":tp1,"tp2":tp2,"tp3":tp3,"tp4":tp4,
-      "atr":atr,"move_pct":((entry-previous_close)/max(previous_close,1e-12))*100,
-      "rsi":rv,"ema9":e9,"ema21":e21,"open":o[-1],"previous_close":previous_close,
-      "candle":int(rows[-1][0]),"interval":"15m","market_bias_1h":hourly_bias["direction"]}
+    """Weighted multi-timeframe movement read; indicators are evidence, not hard gates."""
+    candles_by_tf = {tf: candles(coin, tf) for tf in ("15m", "1h", "2h", "4h")}
+    movement = multi_timeframe_signal(candles_by_tf)
+    rows = candles_by_tf["15m"]
+    closes = [float(x[4]) for x in rows]
+    opens = [float(x[1]) for x in rows]
+    entry, previous_close = closes[-1], closes[-2]
+    side, signal_class = movement["side"], movement["signal_class"]
+    side_for_levels = side if side in ("BUY", "SELL") else movement["timeframes"]["15m"]["side"]
+    levels = market_structure_levels(rows, side_for_levels, entry) if side_for_levels in ("BUY", "SELL") else None
+    tradable = signal_class == "STRONG" and side in ("BUY", "SELL")
+    early = signal_class == "EARLY" and side in ("BUY", "SELL")
+    return {
+      "side": ("BUY / LONG" if side == "BUY" else "SELL / SHORT") if tradable else "WAIT",
+      "movement_side": side, "signal_class": signal_class, "early_alert": early,
+      "entry": entry, "sl": levels["sl"] if levels else None,
+      "tp1": levels["tp1"] if levels else None, "tp2": levels["tp2"] if levels else None,
+      "tp3": levels["tp3"] if levels else None, "tp4": levels["tp3"] if levels else None,
+      "atr": levels["atr"] if levels else movement["timeframes"]["15m"]["atr"],
+      "move_pct": ((entry-previous_close)/max(previous_close,1e-12))*100,
+      "rsi": movement["timeframes"]["15m"]["rsi"],
+      "ema9": movement["timeframes"]["15m"]["ema9"], "ema21": movement["timeframes"]["15m"]["ema21"],
+      "open": opens[-1], "previous_close": previous_close, "candle": int(rows[-1][0]),
+      "interval": "15m", "market_bias_1h": movement["timeframes"]["1h"]["side"],
+      "market_levels_method": levels["method"] if levels else "UNAVAILABLE",
+      "timeframes": movement["timeframes"], "confidence": movement["confidence"],
+      "adx": movement["timeframes"]["15m"]["adx"],
+    }
 
 def send(msg):
     names = ("TELEGRAM_BOT_TOKEN", "TELEGRAMBOTTOKAN", "TELEGRAM_BOT_TOKAN", "TELEGRAM_BOT_FATHER")
