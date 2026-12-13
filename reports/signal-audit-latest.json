@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-13T16:45:41.778812+00:00",
+  "generated_at_utc": "2026-12-13T18:04:48.933418+00:00",
   "total_signals": 269,
   "status_counts": {
     "STOPPED": 149,
@@ -7,7 +7,8 @@
     "TARGET_HIT": 9,
     "EXPIRED": 16,
     "EXPIRED_BEFORE_ENTRY": 75,
-    "RISK_LEVELS_UNAVAILABLE": 3
+    "RISK_LEVELS_UNAVAILABLE": 2,
+    "PENDING_ENTRY": 1
   },
   "active_signals": 0,
   "closed_or_resolved_signals": 266,
@@ -32,7 +33,8 @@
       "EXPIRED": 5,
       "TRAIL_STOPPED": 9,
       "EXPIRED_BEFORE_ENTRY": 36,
-      "RISK_LEVELS_UNAVAILABLE": 2
+      "RISK_LEVELS_UNAVAILABLE": 1,
+      "PENDING_ENTRY": 1
     }
   },
   "positions": [
@@ -6956,13 +6958,13 @@
       "coin": "ETH",
       "contract": "ETH-14DEC26-1480-P",
       "direction": "STRONG BUY PUT",
-      "status": "RISK_LEVELS_UNAVAILABLE",
+      "status": "PENDING_ENTRY",
       "stage": 0,
       "entry": 23.5296,
       "peak": 23.5296,
-      "last_premium": 19.104149999999997,
+      "last_premium": 16.935705000000002,
       "max_favorable_pct": 0.0,
-      "last_mark_pct": -18.81,
+      "last_mark_pct": -28.02,
       "signal_time": "2026-12-13T12:36:33.497167+00:00",
       "has_quality_metrics": true,
       "rsi": 36.273719656231656,
