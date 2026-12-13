@@ -12867,12 +12867,12 @@
     "entry": 23.5296,
     "execution_venue": "NOT COINSWITCH",
     "key": "ETH|ETH-14DEC26-1480-P|STRONG BUY PUT|1797164100000",
-    "last_checked": "2026-12-13T16:37:09.918147+00:00",
+    "last_checked": "2026-12-13T16:45:31.684Z",
     "last_premium": 19.104149999999997,
     "market_candle_time": 1797164100000,
     "market_data_source": "KuCoin Spot 15m completed 15m",
     "market_signal": "STRONG BUY PUT",
-    "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
+    "monitor_state": "LEGACY_FIXED_MULTIPLE_RISK_DISABLED",
     "peak": 23.5296,
     "risk_model": "DELTA_ATR_V1",
     "risk_unit": 3.007004000000007,
@@ -12894,10 +12894,11 @@
     "sl": 20.522595999999993,
     "source": "Deribit public options API",
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "RISK_LEVELS_UNAVAILABLE",
     "tp1": 28.04010600000001,
     "tp2": 31.047110000000018,
-    "tp3": 35.557616000000024
+    "tp3": 35.557616000000024,
+    "monitor_note": "Pending paper signal created under the retired fixed Delta-ATR target model; excluded from active tracking so new market-structure rules apply consistently."
   },
   {
     "accuracy_tracking_only": true,
