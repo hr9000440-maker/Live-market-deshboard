@@ -78,18 +78,35 @@ def _adx_di(highs, lows, closes, period=14):
 
 
 def _supertrend_side(highs, lows, closes, atr):
-    if not closes or atr <= 0:
+    """Calculate Supertrend direction from final bands and a Wilder-style ATR series."""
+    if len(closes) < 2 or atr <= 0:
         return "NEUTRAL"
-    # Directional approximation using the latest close against the prior band.
-    midpoint = (float(highs[-2]) + float(lows[-2])) / 2.0 if len(closes) > 1 else (float(highs[-1])+float(lows[-1]))/2
-    prior_close = float(closes[-2]) if len(closes) > 1 else float(closes[-1])
-    upper, lower = midpoint + 3.0*atr, midpoint - 3.0*atr
-    if float(closes[-1]) > upper or (float(closes[-1]) > midpoint and prior_close >= midpoint):
-        return "BUY"
-    if float(closes[-1]) < lower or (float(closes[-1]) < midpoint and prior_close <= midpoint):
-        return "SELL"
-    return "NEUTRAL"
-
+    trs = _true_ranges(highs, lows, closes)
+    period = 14
+    seed = sum(trs[:period]) / min(period, len(trs))
+    atr_values = []
+    current = seed
+    for i, tr in enumerate(trs):
+        if i >= period:
+            current = (current * (period - 1) + tr) / period
+        atr_values.append(current)
+    upper, lower = [], []
+    direction = 1
+    for i, close in enumerate(closes):
+        midpoint = (float(highs[i]) + float(lows[i])) / 2.0
+        raw_upper = midpoint + 3.0 * atr_values[i]
+        raw_lower = midpoint - 3.0 * atr_values[i]
+        if i == 0:
+            upper.append(raw_upper)
+            lower.append(raw_lower)
+            continue
+        upper.append(raw_upper if raw_upper < upper[i-1] or float(closes[i-1]) > upper[i-1] else upper[i-1])
+        lower.append(raw_lower if raw_lower > lower[i-1] or float(closes[i-1]) < lower[i-1] else lower[i-1])
+        if direction < 0 and float(close) > upper[i]:
+            direction = 1
+        elif direction > 0 and float(close) < lower[i]:
+            direction = -1
+    return "BUY" if direction > 0 else "SELL"
 
 def analyze_rows(rows):
     """Rows are standard exchange kline arrays [ts, open, high, low, close, volume, ...]."""
@@ -130,6 +147,9 @@ def analyze_rows(rows):
     elif st == "SELL": bear += 1.0
     if pdi > mdi: bull += 1.5
     elif mdi > pdi: bear += 1.5
+    if adx > 25.0:
+        if pdi > mdi: bull += 0.5
+        elif mdi > pdi: bear += 0.5
     if price > vwap: bull += 0.75
     elif price < vwap: bear += 0.75
     if price > prior_high: bull += 1.0
