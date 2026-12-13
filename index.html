@@ -2020,7 +2020,7 @@ async function loadFingerprintSecurity(){
   }
   status.textContent='Connecting…';
   const module=await import('https://fpjscdn.net/v4/'+encodeURIComponent(cfg.public_api_key));
-  const agent=await module.start();
+  const agent=await module.start({region:'ap'});
   const result=await agent.get();
   const visitorId=result.visitor_id||result.visitorId;
   visitor.textContent=visitorId?String(visitorId).slice(0,18)+'…':'Unavailable';
