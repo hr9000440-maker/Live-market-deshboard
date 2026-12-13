@@ -11821,7 +11821,7 @@
       "tp3": 811.7197885714304
     },
     "monitor_note": "Invalid BUY-option premium levels blocked; attempting safe risk-level rebuild. No trade-ready SL/TP is available.",
-    "last_data_warning_at": "2026-12-13T08:34:49.320880+00:00"
+    "last_data_warning_at": "2026-12-13T10:04:11.907869+00:00"
   },
   {
     "key": "JACKPOT|ETH|ETH-14DEC26-1480-C|REVERSAL BUY CALL|1797087900000",
@@ -11879,7 +11879,7 @@
       "tp3": 22.998313828571522
     },
     "monitor_note": "Invalid BUY-option premium levels blocked; attempting safe risk-level rebuild. No trade-ready SL/TP is available.",
-    "last_data_warning_at": "2026-12-13T08:34:50.816923+00:00"
+    "last_data_warning_at": "2026-12-13T10:04:13.503468+00:00"
   },
   {
     "key": "BTC|BTC-13DEC26-47500-C|STRONG BUY CALL|1797091200000",
@@ -12721,7 +12721,7 @@
     "tp3": 21.81772902857142,
     "peak": 14.831800000000001,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "ACTIVE",
     "alert_status": "TRADE READY",
     "quality_checks": {
       "spread_ok": true,
@@ -12730,8 +12730,19 @@
       "open_interest_available": true,
       "volume_available": true
     },
-    "tracking_state": "WAITING_FOR_PAPER_ENTRY_LEVEL",
-    "entry_confirmed": false,
-    "created_at": "2026-12-13T10:01:22.353817+00:00"
+    "tracking_state": "LIVE_TRADE_TRACKING_PAPER",
+    "entry_confirmed": true,
+    "created_at": "2026-12-13T10:01:22.353817+00:00",
+    "paper_entry_price": 14.8366,
+    "planned_sl": 13.928000414285721,
+    "planned_tp1": 17.45152338571428,
+    "planned_tp2": 19.198005642857137,
+    "planned_tp3": 21.81772902857142,
+    "entry_confirmed_at": "2026-12-13T10:04:13.503554+00:00",
+    "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
+    "entry_level_alerted": true,
+    "last_snapshot_bucket": "2026-12-13T10:00Z",
+    "last_premium": 14.09477,
+    "last_checked": "2026-12-13T10:04:13.503542+00:00"
   }
 ]
