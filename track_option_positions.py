@@ -157,8 +157,16 @@ def main():
                         "entry": risk_anchor, "sl": p.get("sl"), "tp1": p.get("tp1"),
                         "tp2": p.get("tp2"), "tp3": p.get("tp3")
                     }
-                p.pop("risk_model", None)
                 p["sl"] = p["tp1"] = p["tp2"] = p["tp3"] = None
+                if p.get("signal_type") == "JACKPOT":
+                    p["status"] = "RISK_LEVELS_UNAVAILABLE"
+                    p["monitor_state"] = "LEGACY_JACKPOT_MARKET_LEVELS_UNAVAILABLE"
+                    p["monitor_note"] = "Historical Jackpot record has no valid market-structure SL/TP; it is excluded from active paper tracking."
+                    p["last_checked"] = datetime.now(timezone.utc).isoformat()
+                    changed = True
+                    print(coin + " " + str(p.get("contract")) + ": legacy Jackpot risk levels unavailable; marked non-active")
+                    continue
+                p.pop("risk_model", None)
                 p["monitor_note"] = "Invalid BUY-option premium levels blocked; attempting safe risk-level rebuild. No trade-ready SL/TP is available."
                 changed = True
                 print(coin + " " + str(p.get("contract")) + ": invalid BUY-option risk levels blocked; attempting rebuild")
