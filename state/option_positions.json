@@ -11500,11 +11500,13 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 2250.214175,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-12T08:15:06.763103+00:00",
     "last_premium": 850.0674,
-    "last_checked": "2026-12-13T06:27:11.693469+00:00"
+    "last_checked": "2026-12-13T06:27:11.693469+00:00",
+    "expired_at": "2026-12-13T08:34:47.539318+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "ETH|ETH-13DEC26-1600-P|STRONG BUY PUT|1797062400000",
@@ -11595,12 +11597,14 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 4.817109,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-12T10:45:56.225906+00:00",
     "last_premium": 0.147077,
     "last_checked": "2026-12-13T04:15:21.418177+00:00",
-    "last_data_warning_at": "2026-12-13T06:27:13.263510+00:00"
+    "last_data_warning_at": "2026-12-13T06:27:13.263510+00:00",
+    "expired_at": "2026-12-13T08:34:47.539363+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "BTC|BTC-13DEC26-47500-P|STRONG BUY PUT|1797075000000",
@@ -11817,7 +11821,7 @@
       "tp3": 811.7197885714304
     },
     "monitor_note": "Invalid BUY-option premium levels blocked; attempting safe risk-level rebuild. No trade-ready SL/TP is available.",
-    "last_data_warning_at": "2026-12-13T06:27:13.263658+00:00"
+    "last_data_warning_at": "2026-12-13T08:34:49.320880+00:00"
   },
   {
     "key": "JACKPOT|ETH|ETH-14DEC26-1480-C|REVERSAL BUY CALL|1797087900000",
@@ -11836,10 +11840,10 @@
     "premium_inr": 1539.2014000000001,
     "gamma": 0.00831,
     "delta": 0.44511,
-    "sl": 14.940869021428577,
-    "tp1": 18.75069268571432,
-    "tp2": 20.449741142857203,
-    "tp3": 22.998313828571522,
+    "sl": null,
+    "tp1": null,
+    "tp2": null,
+    "tp3": null,
     "peak": 20.148345,
     "stage": 1,
     "status": "ACTIVE",
@@ -11866,7 +11870,16 @@
     "entry_fill_method": "SIMULATED_WHEN_PUBLIC_ASK_REACHED_LIMIT",
     "entry_level_alerted": true,
     "trail": 23.133285,
-    "last_snapshot_bucket": "2026-12-13T06:25Z"
+    "last_snapshot_bucket": "2026-12-13T06:25Z",
+    "legacy_invalid_risk_levels": {
+      "entry": 23.133285,
+      "sl": 14.940869021428577,
+      "tp1": 18.75069268571432,
+      "tp2": 20.449741142857203,
+      "tp3": 22.998313828571522
+    },
+    "monitor_note": "Invalid BUY-option premium levels blocked; attempting safe risk-level rebuild. No trade-ready SL/TP is available.",
+    "last_data_warning_at": "2026-12-13T08:34:50.816923+00:00"
   },
   {
     "key": "BTC|BTC-13DEC26-47500-C|STRONG BUY CALL|1797091200000",
@@ -12381,11 +12394,13 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 261.34031,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
     "created_at": "2026-12-12T23:46:18.038054+00:00",
     "last_premium": 0.030116673599999998,
-    "last_checked": "2026-12-13T06:27:14.943588+00:00"
+    "last_checked": "2026-12-13T06:27:14.943588+00:00",
+    "expired_at": "2026-12-13T08:34:50.816983+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "BTC|BTC-13DEC26-46000-C|STRONG BUY CALL|1797128100000",
@@ -12635,9 +12650,11 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 2085.6354499999998,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-13T06:43:50.836277+00:00"
+    "created_at": "2026-12-13T06:43:50.836277+00:00",
+    "expired_at": "2026-12-13T08:34:50.817002+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   },
   {
     "key": "ETH|ETH-13DEC26-1380-C|STRONG BUY CALL|1797142500000",
@@ -12675,8 +12692,10 @@
     "risk_model": "DELTA_ATR_V1",
     "peak": 112.44516999999999,
     "stage": 0,
-    "status": "PENDING_ENTRY",
+    "status": "EXPIRED_BEFORE_ENTRY",
     "monitor_state": "WAITING_FOR_ENTRY_LEVEL",
-    "created_at": "2026-12-13T06:43:56.018966+00:00"
+    "created_at": "2026-12-13T06:43:56.018966+00:00",
+    "expired_at": "2026-12-13T08:34:50.817026+00:00",
+    "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
   }
 ]
