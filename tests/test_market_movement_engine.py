@@ -39,6 +39,13 @@ class MarketMovementEngineTests(unittest.TestCase):
         result = multi_timeframe_signal({"15m": rows_up, "1h": rows_down, "2h": rows_down, "4h": rows_down})
         self.assertNotEqual(result["signal_class"], "STRONG")
 
+    def test_one_opposing_higher_timeframe_keeps_signal_early_not_strong(self):
+        rows_up = trend_rows("up")
+        rows_down = trend_rows("down")
+        result = multi_timeframe_signal({"15m": rows_up, "1h": rows_up, "2h": rows_up, "4h": rows_down})
+        self.assertEqual(result["signal_class"], "EARLY")
+        self.assertEqual(result["side"], "BUY")
+
     def test_market_structure_returns_protective_stop_and_four_distinct_targets(self):
         rows = trend_rows("up")
         levels = market_structure_levels(rows, "BUY", float(rows[-1][4]))
