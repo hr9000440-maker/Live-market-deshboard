@@ -213,28 +213,47 @@ def main():
             # This is a simulated paper entry only; no exchange order or fill is claimed.
             if p.get("status") == "PENDING_ENTRY":
                 if ask_premium > 0 and ask_premium >= float(p["entry"]):
-                    if p.get("signal_type") != "JACKPOT":
+                    if p.get("risk_model") == "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE":
+                        # Re-anchor the already market-derived levels to the simulated ASK fill.
+                        # Preserve their original distances; do not replace them with fixed R multiples.
+                        planned_entry = float(p.get("entry") or ask_premium)
+                        shift = ask_premium - planned_entry
+                        prior_sl = float(p.get("sl") or 0) + shift
+                        new_tp1 = float(p.get("tp1") or 0) + shift
+                        new_tp2 = float(p.get("tp2") or 0) + shift
+                        new_tp3 = float(p.get("tp3") or 0) + shift
+                        risk_unit = ask_premium - prior_sl
+                        if not (buy_option_levels_valid(ask_premium, prior_sl, new_tp1, new_tp2, new_tp3)
+                                and risk_unit > 0):
+                            p["status"] = "RISK_LEVELS_UNAVAILABLE"
+                            p["monitor_state"] = "MARKET_STRUCTURE_LEVELS_INVALID_AT_FILL"
+                            p["last_premium"] = premium
+                            p["last_checked"] = datetime.now(timezone.utc).isoformat()
+                            changed = True
+                            print(coin + " " + str(p.get("contract")) + ": market-structure levels invalid at simulated fill; no paper entry activated")
+                            continue
+                        p["entry"] = ask_premium
+                        p["sl"], p["tp1"], p["tp2"], p["tp3"] = prior_sl, new_tp1, new_tp2, new_tp3
+                        p["risk_unit"] = risk_unit
+                    elif p.get("signal_type") != "JACKPOT":
                         delta_info = resolve_option_delta(row, underlying)
                         live_delta = float(delta_info["delta"]) if delta_info else float(p.get("delta") or 0)
                         signal_atr = float(p.get("signal_atr") or 0)
                         risk_unit = signal_atr * abs(live_delta)
                         prior_sl = float(p.get("sl") or 0)
-                        # Do not activate a simulated entry if the market has already crossed its stop,
-                        # or if one Delta-ATR unit consumes the entire premium.
                         if not (signal_atr > 0 and 0 < live_delta <= 1 and 0 < risk_unit < ask_premium
                                 and (prior_sl <= 0 or ask_premium > prior_sl)):
                             p["monitor_state"] = "DELTA_ATR_RISK_INPUT_UNAVAILABLE"
                             p["last_premium"] = premium
                             p["last_checked"] = datetime.now(timezone.utc).isoformat()
                             changed = True
-                            print(coin + " " + str(p.get("contract")) + ": Delta-ATR risk unavailable or stop already crossed; paper entry not activated")
+                            print(coin + " " + str(p.get("contract")) + ": legacy risk inputs unavailable; paper entry not activated")
                             continue
                         p["delta"] = live_delta
                         if delta_info:
                             p["delta_source"] = delta_info["source"]
                         p["risk_unit"] = risk_unit
                         p["risk_model"] = "DELTA_ATR_V1"
-                        # Preserve the tighter of the previous stop and the newly rebased ATR stop.
                         p["sl"] = tighten_buy_option_stop(ask_premium, prior_sl, ask_premium - risk_unit)
                         p["tp1"] = ask_premium + 1.5 * risk_unit
                         p["tp2"] = ask_premium + 2.5 * risk_unit

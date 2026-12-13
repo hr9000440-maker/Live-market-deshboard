@@ -927,12 +927,40 @@ function resolveDashboardOptionDelta(row,underlying){
  if(!(Number.isFinite(delta)&&delta>0&&delta<=1))return null;
  return {delta,source:'IV_BLACK_SCHOLES_ESTIMATE'};
 }
-function calculateOptionPremiumRisk(entry,atr,row,underlying){
- const e=Number(entry),a=Number(atr),deltaInfo=resolveDashboardOptionDelta(row,underlying),d=Number(deltaInfo?.delta);
- if(!Number.isFinite(e)||!Number.isFinite(a)||!Number.isFinite(d)||e<=0||a<=0||d<=0||d>1)return null;
- const risk=a*d;
- if(!Number.isFinite(risk)||risk<=0||risk>=e)return null;
- return {delta:d,deltaSource:deltaInfo.source,riskUnit:risk,sl:e-risk,tp1:e+1.5*risk,tp2:e+2.5*risk,tp3:e+4*risk};
+function calculateMarketStructureLevels(candles,side,entry){
+ const rows=Array.isArray(candles)?candles.filter(x=>Array.isArray(x)&&x.length>=6):[];
+ if(rows.length<20||!['BUY','SELL'].includes(side))return null;
+ const highs=rows.map(x=>Number(x[2])),lows=rows.map(x=>Number(x[3])),closes=rows.map(x=>Number(x[4]));
+ const price=Number(entry??closes.at(-1)),tr=[];
+ for(let i=0;i<closes.length;i++)tr.push(i===0?highs[i]-lows[i]:Math.max(highs[i]-lows[i],Math.abs(highs[i]-closes[i-1]),Math.abs(lows[i]-closes[i-1])));
+ const atr=tr.slice(-14).reduce((a,b)=>a+b,0)/Math.min(14,tr.length),supports=[],resistances=[];
+ for(let i=2;i<rows.length-2;i++){
+  if(lows[i]<=Math.min(...lows.slice(i-2,i),...lows.slice(i+1,i+3)))supports.push(lows[i]);
+  if(highs[i]>=Math.max(...highs.slice(i-2,i),...highs.slice(i+1,i+3)))resistances.push(highs[i]);
+ }
+ let sl,targets;
+ if(side==='BUY'){
+  const below=supports.filter(x=>x<price),above=[...new Set(resistances.filter(x=>x>price))].sort((a,b)=>a-b);
+  sl=(below.length?Math.max(...below):price-1.15*atr)-0.12*atr;targets=above.slice(0,4);
+  let cursor=targets.at(-1)??price;while(targets.length<4){cursor=Math.max(cursor+0.9*atr,price+0.9*atr);targets.push(cursor);}
+  targets=[...new Set(targets.filter(x=>x>price))].sort((a,b)=>a-b);while(targets.length<4)targets.push((targets.at(-1)??price)+0.9*atr);
+  sl=Math.min(sl,price-Math.max(atr*0.05,1e-12));
+ }else{
+  const above=resistances.filter(x=>x>price),below=[...new Set(supports.filter(x=>x<price))].sort((a,b)=>b-a);
+  sl=(above.length?Math.min(...above):price+1.15*atr)+0.12*atr;targets=below.slice(0,4);
+  let cursor=targets.at(-1)??price;while(targets.length<4){cursor=Math.min(cursor-0.9*atr,price-0.9*atr);targets.push(cursor);}
+  targets=[...new Set(targets.filter(x=>x<price))].sort((a,b)=>b-a);while(targets.length<4)targets.push((targets.at(-1)??price)-0.9*atr);
+  sl=Math.max(sl,price+Math.max(atr*0.05,1e-12));
+ }
+ return {sl,tp1:targets[0],tp2:targets[1],tp3:targets[2],tp4:targets[3],atr,method:'PIVOT_STRUCTURE_PLUS_LIVE_ATR_BUFFER'};
+}
+function calculateOptionPremiumRisk(entry,atr,row,underlying,marketLevels){
+ const e=Number(entry),spot=Number(underlying),deltaInfo=resolveDashboardOptionDelta(row,underlying),d=Number(deltaInfo?.delta);
+ if(!Number.isFinite(e)||!Number.isFinite(spot)||!Number.isFinite(d)||e<=0||spot<=0||d<=0||d>1||!marketLevels)return null;
+ const adverse=Math.abs(spot-Number(marketLevels.sl)),distances=['tp1','tp2','tp3'].map(k=>Math.abs(Number(marketLevels[k])-spot));
+ const sl=e-d*adverse,tps=distances.map(x=>e+d*x);
+ if(!Number.isFinite(sl)||sl<=0||!tps.every(Number.isFinite)||!(sl<e&&e<tps[0]&&tps[0]<tps[1]&&tps[1]<tps[2]))return null;
+ return {delta:d,deltaSource:deltaInfo.source,riskUnit:e-sl,sl,tp1:tps[0],tp2:tps[1],tp3:tps[2],riskModel:'UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE'};
 }
 function renderCryptoOptions(){
  const tbody=document.getElementById('optRows');
@@ -969,7 +997,7 @@ function renderCryptoOptions(){
     // Always calculate the live option-chain Entry and targets from the current ASK quote in the same unit. Ignore stale browser-saved entries here.
   const askUsd=optionUsd(ask,quoteUnderlying);
   const entryUsd=askUsd;
-  const optionRisk=calculateOptionPremiumRisk(entryUsd,window.cryptoLastGoodSignals?.[coin]?.atr,x,underlying);
+  const optionRisk=calculateOptionPremiumRisk(entryUsd,window.cryptoLastGoodSignals?.[coin]?.atr,x,quoteUnderlying,window.cryptoLastGoodSignals?.[coin]?.marketLevels);
   const slUsd=optionRisk?.sl??null,tp1Usd=optionRisk?.tp1??null,tp2Usd=optionRisk?.tp2??null,tp3Usd=optionRisk?.tp3??null;
   if(optionRisk&&cryptoOptionDataFresh[coin]&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT')&&trend===(side==='CALL'?'BUY CALL':'BUY PUT')&&bid>0&&ask>=bid&&mark>0&&spread!==null&&spread<=0.10)autoTrackOptionPremium(coin,x.instrument_name,markUsd,signal,side,strike,contractExpiry,askUsd,optionRisk);
   if(optionRisk&&((coin==='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'))||(coin!=='DOGE'&&(signal==='STRONG BUY CALL'||signal==='STRONG BUY PUT'||signal==='EARLY BUY CALL'||signal==='EARLY BUY PUT'))))notifyTelegramStrongOption(coin,x.instrument_name,signal,entryUsd,spread,slUsd,tp1Usd,tp2Usd,tp3Usd,optionUsd(bid,quoteUnderlying),optionUsd(ask,quoteUnderlying),side,strike,contractExpiry,quoteUnderlying,why);
@@ -1070,6 +1098,84 @@ async function getHourlyMarketBias(coin){
  }
  return 'UNAVAILABLE';
 }
+async function fetchMarketTimeframeRows(coin,tf){
+ const duration={ '1h':3600000,'2h':7200000,'4h':14400000 }[tf];
+ const bybitInterval={ '1h':'60','2h':'120','4h':'240' }[tf];
+ if(!duration)throw new Error('Unsupported market timeframe '+tf);
+ const symbol=coin+'USDT',gateInterval=tf;
+ const feeds=[
+  {name:'Binance Spot '+tf,url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval='+tf+'&limit=300',parse:j=>j},
+  {name:'Binance data-api Spot '+tf,url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval='+tf+'&limit=300',parse:j=>j},
+  {name:'Gate Spot '+tf,url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval='+gateInterval+'&limit=300',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,Number(x[5]),Number(x[3]),Number(x[4]),Number(x[2]),Number(x[1]),Number(x[0])*1000+duration-1])},
+  {name:'Binance Futures '+tf,url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval='+tf+'&limit=300',parse:j=>j},
+  {name:'Bybit Futures '+tf,url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval='+bybitInterval+'&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),Number(x[1]),Number(x[2]),Number(x[3]),Number(x[4]),Number(x[5]),Number(x[0])+duration-1])}
+ ];
+ const fetchOne=async feed=>{
+  const response=await fetchWithTimeout(feed.url,10000,{cache:'no-store'});
+  if(!response.ok)throw new Error(feed.name+' HTTP '+response.status);
+  const json=await response.json();
+  if(json&&json.code&&json.code!=='200000'&&json.code!==0)throw new Error(json.msg||json.retMsg||'API error');
+  const raw=feed.parse(json);
+  if(!Array.isArray(raw))throw new Error('candle response invalid');
+  const valid=raw.filter(x=>Array.isArray(x)&&x.length>=7&&[0,1,2,3,4,5,6].every(i=>Number.isFinite(Number(x[i])))&&Number(x[1])>0&&Number(x[2])>=Math.max(Number(x[1]),Number(x[4]))&&Number(x[3])<=Math.min(Number(x[1]),Number(x[4]))&&Number(x[5])>=0);
+  valid.sort((x,y)=>Number(x[0])-Number(y[0]));
+  const unique=[...new Map(valid.map(x=>[Number(x[0]),x])).values()];
+  const closed=unique.filter(x=>Number(x[6])<=Date.now());
+  if(closed.length<200)throw new Error(feed.name+' needs 200 completed candles');
+  const age=Date.now()-Number(closed.at(-1)[6]);
+  if(age<0||age>duration*1.5)throw new Error(feed.name+' latest closed candle is stale');
+  return {rows:closed,source:feed.name};
+ };
+ return Promise.any(feeds.map(fetchOne));
+}
+function calculateDirectionalIndex(highs,lows,closes,period=14){
+ const tr=[],plus=[],minus=[];
+ for(let i=1;i<closes.length;i++){
+  const up=highs[i]-highs[i-1],down=lows[i-1]-lows[i];
+  tr.push(Math.max(highs[i]-lows[i],Math.abs(highs[i]-closes[i-1]),Math.abs(lows[i]-closes[i-1])));
+  plus.push(up>down&&up>0?up:0);minus.push(down>up&&down>0?down:0);
+ }
+ const trSum=tr.slice(-period).reduce((a,b)=>a+b,0);
+ return {plusDI:trSum>0?100*plus.slice(-period).reduce((a,b)=>a+b,0)/trSum:0,
+         minusDI:trSum>0?100*minus.slice(-period).reduce((a,b)=>a+b,0)/trSum:0};
+}
+function analyzeMovementTimeframe(rows){
+ const closes=rows.map(x=>Number(x[4])),highs=rows.map(x=>Number(x[2])),lows=rows.map(x=>Number(x[3])),opens=rows.map(x=>Number(x[1])),volumes=rows.map(x=>Number(x[5]));
+ const price=closes.at(-1),e9=ema(closes.slice(-220),9),e21=ema(closes.slice(-220),21),e50=ema(closes.slice(-220),50),e200=ema(closes.slice(-220),200),rv=rsi(closes,14);
+ const macdFast=emaSeries(closes,12),macdSlow=emaSeries(closes,26),macdLine=macdFast.map((v,i)=>v-macdSlow[i]),macdSignal=emaSeries(macdLine,9),macdHist=macdLine.at(-1)-macdSignal.at(-1);
+ const adx=calculateAdx(highs,lows,closes,14),st=calculateSupertrend(highs,lows,closes,10,3),di=calculateDirectionalIndex(highs,lows,closes,14);
+ const volumeWindow=volumes.slice(-21,-1),avgVol=volumeWindow.reduce((a,b)=>a+b,0)/Math.max(1,volumeWindow.length),volumeRatio=avgVol>0?volumes.at(-1)/avgVol:0;
+ const typical=rows.map(x=>(Number(x[2])+Number(x[3])+Number(x[4]))/3),vwapVol=volumes.slice(-20).reduce((a,b)=>a+b,0),vwap=vwapVol>0?typical.slice(-20).reduce((a,b,i)=>a+b*volumes.slice(-20)[i],0)/vwapVol:price;
+ const priorHigh=Math.max(...highs.slice(-5,-1)),priorLow=Math.min(...lows.slice(-5,-1));
+ let bull=0,bear=0;
+ if(e9>e21)bull+=2;else if(e9<e21)bear+=2;
+ if(price>e50)bull+=1.5;else if(price<e50)bear+=1.5;
+ if(price>e200)bull+=1.5;else if(price<e200)bear+=1.5;
+ if(rv>55)bull+=1;else if(rv<45)bear+=1;
+ if(macdHist>0)bull+=1.5;else if(macdHist<0)bear+=1.5;
+ const stSide=String(st?.direction||'').toUpperCase();
+ if(['BUY','UP','BULLISH','BUY / LONG'].includes(stSide))bull+=1;
+ else if(['SELL','DOWN','BEARISH','SELL / SHORT'].includes(stSide))bear+=1;
+ if(price>vwap)bull+=0.75;else if(price<vwap)bear+=0.75;
+ if(price>priorHigh)bull+=1;else if(price<priorLow)bear+=1;
+ const plusDI=di.plusDI,minusDI=di.minusDI;
+ if(plusDI>minusDI)bull+=1.5;else if(minusDI>plusDI)bear+=1.5;
+ if(adx>25){if(plusDI>minusDI)bull+=0.5;else if(minusDI>plusDI)bear+=0.5;}
+ if(volumeRatio>=1.2){if(closes.at(-1)>=opens.at(-1))bull+=0.5;else bear+=0.5;}
+ const side=bull>bear?'BUY':bear>bull?'SELL':'NEUTRAL',total=bull+bear;
+ return {side,bull_score:bull,bear_score:bear,confidence:total?Math.max(bull,bear)/total:0.5,price,atr:rows.slice(-14).reduce((sum,x,i,a)=>{const idx=rows.length-14+i,prev=Number(rows[idx-1]?.[4]??x[4]);return sum+Math.max(Number(x[2])-Number(x[3]),Math.abs(Number(x[2])-prev),Math.abs(Number(x[3])-prev));},0)/14,adx,plus_di:plusDI,minus_di:minusDI,rsi:rv,macd_hist:macdHist,ema9:e9,ema21:e21,ema50:e50,ema200:e200,supertrend:stSide,vwap,volume_ratio:volumeRatio,prior_high:priorHigh,prior_low:priorLow};
+}
+function combineMarketTimeframes(states){
+ const weights={'4h':4,'2h':3,'1h':2,'15m':3};
+ let buy=0,sell=0;
+ for(const tf of Object.keys(weights)){buy+=weights[tf]*states[tf].bull_score;sell+=weights[tf]*states[tf].bear_score;}
+ const total=buy+sell,weightedSide=buy>sell?'BUY':sell>buy?'SELL':'NEUTRAL',confidence=total?Math.max(buy,sell)/total:0.5;
+ const entrySide=states['15m'].side,htfSupport=['4h','2h','1h'].reduce((sum,tf)=>sum+(states[tf].side===weightedSide?weights[tf]:0),0);
+ let side='WAIT',signalClass='NO_TRADE';
+ if(weightedSide!=='NEUTRAL'&&entrySide===weightedSide&&confidence>=0.57&&htfSupport>=2){side=weightedSide;signalClass='STRONG';}
+ else if(['BUY','SELL'].includes(entrySide)&&(weightedSide===entrySide||confidence<0.57)){side=entrySide;signalClass='EARLY';}
+ return {side,signalClass,confidence,states,weightedBuy:buy,weightedSell:sell};
+}
 async function analyzeCryptoCoin(coin){
  const symbol=coin+'USDT',now=Date.now();
  const feeds=[
@@ -1080,58 +1186,55 @@ async function analyzeCryptoCoin(coin){
   {name:'Bybit Futures 15m',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=15&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),Number(x[1]),Number(x[2]),Number(x[3]),Number(x[4]),Number(x[5]),Number(x[0])+899999])}
  ];
  const fetchOne=async feed=>{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
-  try{
-   const res=await fetch(feed.url,{cache:'no-store',signal:controller.signal});
-   if(!res.ok)throw new Error(feed.name+' HTTP '+res.status);
-   const json=await res.json();
-   if(json&&json.code&&json.code!=='200000'&&json.code!==0)throw new Error(json.msg||json.retMsg||'API error');
-   const raw=feed.parse(json);
-   if(!Array.isArray(raw))throw new Error('candle response invalid');
-   const valid=raw.filter(x=>Array.isArray(x)&&x.length>=7&&[0,1,2,3,4,5,6].every(i=>Number.isFinite(Number(x[i])))&&Number(x[1])>0&&Number(x[2])>=Math.max(Number(x[1]),Number(x[4]))&&Number(x[3])<=Math.min(Number(x[1]),Number(x[4]))&&Number(x[5])>=0);
-   valid.sort((x,y)=>Number(x[0])-Number(y[0]));
-   const unique=[...new Map(valid.map(x=>[Number(x[0]),x])).values()];
-   const closed=unique.filter(x=>Number(x[6])<=now);
-   if(closed.length<220)throw new Error('220 completed 15m candles not available');
-   const last=closed.at(-1),age=now-Number(last[6]);
-   if(age<0||age>30*60*1000)throw new Error('latest completed 15m candle is stale');
-   return {rows:closed,source:feed.name};
-  }finally{clearTimeout(timer)}
+  const response=await fetchWithTimeout(feed.url,10000,{cache:'no-store'});
+  if(!response.ok)throw new Error(feed.name+' HTTP '+response.status);
+  const json=await response.json();
+  if(json&&json.code&&json.code!=='200000'&&json.code!==0)throw new Error(json.msg||json.retMsg||'API error');
+  const raw=feed.parse(json);
+  if(!Array.isArray(raw))throw new Error('candle response invalid');
+  const valid=raw.filter(x=>Array.isArray(x)&&x.length>=7&&[0,1,2,3,4,5,6].every(i=>Number.isFinite(Number(x[i])))&&Number(x[1])>0&&Number(x[2])>=Math.max(Number(x[1]),Number(x[4]))&&Number(x[3])<=Math.min(Number(x[1]),Number(x[4]))&&Number(x[5])>=0);
+  valid.sort((x,y)=>Number(x[0])-Number(y[0]));
+  const unique=[...new Map(valid.map(x=>[Number(x[0]),x])).values()],closed=unique.filter(x=>Number(x[6])<=now);
+  if(closed.length<220)throw new Error('220 completed 15m candles not available');
+  const age=now-Number(closed.at(-1)[6]);
+  if(age<0||age>30*60*1000)throw new Error('latest completed 15m candle is stale');
+  return {rows:closed,source:feed.name};
  };
  const race=async group=>Promise.any(feeds.filter(x=>x.group===group).map(fetchOne));
- let winner;
- try{winner=await race('spot')}catch(spotError){winner=await race('futures')}
- let hourlyBias='UNAVAILABLE';
- try{hourlyBias=await getHourlyMarketBias(coin)}catch(e){console.warn(coin+' 1H trend context unavailable; 15m signal continues:',e.message)}
- const candles=winner.rows,closes=candles.map(x=>Number(x[4])),highs=candles.map(x=>Number(x[2])),lows=candles.map(x=>Number(x[3])),volumes=candles.map(x=>Number(x[5]));
- const last=candles.at(-1),close=closes.at(-1),open=Number(last[1]),high=Number(last[2]),low=Number(last[3]),volume=Number(last[5]);
- const sample=closes.slice(-220),e9=ema(sample,9),e21=ema(sample,21),e50=ema(sample,50),e200=ema(sample,200),rv=rsi(closes,14);
- const macdFast=emaSeries(closes,12),macdSlow=emaSeries(closes,26),macdLine=macdFast.map((v,i)=>v-macdSlow[i]),macdSignal=emaSeries(macdLine,9);
- const macdValue=macdLine.at(-1),macdSignalValue=macdSignal.at(-1),adx=calculateAdx(highs,lows,closes,14),supertrend=calculateSupertrend(highs,lows,closes,10,3);
- const volumeWindow=volumes.slice(-21,-1),avgVol=volumeWindow.reduce((a,b)=>a+b,0)/Math.max(1,volumeWindow.length),volumeRatio=avgVol>0?volume/avgVol:0;
- const trueRanges=[];for(let i=Math.max(1,candles.length-14);i<candles.length;i++)trueRanges.push(Math.max(highs[i]-lows[i],Math.abs(highs[i]-closes[i-1]),Math.abs(lows[i]-closes[i-1])));
- const atr=trueRanges.reduce((a,b)=>a+b,0)/Math.max(1,trueRanges.length);
- const priorHigh=Math.max(...highs.slice(-4,-1)),priorLow=Math.min(...lows.slice(-4,-1));
- const movePct=(close-open)/Math.max(open,1e-12);
- // Movement-first signal: volume/RSI/EMA/MACD/ADX/Supertrend are shown as context, never hard gates.
- const bullish=close>open;
- const bearish=close<open;
- const side=bullish?'BUY / LONG':bearish?'SELL / SHORT':'WAIT';
- const checks=[];
- if(side==='WAIT')checks.push('इस 15m candle में अभी स्पष्ट directional move नहीं');
- const reason=side==='BUY / LONG'?'15m में तेजी: recent high breakout या सकारात्मक price movement':side==='SELL / SHORT'?'15m में गिरावट: recent low breakdown या नकारात्मक price movement':'15m candle में अभी स्पष्ट directional movement नहीं';
- const entry=close,riskAtr=atr,sl=side==='BUY / LONG'?entry-1.2*riskAtr:side==='SELL / SHORT'?entry+1.2*riskAtr:null;
- const risk=sl===null?null:Math.abs(entry-sl),t1=sl===null?null:(side==='BUY / LONG'?entry+risk:entry-risk),t2=sl===null?null:(side==='BUY / LONG'?entry+2*risk:entry-2*risk),t3=sl===null?null:(side==='BUY / LONG'?entry+3*risk:entry-3*risk);
+ let winner;try{winner=await race('spot')}catch(spotError){winner=await race('futures')}
+ const candles=winner.rows;
+ const tfResults=await Promise.all(['1h','2h','4h'].map(async tf=>[tf,await fetchMarketTimeframeRows(coin,tf)]));
+ const states={'15m':analyzeMovementTimeframe(candles)};
+ for(const [tf,result] of tfResults)states[tf]=analyzeMovementTimeframe(result.rows);
+ const movement=combineMarketTimeframes(states),tf15=states['15m'];
+ const last=candles.at(-1),close=Number(last[4]),open=Number(last[1]),high=Number(last[2]),low=Number(last[3]),volume=Number(last[5]);
+ const side=movement.side==='BUY'?'BUY / LONG':movement.side==='SELL'?'SELL / SHORT':'WAIT';
+ const marketLevels=side==='WAIT'?null:calculateMarketStructureLevels(candles,side==='BUY / LONG'?'BUY':'SELL',close);
+ const sl=marketLevels?.sl??null,t1=marketLevels?.tp1??null,t2=marketLevels?.tp2??null,t3=marketLevels?.tp3??null;
+ const strong=movement.signalClass==='STRONG',earlyAlert=movement.signalClass==='EARLY';
+ const reason=strong
+  ? '15m entry movement को 1H, 2H और 4H weighted trend context का समर्थन मिला'
+  : earlyAlert
+   ? '15m पर नया movement शुरू; higher timeframe alignment अभी विकसित हो रहा है'
+   : 'चार timeframe के weighted evidence में अभी भरोसेमंद trade direction नहीं';
  const candleTime=Number(last[0]),prevSide=cryptoSignalLock[coin]?.signal?.side||'WAIT';
+ const timeframeSummary='4H '+states['4h'].side+' | 2H '+states['2h'].side+' | 1H '+states['1h'].side+' | 15M '+states['15m'].side;
  const signal={
-  coin:coin,side:side,strong:side!=='WAIT',baseSide:side,signalType:side==='WAIT'?'WAIT':'MOVEMENT 15M',marketBias1h:hourlyBias,
-  reason:reason,diagnostic:checks.join(' • ')||'movement trigger पूरा; indicators केवल संदर्भ',quality:'DATA: '+winner.source+' • 15m signal • 1H trend '+hourlyBias+' • EMA9/21/50/200 • RSI '+rv.toFixed(1)+' • MACD '+(macdValue>macdSignalValue?'bullish':'bearish')+' • ADX '+adx.toFixed(1)+' • Supertrend '+(supertrend?.direction||'N/A'),
+  coin:coin,side:side,strong:strong,earlyAlert:earlyAlert,baseSide:side,
+  signalType:strong?'STRONG MARKET MOVEMENT':earlyAlert?'EARLY MOVEMENT ALERT':'WAIT',
+  marketBias1h:states['1h'].side,timeframes:states,confidence:movement.confidence,
+  reason:reason,diagnostic:reason+' • '+timeframeSummary,
+  quality:'4TF weighted market movement • '+timeframeSummary+' • RSI '+tf15.rsi.toFixed(1)+' • MACD '+(tf15.macd_hist>0?'bullish':'bearish')+' • ADX '+tf15.adx.toFixed(1)+' • Supertrend '+tf15.supertrend,
   changeReason:prevSide===side?'सिग्नल वही रहा':'सिग्नल बदला: '+prevSide+' → '+side,previous:prevSide,
-  entry:entry,sl:sl,t1:t1,t2:t2,t3:t3,atr:riskAtr,rv:rv,e9:e9,e21:e21,volume:volume,avgVol:avgVol,
-  open:open,high:high,low:low,confirmedSide:side,confirmedClose:close,confirmedE9:e9,confirmedE21:e21,
-  confirmedRsi:rv,confirmedAdx:adx,confirmedSupertrend:supertrend,confirmationReason:'15m बंद कैंडल से सिग्नल; 1H केवल बाजार-दिशा संदर्भ',
-  fiveRsi:rv,oneClose:close,multiReason:'15m entry signal • 1H trend context only • 1H confirmation gate नहीं',
-  time:new Date(Number(last[6])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),candleTime:candleTime,source:winner.source
+  entry:close,sl:sl,t1:t1,t2:t2,t3:t3,t4:marketLevels?.tp4??null,marketLevels:marketLevels,
+  atr:tf15.atr,rv:tf15.rsi,e9:tf15.ema9,e21:tf15.ema21,volume:volume,avgVol:volume/Math.max(tf15.volume_ratio,1e-12),
+  open:open,high:high,low:low,confirmedSide:strong?side:'WAIT',confirmedClose:close,
+  confirmedE9:tf15.ema9,confirmedE21:tf15.ema21,confirmedRsi:tf15.rsi,confirmedAdx:tf15.adx,
+  confirmedSupertrend:tf15.supertrend,confirmationReason:strong?'weighted 4TF direction and 15m closed candle agree':'not a confirmed trade signal',
+  fiveRsi:tf15.rsi,oneClose:close,multiReason:timeframeSummary+' • weighted confidence '+movement.confidence.toFixed(2),
+  time:new Date(Number(last[6])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),
+  candleTime:candleTime,source:winner.source+' + '+tfResults.map(x=>x[0]+':'+x[1].source).join(' | '),
+  adx:tf15.adx,signalClass:movement.signalClass
  };
  cryptoSignalLock[coin]={candleTime:candleTime,signal:signal};
  return signal;
@@ -1222,8 +1325,8 @@ function marketDirectionLabel(side){
 }
 function showCoinSignal(s){
  const el=document.getElementById('sig-'+s.coin),info=document.getElementById('siginfo-'+s.coin);
- if(el){el.textContent=marketDirectionLabel(s.side);el.className=s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral';}
- if(info)info.textContent=(s.side==='WAIT'?'❌ Signal नहीं: '+(s.diagnostic||s.reason)+' • ':'✅ '+s.reason+' • ')+'Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' | TP3 '+fmt(s.t3)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 15m सिग्नल • 1H बाजार-दिशा: '+(s.marketBias1h||'UNAVAILABLE')+' • '+(s.confirmedSide==='WAIT'?'अभी पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+s.quality+' • '+s.time;
+ if(el){el.textContent=(s.earlyAlert?'EARLY • ':'')+marketDirectionLabel(s.side);el.className=s.earlyAlert?'watch-alert':s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral';}
+ if(info)info.textContent=(s.side==='WAIT'?'❌ Signal नहीं: '+(s.diagnostic||s.reason)+' • ':'✅ '+s.reason+' • ')+'Entry '+fmt(s.entry)+' | SL '+fmt(s.sl)+' | TP1 '+fmt(s.t1)+' | TP2 '+fmt(s.t2)+' | TP3 '+fmt(s.t3)+' • Live RSI '+fmt(s.rv)+' • EMA9 '+fmt(s.e9)+' / EMA21 '+fmt(s.e21)+' • 4H/2H/1H/15M: '+(['4h','2h','1h','15m'].map(k=>k.toUpperCase()+' '+(s.timeframes?.[k]?.side||'N/A')).join(' | '))+' • '+(s.confirmedSide==='WAIT'?'अभी पुष्टि नहीं':s.confirmedSide)+' • '+(s.confirmationReason||'')+' • '+s.quality+' • '+s.time;
 }
 function enableSignalNotifications(){
  if(!('Notification' in window)){document.getElementById('notificationStatus').textContent='इस browser में Notification supported नहीं';return;}
@@ -1326,17 +1429,17 @@ function notifyTelegramStrongOption(coin,contract,signal,entry,spread,sl,tp1,tp2
  const askUsd=optionUsd(Number(best.ask_price),Number(underlying));
  const bidUsd=optionUsd(Number(best.bid_price),Number(underlying));
  if(!(askUsd>0)||!(bidUsd>0)){setOptionTelegramDeliveryStatus(coin,'BLOCKED','Option Bid/Ask price conversion अमान्य');return;}
- const levels=calculateOptionPremiumRisk(askUsd,window.cryptoLastGoodSignals?.[coin]?.atr,best,underlying);
- if(!levels){setOptionTelegramDeliveryStatus(coin,'BLOCKED','Delta/ATR उपलब्ध नहीं; भरोसेमंद SL/TP नहीं बन सके');return;}
+ const levels=calculateOptionPremiumRisk(askUsd,window.cryptoLastGoodSignals?.[coin]?.atr,best,underlying,window.cryptoLastGoodSignals?.[coin]?.marketLevels);
+ if(!levels){setOptionTelegramDeliveryStatus(coin,'BLOCKED','market structure / Delta उपलब्ध नहीं; भरोसेमंद SL/TP नहीं बन सके');return;}
  const message=(isTradeSignal?'🟢 TRADE BUY ALERT — '+(side==='CALL'?'BUY CALL':'BUY PUT')+'\n':'🟡 WATCH ALERT — TRADE नहीं\n')+
   'Coin: '+coin+'\n'+direction+'\nContract: '+best.instrument_name+'\n'+
   'Strike: '+cryptoOptionStrike(best)+' | Expiry: '+expiryValue+'\n'+
   'Underlying: '+Number(underlying).toFixed(4)+' USD\n'+
   'Bid: '+bidUsd.toFixed(6)+' | Ask / Entry: '+askUsd.toFixed(6)+' USD\n'+
-  '🛑 Market SL (1× Delta-ATR): '+levels.sl.toFixed(6)+' USD\n'+
-  '🎯 TP1 (1.5R): '+levels.tp1.toFixed(6)+' USD\n'+
-  '🎯 TP2 (2.5R): '+levels.tp2.toFixed(6)+' USD\n'+
-  '🏁 TP3 (4R): '+levels.tp3.toFixed(6)+' USD\n'+
+  '🛑 Market-structure SL: '+levels.sl.toFixed(6)+' USD\n'+
+  '🎯 Market-structure TP1: '+levels.tp1.toFixed(6)+' USD\n'+
+  '🎯 Market-structure TP2: '+levels.tp2.toFixed(6)+' USD\n'+
+  '🏁 Market-structure TP3: '+levels.tp3.toFixed(6)+' USD\n'+
   'Risk unit: '+levels.riskUnit.toFixed(6)+' USD | Delta: '+levels.delta.toFixed(4)+'\n'+
   'Spread: '+(((Number(best.ask_price)-Number(best.bid_price))/((Number(best.ask_price)+Number(best.bid_price))/2))*100).toFixed(2)+'% (max 10%)\n'+
   'RSI: '+fmt(window.cryptoLastGoodSignals?.[coin]?.rv)+' | EMA9: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e9)+' | EMA21: '+fmt(window.cryptoLastGoodSignals?.[coin]?.e21)+'\n'+
@@ -1355,34 +1458,30 @@ function notifyCryptoDataError(coin,message){
 }
 
 async function notifyTelegramCryptoSignal(s){
- // BTC/ETH are handled only by the option-premium alert above. Futures budget filter applies to BNB/ZEC/HYPE.
- if(!s||!['BNB','ZEC','HYPE','ANT'].includes(s.coin)||!s.side||s.side==='WAIT')return;
+ if(!s||s.side==='WAIT')return;
  const cfg=tgConfig();if(!cfg.token||!cfg.chatId)return;
+ if(s.earlyAlert){
+  const key='tgEarlyMovement_'+s.coin,stamp=String(s.candleTime||s.time||'')+'_'+s.side;
+  const tf=s.timeframes||{},summary=['4h','2h','1h','15m'].map(k=>k.toUpperCase()+' '+(tf[k]?.side||'N/A')).join(' | ');
+  const msg='👀 '+s.coin+' EARLY MOVEMENT ALERT — '+s.side+'\n'+summary+'\n15m ADX: '+fmt(s.adx)+' | weighted confidence: '+fmt(s.confidence)+'\nSL/TP अभी केवल market structure के प्रारंभिक स्तर हैं; यह trade-ready signal नहीं है।\nकोई order नहीं लगाया गया।';
+  sendTelegramDeduped(key,stamp,msg,e=>telegramStatus('Early movement alert failed: '+e.message));
+  return;
+ }
+ if(!s.strong)return;
+ // BTC/ETH options alerts remain separately quote-validated; futures budget filter applies to BNB/ZEC/HYPE.
+ if(['BTC','ETH'].includes(s.coin))return;
  let minCostINR;
  try{minCostINR=await telegramFuturesMinOrderINR(s.coin+'USDT',s.entry);}
  catch(e){telegramStatus('₹500 budget check: '+e.message+' — alert रोक दिया गया।');return;}
  if(minCostINR>TELEGRAM_BUDGET_INR)return;
  const alerts=[];
- // Send only when the fully closed 15m candle sets the signal direction.
- if(s.strong&&s.confirmedSide&&s.confirmedSide!=='WAIT'&&s.confirmedSide===s.side)alerts.push({type:'MOVEMENT 15M',side:s.side,entry:s.entry,sl:s.sl,t1:s.t1,t2:s.t2,t3:s.t3,reason:s.reason,rv:s.rv,e9:s.e9,e21:s.e21,time:s.time,candle:s.candleTime});
+ if(s.confirmedSide&&s.confirmedSide!=='WAIT'&&s.confirmedSide===s.side)alerts.push({type:'MARKET MOVEMENT 4TF',side:s.side,entry:s.entry,sl:s.sl,t1:s.t1,t2:s.t2,t3:s.t3,reason:s.reason,rv:s.rv,e9:s.e9,e21:s.e21,time:s.time,candle:s.candleTime});
  alerts.forEach(a=>{
   const stamp=String(a.candle)+'_'+a.side+'_'+a.type;
   const key='tgCryptoSignal_'+s.coin+'_'+a.type.replace(/[^A-Z0-9]/gi,'');
-  const dir=(s.coin==='BTC'||s.coin==='ETH')?(a.side==='BUY / LONG'?'🟢 BUY CALL':'🔴 BUY PUT'):(a.side==='BUY / LONG'?'🟢 BUY / LONG':'🔴 SELL / SHORT');
-  const msg='🚨 CRYPTO '+a.type+' SIGNAL\n'+
-   'Coin: '+s.coin+'\n'+
-   'Signal: '+dir+'\n'+
-   'Entry: '+fmt(a.entry)+'\n'+
-   '🛑 SL: '+fmt(a.sl)+'\n'+
-   '🎯 TP1: '+fmt(a.t1)+'\n'+
-   '🎯 TP2: '+fmt(a.t2)+'\n'+
-   '🎯 TP3: '+fmt(a.t3)+'\n'+
-   'RSI: '+fmt(a.rv)+'\n'+
-   'EMA9: '+fmt(a.e9)+'\n'+
-   'EMA21: '+fmt(a.e21)+'\n'+
-   'Time: '+(a.time||new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+'\n'+
-   'Reason: '+(a.reason||'15m movement signal')+'\n'+
-   '⚠️ Signal only — automatic order नहीं।';
+  const dir=a.side==='BUY / LONG'?'🟢 BUY / LONG':'🔴 SELL / SHORT';
+  const tf=s.timeframes||{},summary=['4h','2h','1h','15m'].map(k=>k.toUpperCase()+' '+(tf[k]?.side||'N/A')).join(' | ');
+  const msg='🚨 CRYPTO '+a.type+' SIGNAL\nCoin: '+s.coin+'\nSignal: '+dir+'\nEntry: '+fmt(a.entry)+'\n🛑 Market-structure SL: '+fmt(a.sl)+'\n🎯 Market TP1: '+fmt(a.t1)+'\n🎯 Market TP2: '+fmt(a.t2)+'\n🎯 Market TP3: '+fmt(a.t3)+'\n'+summary+'\nWeighted confidence: '+fmt(s.confidence)+' | ADX: '+fmt(s.adx)+'\nSignal only — automatic order नहीं।';
   sendTelegramDeduped(key,stamp,msg,e=>telegramStatus('Signal alert भेजने में error: '+e.message));
  });
 }
@@ -1447,14 +1546,14 @@ async function loadAllCryptoSignals(){
 }
 async function loadCryptoSignal(){
  const coin=document.getElementById('optCurrency').value,box=document.getElementById('cryptoSignal');
- box.innerHTML='<p class="note">15m बंद कैंडल की movement जाँच जाँची जा रही है…</p>';
+ box.innerHTML='<p class="note">15m / 1H / 2H / 4H market movement जाँचा जा रहा है…</p>';
  try{
   const s=await analyzeCryptoCoin(coin);
   cryptoTrendSignal[coin]=s.side==='BUY / LONG'?'BUY CALL':s.side==='SELL / SHORT'?'BUY PUT':'WAIT';
   cryptoSignalStrength[coin]=!!s.strong;
   showCoinSignal(s);renderCryptoOptions();
-  box.innerHTML='<div class="grid"><div class="result"><small>15m Market Movement — '+coin+'</small><strong class="'+(s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral')+'">'+marketDirectionLabel(s.side)+'</strong></div><div class="result"><small>RSI 14 / EMA 9 / EMA 21</small><strong>'+fmt(s.rv)+' / '+fmt(s.e9)+' / '+fmt(s.e21)+'</strong></div></div><p class="note">'+s.reason+' • '+s.changeReason+' • 15m candle: '+s.time+'. केवल योग्य trade signal; कोई automatic order नहीं।'
- }catch(e){box.innerHTML='<p class="note">15m signal data उपलब्ध नहीं: '+e.message+'. अभी WAIT रखें।</p>'}
+  box.innerHTML='<div class="grid"><div class="result"><small>4-Timeframe Market Movement — '+coin+'</small><strong class="'+(s.side==='BUY / LONG'?'call-text':s.side==='SELL / SHORT'?'put-text':'signal-neutral')+'">'+marketDirectionLabel(s.side)+'</strong></div><div class="result"><small>RSI 14 / EMA 9 / EMA 21</small><strong>'+fmt(s.rv)+' / '+fmt(s.e9)+' / '+fmt(s.e21)+'</strong></div></div><p class="note">'+s.reason+' • '+s.changeReason+' • 15m candle: '+s.time+'. चारों timeframe का weighted analysis; केवल STRONG पर trade-ready signal। कोई automatic order नहीं।'
+ }catch(e){box.innerHTML='<p class="note">4-timeframe market data उपलब्ध नहीं: '+e.message+'. अभी WAIT रखें।</p>'}
 }
 const OPTION_TRACK_KEY='manualOptionMovementTracker_v1';
 function getOptionTrackerRows(){try{return JSON.parse(localStorage.getItem(OPTION_TRACK_KEY)||'[]')}catch{return []}}

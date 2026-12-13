@@ -13,7 +13,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: dashboard-conservative-auto-repair
+  group: option-position-ledger
   cancel-in-progress: false
 
 jobs:

@@ -396,7 +396,7 @@ def check_workflow(name, label, gh_token, max_age_minutes=45):
         notes.append(label + " run status unavailable: " + str(e)[:180])
 
 def check_option_level_math():
-    """Validate market-derived Delta-ATR option levels without enforcing legacy percentages."""
+    """Validate market-structure option levels and retain compatibility for historical Delta-ATR records."""
     path = "state/option_positions.json"
     try:
         with open(path, "r", encoding="utf-8") as handle:
@@ -421,9 +421,6 @@ def check_option_level_math():
                 raise ValueError("record is not an object")
             status = str(position.get("status") or "").upper()
             signal_type = str(position.get("signal_type") or "").upper()
-            if signal_type == "JACKPOT":
-                # Separate Jackpot scanner has its own multiplier plan; do not mix it with normal signals.
-                continue
             if status == "RISK_LEVELS_UNAVAILABLE":
                 unavailable += 1
                 continue
@@ -431,6 +428,10 @@ def check_option_level_math():
             # Only open/pending records can affect current risk monitoring; validating
             # closed records against a simulated fill anchor creates false mismatch alerts.
             if status not in ("ACTIVE", "PENDING_ENTRY"):
+                legacy_closed += 1
+                continue
+            # Historical Jackpot records without the new risk model are not retroactively rewritten.
+            if signal_type == "JACKPOT" and position.get("risk_model") != "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE":
                 legacy_closed += 1
                 continue
             risk = float(position.get("risk_unit") or 0)
@@ -446,18 +447,26 @@ def check_option_level_math():
             tp1 = float(position.get("tp1") or 0)
             tp2 = float(position.get("tp2") or 0)
             tp3 = float(position.get("tp3") or 0)
-            if position.get("risk_model") != "DELTA_ATR_V1":
-                raise ValueError("active/pending position still uses a legacy fixed-percentage risk model")
+            risk_model = str(position.get("risk_model") or "")
+            if not all(value > 0 and value < float("inf") for value in (sl, tp1, tp2, tp3)):
+                raise ValueError("missing or non-positive market SL/TP")
+            if risk_model == "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE":
+                if not (0 < sl < anchor < tp1 < tp2 < tp3):
+                    raise ValueError("market-structure levels must be ordered around the simulated entry")
+                if abs((anchor - sl) - risk) > max(1e-6, abs(anchor - sl)*1e-5):
+                    raise ValueError("stored risk unit does not match structure-derived stop distance")
+                checked += 1
+                continue
+            if risk_model != "DELTA_ATR_V1":
+                raise ValueError("active/pending position has an unknown risk model")
             expected_sl = anchor - risk
             expected_targets = (anchor+1.5*risk, anchor+2.5*risk, anchor+4.0*risk)
             actual_targets = (tp1, tp2, tp3)
-            if not all(value > 0 and value < float("inf") for value in (sl, tp1, tp2, tp3)):
-                raise ValueError("missing or non-positive market SL/TP")
             tolerance = max(1e-6, abs(expected_sl)*1e-6)
             if sl < expected_sl - tolerance:
                 raise ValueError("trailing SL is wider than the original Delta-ATR risk level")
             if any(abs(a-b) > max(1e-6, abs(b)*1e-6) for a, b in zip(actual_targets, expected_targets)):
-                raise ValueError("stored targets do not match Delta-ATR risk unit")
+                raise ValueError("stored targets do not match legacy Delta-ATR risk unit")
             if not (0 < sl < anchor < tp1 < tp2 < tp3):
                 raise ValueError("expected 0 < SL < simulated Entry < TP1 < TP2 < TP3")
             checked += 1
@@ -475,10 +484,10 @@ def check_option_level_math():
         page_ok = all(token in page for token in (
             "function calculateOptionPremiumRisk", "resolveDashboardOptionDelta",
             "window.cryptoLastGoodSignals?.[coin]?.atr", "IV_BLACK_SCHOLES_ESTIMATE",
-            "Market SL (1× Delta-ATR)", "RISK_LEVELS_UNAVAILABLE"))
+            "calculateMarketStructureLevels", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE", "RISK_LEVELS_UNAVAILABLE"))
         scanner_ok = all(token in scanner for token in (
-            "def market_risk_levels(", "market_risk_levels(limit_usd",
-            "resolve_option_delta(row, underlying)", '"risk_unit": risk_unit'))
+            "def market_risk_levels(", "market_risk_levels(limit_usd", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE", "market_structure_levels(",
+            "resolve_option_delta(row, underlying)", '"risk_unit": entry-sl'))
         helper_ok = all(token in risk_helpers for token in (
             "def resolve_option_delta(", "IV_BLACK_SCHOLES_ESTIMATE", "math.erf"))
         if not page_ok or not scanner_ok or not helper_ok:
