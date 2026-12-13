@@ -430,6 +430,10 @@ def check_option_level_math():
             if status not in ("ACTIVE", "PENDING_ENTRY"):
                 legacy_closed += 1
                 continue
+            # Historical Jackpot records without the new risk model are not retroactively rewritten.
+            if signal_type == "JACKPOT" and position.get("risk_model") != "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE":
+                legacy_closed += 1
+                continue
             risk = float(position.get("risk_unit") or 0)
             delta = abs(float(position.get("delta") or 0))
             anchor_value = position.get("paper_entry_price") if status == "ACTIVE" else position.get("entry")
