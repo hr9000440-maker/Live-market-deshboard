@@ -60,6 +60,17 @@ button{padding:12px 16px;border:0;border-radius:8px;background:var(--cyan);color
 <section class="panel" id="iv-vega-straddle-entry" style="margin:14px auto;max-width:1150px"><h2>📈 IV + VEGA LONG STRADDLE PAPER SCANNER</h2><p class="note">एक ही Strike/Expiry का CE + PE, live IV, Vega, Theta, combined premium और expiry break-even का read-only paper analysis।</p><a href="./iv-vega-straddle.html" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#28d7ef;color:#00131a;font-weight:bold;text-decoration:none">IV + Vega Scanner खोलें →</a></section>
 <section class="panel" id="iron-condor-entry" style="margin:14px auto;max-width:1150px"><h2>🦅 IRON CONDOR PAPER SCANNER</h2><p class="note">Neutral market strategy के लिए चार-leg option setup, live quote quality, estimated credit, max profit/loss और breakeven range — केवल paper calculation, कोई order नहीं।</p><a href="./iron-condor.html" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#28d7ef;color:#00131a;font-weight:bold;text-decoration:none">Iron Condor Scanner खोलें →</a></section>\n<section class="panel" id="ai-hacker-entry" style="margin:14px auto;max-width:1150px"><h2>🛡️ AI HACKER — SYSTEM AUDITOR</h2><p class="note">Dashboard data/API health, BTC • ETH • BNB • ZEC market pressure और 1m/5m/15m advisor report की read-only जाँच।</p><a href="./ai-hacker.html" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#28d7ef;color:#00131a;font-weight:bold;text-decoration:none">AI Hacker खोलें →</a><p class="note">यह monitoring page है; कोई real order या automatic code change नहीं करता।</p></section>
 <section class="panel" id="institutional-activity-entry" style="max-width:1150px;margin:14px auto"><h2>🏦 INSTITUTIONAL ACTIVITY MONITOR</h2><p class="note">बड़े Options Block, Futures Hedge, Greeks और Expiry Risk का read-only analysis। Alert paste करके जांचें; कोई order execute नहीं होगा।</p><a href="./institutional-activity.html" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#28d7ef;color:#00131a;font-weight:bold;text-decoration:none">Institutional Monitor खोलें →</a></section>
+<section class="panel" id="fingerprint-security-monitor">
+<h2>🛡️ FINGERPRINT.COM — SECURITY & VISITOR MONITOR</h2>
+<p class="note">वेबसाइट विजिटर की browser पहचान और bot/fraud risk संकेतों की read-only निगरानी। यह ट्रेडिंग डेटा या BUY/SELL signal को नहीं बदलता।</p>
+<div class="grid">
+ <div class="result"><small>Fingerprint Service</small><strong id="fpServiceStatus">जाँच हो रही है…</strong></div>
+ <div class="result"><small>Visitor ID</small><strong id="fpVisitorId">—</strong></div>
+ <div class="result"><small>Bot / Risk Signal</small><strong id="fpBotStatus">—</strong></div>
+ <div class="result"><small>Last Check</small><strong id="fpCheckedAt">—</strong></div>
+</div>
+<p class="note" id="fpSecurityNote">API Key उपलब्ध होने पर ही Fingerprint SDK शुरू होगा। Public browser key को Render Environment में FINGERPRINT_PUBLIC_API_KEY नाम से सेट करें। कोई secret/server key वेबसाइट में न डालें।</p>
+</section>
 <section class="panel" id="historical-backtest-entry" style="max-width:1150px;margin:14px auto"><h2>🧪 PRO 1H HISTORICAL BACKTEST</h2><p class="note">BTC और ETH के पिछले 5 साल के 1H historical candles पर strategy का read-only परीक्षण। कोई live trade नहीं।</p><a href="./backtest.html" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#28d7ef;color:#00131a;font-weight:bold;text-decoration:none">1H Backtest खोलें →</a></section>
 <main>
 
@@ -1993,6 +2004,37 @@ document.addEventListener('DOMContentLoaded',()=>{const tgToken=document.getElem
 })();
 </script>
 <script src="/diagnostics.js" defer></script>
+<script>
+/* Optional Fingerprint.com browser monitor. Read-only and isolated from trading scanners. */
+async function loadFingerprintSecurity(){
+ const status=document.getElementById('fpServiceStatus');if(!status)return;
+ const visitor=document.getElementById('fpVisitorId'),bot=document.getElementById('fpBotStatus'),note=document.getElementById('fpSecurityNote'),checked=document.getElementById('fpCheckedAt');
+ try{
+  const response=await fetch('/api/security/fingerprint-config',{cache:'no-store'});
+  if(!response.ok)throw new Error('Security config HTTP '+response.status);
+  const cfg=await response.json();
+  if(!cfg.configured){
+   status.textContent='API KEY REQUIRED';visitor.textContent='—';bot.textContent='Not checked';
+   note.textContent='Fingerprint अभी सक्रिय नहीं है। Render Environment में FINGERPRINT_PUBLIC_API_KEY जोड़ने के बाद monitor चालू होगा। कोई secret/server key यहाँ न डालें।';
+   checked.textContent=new Date().toLocaleTimeString('en-IN');return;
+  }
+  status.textContent='Connecting…';
+  const module=await import('https://fpjscdn.net/v4/'+encodeURIComponent(cfg.public_api_key));
+  const agent=await module.default.load();
+  const result=await agent.get();
+  visitor.textContent=result.visitorId?String(result.visitorId).slice(0,18)+'…':'Unavailable';
+  const verdict=result.bot?.result||result.bot?.type||'No bot verdict';
+  bot.textContent=String(verdict).toUpperCase();status.textContent='CONNECTED';
+  note.textContent='Visitor पहचान सफल। Bot verdict provider द्वारा उपलब्ध होने पर दिखेगा; यह केवल security context है, trade signal नहीं।';
+  checked.textContent=new Date().toLocaleTimeString('en-IN');
+ }catch(error){
+  status.textContent='UNAVAILABLE';visitor.textContent='—';bot.textContent='Unknown';
+  note.textContent='Fingerprint check नहीं हो पाया: '+String(error.message||error).slice(0,160);
+  checked.textContent=new Date().toLocaleTimeString('en-IN');
+ }
+}
+document.addEventListener('DOMContentLoaded',loadFingerprintSecurity);
+</script>
 </body>
 </html>+Number(v||0).toLocaleString('en-US',{maximumFractionDigits:0});
   document.getElementById('liqTotal').textContent=money(data.liquidation_total_usd);
