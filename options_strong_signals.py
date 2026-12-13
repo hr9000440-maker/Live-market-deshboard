@@ -302,6 +302,7 @@ def confirmed_signal(coin):
         "signal_class": signal_class, "price": price, "rsi": tf15["rsi"],
         "supertrend": tf15["supertrend"], "ema9": tf15["ema9"], "ema21": tf15["ema21"],
         "ema50": tf15["ema50"], "ema200": tf15["ema200"],
+        "spread_pct": abs(tf15["ema9"]-tf15["ema21"]) / price * 100.0 if price else 0.0,
         "volume_ratio": tf15["volume_ratio"], "body_ratio": abs(float(closed[-1][4])-float(closed[-1][1])) / max(float(closed[-1][2])-float(closed[-1][3]), 1e-12), "macd": tf15["macd_hist"],
         "macd_signal": 0.0, "macd_hist": tf15["macd_hist"], "adx": tf15["adx"],
         "atr": levels["atr"] if levels else tf15["atr"],
