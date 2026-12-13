@@ -156,7 +156,7 @@ async function analyze(coin) {
       const completed = unique.filter(x => x.t + 900000 <= Date.now());
       if (completed.length < 60) throw new Error('Not enough completed 15m candles');
       const latestClosed = completed[completed.length - 1];
-      const ageMs = Date.now() - (latestClosed.t + 300000);
+      const ageMs = Date.now() - (latestClosed.t + 900000);
       // A completed 15m candle can naturally be 0–14 minutes old between 15-minute closes.
       // Allow one full 15m interval plus a 5-minute clock/network tolerance; never use an unfinished candle.
       if (ageMs < 0 || ageMs > 20 * 60 * 1000) throw new Error('Latest completed 15m candle is stale (' + Math.round(ageMs / 60000) + 'm old)');
