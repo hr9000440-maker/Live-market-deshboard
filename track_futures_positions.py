@@ -36,6 +36,20 @@ def fetch_price(symbol):
         raise ValueError("ticker unavailable")
     except Exception as exc:
         errors.append("Bybit: " + str(exc)[:100])
+    # Gate.io USDT perpetual fallback; used when Binance/Bybit are region-blocked.
+    try:
+        contract = urllib.parse.quote(symbol.replace("USDT", "_USDT"))
+        url = "https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=" + contract
+        req = urllib.request.Request(url, headers={"User-Agent": "live-market-dashboard/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            payload = json.loads(response.read().decode())
+        row = payload[0] if isinstance(payload, list) and payload else {}
+        price = float(row.get("mark_price") or row.get("last") or 0)
+        if price > 0:
+            return price, "Gate.io USDT Perpetual Mark/Last"
+        raise ValueError("Gate.io futures ticker unavailable")
+    except Exception as exc:
+        errors.append("Gate.io: " + str(exc)[:100])
     raise RuntimeError("No live futures price: " + " | ".join(errors))
 
 def send_telegram(message):
