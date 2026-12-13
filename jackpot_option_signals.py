@@ -70,7 +70,7 @@ def completed_5m_entry_and_atr(coin, side):
     return {"time": int(float(last[0])), "close": close, "atr": atr5, "source": source}
 
 
-def best_jackpot_option(coin, direction, underlying, payload):
+def best_jackpot_option(coin, direction, underlying, payload, market_levels=None):
     """Choose liquid, live-quoted OTM contracts with positive executable premium; no upper cap."""
     source = str(payload.get("source") or "")
     # Use only the dashboard's known public option providers for each supported asset.
@@ -94,7 +94,7 @@ def best_jackpot_option(coin, direction, underlying, payload):
     wanted_side = "C" if "CALL" in direction else "P"
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     candidates = []
-    rejected = {"malformed_contract": 0, "invalid_expiry": 0, "expired": 0, "wrong_call_put_side": 0, "not_otm": 0, "bad_bid_ask_or_no_liquidity": 0, "spread_over_10pct": 0, "premium_below_₹0.01": 0}
+    rejected = {"malformed_contract": 0, "invalid_expiry": 0, "expired": 0, "wrong_call_put_side": 0, "not_otm": 0, "bad_bid_ask_or_no_liquidity": 0, "spread_over_10pct": 0, "premium_below_₹0.01": 0, "market_structure_unmappable": 0}
     premium_1_to_2_candidates = 0
     scanned = 0
     for row in raw_rows:
@@ -166,11 +166,16 @@ def best_jackpot_option(coin, direction, underlying, payload):
         if premium_inr < 0.01:
             rejected["premium_below_₹0.01"] += 1
             continue
+        risk_levels = market_risk_levels(ask_usd, None, delta, market_levels, underlying)
+        if not risk_levels:
+            rejected["market_structure_unmappable"] += 1
+            continue
         candidates.append({
             "name": name, "strike": strike, "expiry": expiry,
             "expiry_rank": expiry_stamp, "bid": bid_usd, "ask": ask_usd,
             "entry": ask_usd, "spread": spread, "premium_inr": premium_inr,
             "gamma": gamma, "delta": delta, "oi": oi, "volume": volume,
+            **risk_levels,
         })
     if not candidates:
         summary = ", ".join(f"{k}={v}" for k, v in rejected.items())
@@ -247,20 +252,15 @@ def main():
                 raise RuntimeError("Options gateway underlying price unavailable")
 
             side_code = "C" if "CALL" in signal["direction"] else "P"
-            option = best_jackpot_option(coin, signal["direction"], underlying, payload)
+            option = best_jackpot_option(coin, signal["direction"], underlying, payload, signal.get("market_levels"))
             key = "JACKPOT|" + coin + "|" + option["name"] + "|" + signal["direction"]
             stamp = str(signal["candle_time"])
             if state.get(key) == stamp:
                 print(coin + ": Jackpot duplicate already sent for this closed candle")
                 continue
 
-            # Map the underlying's live pivot SL/targets to option premium using current Delta.
-            levels = market_risk_levels(option["entry"], signal["atr"], option["delta"],
-                                        signal.get("market_levels"), underlying)
-            if not levels:
-                raise RuntimeError("Market-structure SL/TP could not be mapped safely to this option premium")
-            option.update(levels)
-            sl_risk_unit = option["entry"] - option["sl"]
+            # Candidate selection already verified that structure levels map to this premium.
+            sl_risk_unit = option["risk_unit"]
             tp_risk_unit = option["tp1"] - option["entry"]
             quote_source = str(payload.get("source") or "unknown")
             alert_status, quality_checks, quality_failed = classify_alert_status(option)
