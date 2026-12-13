@@ -262,7 +262,7 @@ def main():
       # it is venue/account-specific and Binance exchangeInfo may return HTTP 451
       # in restricted regions. Such metadata must never add noise or affect signals.
       budget_warning = "\nℹ️ Minimum order rules not checked (signal-only alert; no orders placed).";
-      typ="MOVEMENT 15M"
+      typ="MARKET MOVEMENT — MULTI-TIMEFRAME"
       stamp=f"{typ}|{chosen['side']}|{chosen['candle']}"
       key=f"signal_{coin}"
       if STATE.get(key)==stamp:
@@ -281,7 +281,7 @@ def main():
                 f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP4 {chosen['tp4']:.8g} | "
                 f"15m move {chosen['move_pct']:.2f}%")
       print(one_line)
-      print(msg); send(msg); record_future_signal(coin, chosen); STATE[key]=stamp; save_state()
+      print(msg); send(msg); record_future_signal(coin, chosen); sent_count += 1; STATE[key]=stamp; save_state()
     except Exception as e:
       err=f"⚠️ {coin} DATA ERROR\nBackground feed failed: {e}\nOther coins continue."
       print(err)
