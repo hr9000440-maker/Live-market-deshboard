@@ -12697,5 +12697,41 @@
     "created_at": "2026-12-13T06:43:56.018966+00:00",
     "expired_at": "2026-12-13T08:34:50.817026+00:00",
     "monitor_note": "Expiry date passed; live premium/SL tracking is no longer available."
+  },
+  {
+    "key": "JACKPOT|ETH|ETH-14DEC26-1480-P|REVERSAL BUY PUT|1797155700000",
+    "signal_key": "JACKPOT|ETH|ETH-14DEC26-1480-P|REVERSAL BUY PUT",
+    "signal_candle_time": "1797155700000",
+    "signal_type": "JACKPOT",
+    "entry_timeframe": "5m",
+    "sl_timeframe": "5m",
+    "tp_timeframe": "15m",
+    "sl_risk_unit": 0.9037995857142793,
+    "tp_risk_unit": 1.7464822571428547,
+    "coin": "ETH",
+    "contract": "ETH-14DEC26-1480-P",
+    "source": "Deribit public options API",
+    "entry": 14.831800000000001,
+    "premium_inr": 1409.0210000000002,
+    "gamma": 0.00997,
+    "delta": 0.46502,
+    "sl": 13.928000414285721,
+    "tp1": 17.45152338571428,
+    "tp2": 19.198005642857137,
+    "tp3": 21.81772902857142,
+    "peak": 14.831800000000001,
+    "stage": 0,
+    "status": "PENDING_ENTRY",
+    "alert_status": "TRADE READY",
+    "quality_checks": {
+      "spread_ok": true,
+      "gamma_available": true,
+      "delta_valid": true,
+      "open_interest_available": true,
+      "volume_available": true
+    },
+    "tracking_state": "WAITING_FOR_PAPER_ENTRY_LEVEL",
+    "entry_confirmed": false,
+    "created_at": "2026-12-13T10:01:22.353817+00:00"
   }
 ]
