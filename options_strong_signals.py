@@ -302,7 +302,7 @@ def confirmed_signal(coin):
         "signal_class": signal_class, "price": price, "rsi": tf15["rsi"],
         "supertrend": tf15["supertrend"], "ema9": tf15["ema9"], "ema21": tf15["ema21"],
         "ema50": tf15["ema50"], "ema200": tf15["ema200"],
-        "volume_ratio": tf15["volume_ratio"], "macd": tf15["macd_hist"],
+        "volume_ratio": tf15["volume_ratio"], "body_ratio": abs(float(closed[-1][4])-float(closed[-1][1])) / max(float(closed[-1][2])-float(closed[-1][3]), 1e-12), "macd": tf15["macd_hist"],
         "macd_signal": 0.0, "macd_hist": tf15["macd_hist"], "adx": tf15["adx"],
         "atr": levels["atr"] if levels else tf15["atr"],
         "atr_pct": (tf15["atr"] / price * 100.0) if price else 0.0,
@@ -621,7 +621,7 @@ def main():
                     "sl": option["sl"], "tp1": option["tp1"],
                     "tp2": option["tp2"], "tp3": option["tp3"],
                     "delta": option["delta"], "delta_source": option["delta_source"],
-                    "risk_unit": option["risk_unit"], "risk_model": "DELTA_ATR_V1",
+                    "risk_unit": option["risk_unit"], "risk_model": option.get("risk_model", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE"),
                     "peak": option["entry"], "stage": 0,
                     "status": "PENDING_ENTRY", "monitor_state": "WAITING_FOR_ENTRY_LEVEL", "created_at": datetime.now(timezone.utc).isoformat()
                 })
