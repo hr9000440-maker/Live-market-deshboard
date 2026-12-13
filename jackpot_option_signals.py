@@ -304,7 +304,7 @@ def main():
                 + f"15 मिनट डेटा स्रोत: {signal['source']}\n"
                 + f"Option डेटा स्रोत: {quote_source}\n"
                 + format_gammaflip_context(coin, underlying) + "\n"
-                + f"4H/2H/1H/15M weighted direction: {signal['market_bias_1h']}\n"
+                + f"4H/2H/1H/15M weighted direction: {signal['timeframes']['4h']['side']}/{signal['timeframes']['2h']['side']}/{signal['timeframes']['1h']['side']}/{signal['timeframes']['15m']['side']}\n"
                 + "यह केवल सूचना है। बाहरी venue का भाव CoinSwitch का execution price नहीं है।\n"
                 + "10x लक्ष्य बहुत जोखिम वाला है; premium शून्य तक जा सकता है।\n"
                 + "कोई ऑर्डर अपने-आप नहीं लगाया जाएगा।"
