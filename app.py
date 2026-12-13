@@ -1803,6 +1803,19 @@ def diagnostics_report():
         _diagnostics_cache["report"] = report
     return jsonify(report)
 
+@app.get("/api/security/fingerprint-config")
+def fingerprint_security_config():
+    """Expose only the Fingerprint browser public key; never expose a server secret."""
+    public_key = os.environ.get("FINGERPRINT_PUBLIC_API_KEY", "").strip()
+    response = make_response(jsonify({
+        "configured": bool(public_key),
+        "public_api_key": public_key if public_key else None,
+        "mode": "READ_ONLY_VISITOR_MONITOR",
+    }))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
 @app.get("/health")
 def health():
     return jsonify({"status": "ok", "service": "live-market-dashboard"})
