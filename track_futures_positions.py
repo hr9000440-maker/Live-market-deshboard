@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""\nTelegram emits the sampled live mark snapshot for every active position once per five-minute slot.5-minute quote monitor for movement-first USDT perpetual futures signals.
-Alert-only: no exchange orders are placed or closed.
+"""Five-minute quote monitor for movement-first USDT perpetual futures signals.
+Uses the scanner's market-structure SL/TP levels and ratcheting volatility-aware trailing stops.
+Telegram snapshots only; no exchange orders are placed or closed.
 """
 import json, os, urllib.request, urllib.parse
 from datetime import datetime, timezone
