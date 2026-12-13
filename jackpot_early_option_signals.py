@@ -10,7 +10,7 @@ import time
 import urllib.parse
 from datetime import datetime, timezone
 
-from options_strong_signals import OPTION_API, candles, expiry_ms, ema, get_json, rsi, telegram, hourly_market_bias, five_minute_reversal_signal
+from options_strong_signals import OPTION_API, candles, expiry_ms, ema, get_json, rsi, telegram, hourly_market_bias, five_minute_reversal_signal, confirmed_signal
 
 
 def macd(values, fast=12, slow=26, signal=9):
@@ -377,18 +377,15 @@ def monitor_positions(coin, payload, underlying, sig, state):
 
 def main():
     try:
-        with open(STATE_PATH, "r", encoding="utf-8") as f:
-            raw_state = f.read()
+        with open(STATE_PATH, "r", encoding="utf-8") as state_file:
+            raw_state = state_file.read()
         try:
             state = json.loads(raw_state)
-        except json.JSONDecodeError as parse_error:
-            # Recover only the known legacy corruption: literal backslash-n
-            # text appended after an otherwise complete JSON document.
+        except json.JSONDecodeError:
             cleaned = raw_state.rstrip()
             while cleaned.endswith("\\n"):
                 cleaned = cleaned[:-2].rstrip()
             state = json.loads(cleaned)
-            print("Recovered legacy state file trailing literal \\n")
         if not isinstance(state, dict):
             raise RuntimeError("Zero Hero state format गलत है")
     except FileNotFoundError:
@@ -397,118 +394,54 @@ def main():
         print("State read failed; refusing to overwrite: " + str(exc), file=sys.stderr)
         raise SystemExit(1)
 
+    # Historical early-scanner positions used fixed ATR multiples. Keep their audit
+    # records but do not continue treating them as active without structure-derived levels.
+    for position in state.get("__positions__", []):
+        if position.get("status") == "ACTIVE" and position.get("risk_model") != "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE":
+            position["status"] = "RISK_LEVELS_UNAVAILABLE"
+            position["monitor_note"] = "Legacy early-scanner position retired; no market-structure SL/TP was stored."
     sent = errors = 0
     for coin in COINS:
-        sig = None
         try:
-            # A completed 5m breakout is the primary early trigger and may override a neutral/opposite 15m candle.
-            # If no 5m breakout is confirmed, retain the independent completed-15m Zero Hero scan.
-            sig_5m = five_minute_reversal_signal(coin)
-            if sig_5m:
-                sig = sig_5m
-                print(coin + ": completed 5m movement-first breakout selected; 15m ATR remains the TP basis")
-            else:
-                sig = fifteen_minute_signal(coin)
-            payload = get_json(OPTION_API.format(coin=coin), timeout=25)
-            underlying = float(payload.get("underlying") or 0)
-            if underlying <= 0:
-                raise RuntimeError("Options underlying unavailable")
-            monitor_positions(coin, payload, underlying, sig, state)
-            if not sig:
-                print(coin + ": no qualified completed 5m breakout or 15m Zero Hero trigger; active positions monitored")
+            signal = confirmed_signal(coin)
+            if signal.get("direction"):
+                print(coin + ": all four timeframes aligned; trade-ready signal belongs to the main Zero Hero scanner")
                 continue
-            # The same completed 5m breakout confirms entry and sizes SL; TP remains based on 15m ATR.
-            entry_5m = five_minute_entry_and_sl(coin, sig["direction"])
-            if not entry_5m:
-                print(coin + ": waiting for completed 5m entry confirmation; active positions monitored")
+            direction = signal.get("early_direction")
+            if not direction:
+                print(coin + ": no early 15m movement alert")
                 continue
-            confirm = {"rsi": sig["rsi"], "supertrend": sig["supertrend"],
-                       "source": sig["source"], "entry_5m": entry_5m}
-            source = str(payload.get("source") or "")
-            if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list) or not payload.get("rows"):
-                raise RuntimeError("किसी उपलब्ध venue से option-chain rows नहीं मिलीं")
-            option = best_zero_hero_option(coin, sig["direction"], underlying, payload)
-            key = coin + "|" + option["name"] + "|" + sig["direction"]
-            stamp = str(sig["candle_time"])
+            key = "EARLY|" + coin + "|" + direction
+            stamp = str(signal["candle_time"])
             if state.get(key) == stamp:
-                print(coin + ": duplicate 15m signal suppressed")
+                print(coin + ": duplicate early movement alert suppressed")
                 continue
-            entry = float(option["entry"])
-            delta, gamma = abs(float(option.get("delta") or 0)), abs(float(option.get("gamma") or 0))
-            is_call = "CALL" in sig["direction"]
-            sign = 1 if is_call else -1
-            # SL uses completed 5m ATR; TP remains based on completed 15m ATR.
-            sl_risk_unit = entry_5m["atr"] * delta if delta > 0 else 0.0
-            tp_risk_unit = sig["atr"] * delta if delta > 0 else 0.0
-            sl = max(0.0, entry - sl_risk_unit) if sl_risk_unit > 0 else None
-            tp_values = ([entry + m * tp_risk_unit for m in (1.5, 2.5, 4.0)]
-                         if tp_risk_unit > 0 else [])
-            stop_underlying = (min(entry_5m["swing_low"], entry_5m["close"]-1.2*entry_5m["atr"])
-                               if is_call else
-                               max(entry_5m["swing_high"], entry_5m["close"]+1.2*entry_5m["atr"]))
-            target_underlyings = [sig["price"]+sign*sig["atr"]*m for m in (1.5, 2.5, 4.0)]
-            side = "BUY CALL" if is_call else "BUY PUT"
-            target_lines = "\n".join(
-                f"🎯 TP{i+1} ({m:g}R): {target_underlyings[i]:,.4f} USD underlying"
-                + (f" | Option estimate: {tp_values[i]:.6f} USD" if tp_values else "")
-                for i, m in enumerate((1.5, 2.5, 4.0))
+            tf = signal["timeframes"]
+            summary = " | ".join(
+                name.upper() + " " + tf[name]["side"] for name in ("4h", "2h", "1h", "15m")
             )
-            msg = (
-                "💎 ZERO HERO — TRADE BUY ALERT\n"
-                + f"Coin: {coin}\n🟢 {side}\n"
-                + f"Contract: {option['name']}\n"
-                + f"Strike: {option['strike']:,.4f} | Expiry: {option['expiry']}\n"
-                + f"Underlying: {underlying:,.2f} USD\n"
-                + f"Bid: {option['bid']:.6f} | Ask / Entry: {entry:.6f} USD (लगभग ₹{option['premium_inr']:.2f})\n"
-                + f"Premium: ₹{option['premium_inr']:.2f} estimated (₹1–₹10 scan band) | Spread: {option['spread']*100:.2f}% (max {MAX_SPREAD*100:.0f}%)\n"
-                + (f"🛑 SL (5m ATR × Delta): {sl:.6f} USD option premium\n" if sl is not None else f"🛑 Underlying SL: {stop_underlying:,.4f} USD (Delta unavailable; option SL not estimated)\n")
-                + target_lines + "\n"
-                + (f"SL risk (5m): {sl_risk_unit:.6f} USD | TP risk (15m): {tp_risk_unit:.6f} USD | Delta: {delta:.4f} | Gamma: {gamma:.6g}\n" if sl_risk_unit > 0 and tp_risk_unit > 0 else f"Risk: Delta unavailable; premium R targets not estimated | Gamma: {gamma:.6g}\n")
-                + f"OI: {option['oi']:.4g} | Volume: {option['volume']:.4g} | 15m Volume ratio: {sig['volume_ratio']:.2f}x\n"
-                + f"RSI: {sig['rsi']:.1f} | EMA9: {sig['ema9']:.4f} | EMA21: {sig['ema21']:.4f} | ADX: {sig['adx']:.1f}\n"
-                + f"15m RSI: {confirm['rsi']:.1f} | Supertrend: {confirm['supertrend']}\n"
-                + f"5m ENTRY: completed breakout confirmed | close: {entry_5m['close']:.4f} | body: {entry_5m['body_ratio']*100:.0f}% | {entry_5m['source']}\n"
-                + f"1H market direction (context only): {sig['market_bias_1h']}\n"
-                + "Signal: ZERO HERO STRONG BUY | Dashboard confirmed direction\n"
-                + f"Data: {sig['source']} | REFERENCE OPTION FEED: {payload.get('source','unknown')} (CoinSwitch execution price नहीं)\n"
-                + "Completed 5m breakout override (or 15m direction fallback) + 5m completed-candle entry + 5m ATR SL + 15m ATR TP + live option quote/liquidity checks passed. Estimated INR premium is not a guaranteed CoinSwitch fill price. Verify contract and limit price before BUY; no automatic order is placed."
+            message = (
+                "👀 ZERO HERO — EARLY MOVEMENT ALERT (NOT TRADE-READY)\n"
+                + f"Coin: {coin} | Direction: {direction}\n"
+                + f"Underlying reference: {signal['price']:.4f} USD\n"
+                + f"4H / 2H / 1H / 15M: {summary}\n"
+                + f"15m RSI: {signal['rsi']:.1f} | ADX: {signal['adx']:.1f} | Weighted confidence: {signal['confidence']:.2f}\n"
+                + "Higher-timeframe agreement is still developing. No option entry, target, stop-loss or order is being issued."
             )
-            telegram(msg)
-            audit_events = state.setdefault("__audit_events__", [])
-            audit_events.append({"id":key+"|"+stamp,"source":"ZERO_HERO","coin":coin,
-                "contract":option["name"],"direction":side,"signal_time":int(sig["candle_time"]),
-                "option_data_source":str(payload.get("source") or "unknown"),"accuracy_tracking_only":True,
-                "sent_at":int(time.time()*1000),"underlying_entry":float(sig["price"]),
-                "option_entry":entry,"underlying_sl":float(stop_underlying),
-                "underlying_targets":target_underlyings,"option_sl":sl,"option_targets":tp_values,
-                "risk_unit":tp_risk_unit,"sl_risk_unit":sl_risk_unit,"risk_model":"DELTA_ATR_5M_SL_15M_TP","entry_timeframe":"5m","sl_timeframe":"5m","tp_timeframe":"15m","entry_candle_time":entry_5m["time"]})
-            audit_events[:] = audit_events[-500:]
-            positions = state.setdefault("__positions__", [])
-            position_id = key + "|" + stamp
-            if not any(p.get("key")==position_id for p in positions):
-                positions.append({"key":position_id,"coin":coin,"contract":option["name"],"option_data_source":str(payload.get("source") or "unknown"),"accuracy_tracking_only":True,
-                    "direction":"CALL" if is_call else "PUT","entry":entry,
-                    "entry_premium":entry,"underlying_entry":sig["price"],
-                    "underlying_sl":stop_underlying,"underlying_targets":target_underlyings,
-                    "targets":target_underlyings,"best_underlying":sig["price"],
-                    "trail_underlying":stop_underlying,"atr":entry_5m["atr"],
-                    "target_stage":0,"status":"ACTIVE","option_sl":sl,
-                    "option_targets":tp_values,"risk_unit":tp_risk_unit,"sl_risk_unit":sl_risk_unit,
-                    "risk_model":"DELTA_ATR_5M_SL_15M_TP","sl_timeframe":"5m","tp_timeframe":"15m","created_at":int(time.time()*1000),
-                    "last_alert":"ENTRY"})
-            state[key]=stamp
+            telegram(message)
+            state[key] = stamp
             sent += 1
-            print(coin + ": ZERO HERO 15m Telegram alert sent: " + option["name"])
+            print(coin + ": Zero Hero early movement alert sent")
         except Exception as exc:
             errors += 1
-            print(coin + ": ZERO HERO ERROR: " + str(exc)[:240])
+            print(coin + ": ZERO HERO EARLY ALERT ERROR: " + str(exc)[:240])
 
     os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
     tmp_path = STATE_PATH + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as state_file:
         json.dump(state, state_file, ensure_ascii=False, indent=2)
     os.replace(tmp_path, STATE_PATH)
-    print("Zero Hero 15m scan complete | Telegram alerts sent=" + str(sent) + " | errors=" + str(errors))
+    print("Zero Hero early scan complete | early alerts sent=" + str(sent) + " | errors=" + str(errors))
 
 if __name__ == "__main__":
     main()
