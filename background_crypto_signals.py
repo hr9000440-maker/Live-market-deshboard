@@ -170,7 +170,7 @@ def analyze(coin):
       "movement_side": side, "signal_class": signal_class, "early_alert": early,
       "entry": entry, "sl": levels["sl"] if levels else None,
       "tp1": levels["tp1"] if levels else None, "tp2": levels["tp2"] if levels else None,
-      "tp3": levels["tp3"] if levels else None, "tp4": levels["tp3"] if levels else None,
+      "tp3": levels["tp3"] if levels else None, "tp4": levels["tp4"] if levels else None,
       "atr": levels["atr"] if levels else movement["timeframes"]["15m"]["atr"],
       "move_pct": ((entry-previous_close)/max(previous_close,1e-12))*100,
       "rsi": movement["timeframes"]["15m"]["rsi"],
