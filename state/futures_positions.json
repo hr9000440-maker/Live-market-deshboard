@@ -20272,5 +20272,27 @@
     "last_snapshot_price": null,
     "peak_favorable_price": 0.2375,
     "trail_sl": null
+  },
+  {
+    "id": "ANT-1797166800000",
+    "coin": "ANT",
+    "symbol": "ANTUSDT",
+    "market": "USDT_PERPETUAL",
+    "side": "SELL / SHORT",
+    "entry": 120.06,
+    "sl": 120.43971428571429,
+    "tp1": 119.58535714285715,
+    "tp2": 119.1107142857143,
+    "tp3": 118.47785714285715,
+    "tp4": 117.52857142857144,
+    "atr": 0.3164285714285709,
+    "signal_candle": 1797166800000,
+    "created_at": "2026-12-13T13:21:19.532674+00:00",
+    "status": "ACTIVE",
+    "stage": 0,
+    "last_snapshot_bucket": null,
+    "last_snapshot_price": null,
+    "peak_favorable_price": 120.06,
+    "trail_sl": null
   }
 ]
