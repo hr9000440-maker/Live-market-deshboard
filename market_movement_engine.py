@@ -227,7 +227,7 @@ def market_structure_levels(rows, side, entry=None):
             targets.append(cursor)
     else:
         above = [x for x in resistances if x > price]
-        below = sorted(set((x for x in supports if x < price), reverse=True))
+        below = sorted({x for x in supports if x < price}, reverse=True)
         stop = min(above) + 0.12*atr if above else price + 1.15*atr
         targets = below[:4]
         cursor = targets[-1] if targets else price
