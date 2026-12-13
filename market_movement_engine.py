@@ -185,7 +185,8 @@ def multi_timeframe_signal(candles_by_tf):
     short_side = states["15m"]["side"]
     htf_support = sum(weights[tf] for tf in ("4h", "2h", "1h") if states[tf]["side"] == side)
     # 15m starts the move; higher-timeframe agreement raises quality but doesn't veto it.
-    if side != "NEUTRAL" and short_side == side and strength >= 0.57 and htf_support >= 2.0:
+    all_aligned = side != "NEUTRAL" and all(states[tf]["side"] == side for tf in weights)
+    if all_aligned and short_side == side and strength >= 0.57:
         label = "STRONG"
     elif short_side in ("BUY", "SELL") and (side == short_side or strength < 0.57):
         side, label = short_side, "EARLY"
