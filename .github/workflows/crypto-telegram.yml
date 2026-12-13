@@ -40,6 +40,8 @@ jobs:
           });
           console.log('Validated ' + blocks.length + ' inline JavaScript block(s).');
           NODE
+      - name: Validate crypto scanner JavaScript syntax
+        run: node --check scripts/crypto-telegram.js
       - name: Fetch completed 15m candles and send Telegram alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
