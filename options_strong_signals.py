@@ -270,10 +270,16 @@ def five_minute_reversal_signal(coin):
 
 def confirmed_signal(coin):
     """Weighted 4H/2H/1H context with 15m entry timing; indicators are not hard gates."""
-    candles_by_tf = {tf: candles(coin, tf) for tf in ("15m", "1h", "2h", "4h")}
+    now_ms = int(time.time() * 1000)
+    durations = {"15m": 900000, "1h": 3600000, "2h": 7200000, "4h": 14400000}
+    candles_by_tf = {}
+    for tf, duration in durations.items():
+        raw_rows, _source = candles(coin, tf)
+        candles_by_tf[tf] = [row for row in raw_rows if int(float(row[0])) + duration <= now_ms]
+        if len(candles_by_tf[tf]) < 35:
+            raise RuntimeError(tf + " completed candles unavailable")
     movement = multi_timeframe_signal(candles_by_tf)
     rows = candles_by_tf["15m"]
-    now_ms = int(time.time() * 1000)
     closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
     if len(closed) < 35:
         raise RuntimeError("15m signal: completed candle history insufficient")
