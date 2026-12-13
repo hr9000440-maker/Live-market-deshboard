@@ -1,8 +1,8 @@
 # Crypto Paper Signal Outcome Review
 
-Report generated UTC: 2026-12-13T07:52:13.711435+00:00
+Report generated UTC: 2026-12-13T13:08:20.323086+00:00
 Trade data range UTC: 2026-11-29T04:18:00.966000+00:00 to 2026-12-04T12:06:23.733000+00:00
-Latest recorded signal age: 211.8 hours
+Latest recorded signal age: 217.0 hours
 
 ## Data coverage (timeframe / signal type)
 
@@ -16,7 +16,7 @@ Latest recorded signal age: 211.8 hours
 | NOT_RECORDED | 71 |
 | SPOT_DIRECTION | 1 |
 
-**पुराना डेटा:** आखिरी signal 211.8 घंटे पुराना है; नीचे की दर live/current-day accuracy नहीं है।
+**पुराना डेटा:** आखिरी signal 217.0 घंटे पुराना है; नीचे की दर live/current-day accuracy नहीं है।
 
 ## मुख्य परिणाम
 - कुल सिग्नल: **72**
@@ -54,7 +54,7 @@ Latest recorded signal age: 211.8 hours
 
 ## संभावित सुधार सुझाव
 
-- Performance ledger का आखिरी signal 2026-12-04T12:06:23.733000+00:00 UTC है (211.8 घंटे पुराना); इसे आज की live accuracy न समझें।
+- Performance ledger का आखिरी signal 2026-12-04T12:06:23.733000+00:00 UTC है (217.0 घंटे पुराना); इसे आज की live accuracy न समझें।
 - समग्र TP2 बनाम SL सफलता दर 40% से कम है। नए फ़िल्टर लागू न करें; पहले 1H trend, candle confirmation और live-entry slippage की अलग-अलग Paper Testing करें।
 - BNB (coin) समूह में 6 निर्णायक परिणामों पर TP2 दर 33.3% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।
 - BTC (coin) समूह में 8 निर्णायक परिणामों पर TP2 दर 37.5% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।
