@@ -1,6 +1,6 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-13T19:13:25.982094+00:00
+Generated (UTC): 2026-12-13T20:57:03.735653+00:00
 
 ## Summary
 - Total tracked signals: **269**
@@ -290,7 +290,7 @@ Generated (UTC): 2026-12-13T19:13:25.982094+00:00
 | ETH | ETH-14DEC26-1480-P | TRAIL_STOPPED | 3 | +48.60% | +4.67% | missing | missing | missing | missing | missing | missing | missing |
 | BTC | BTC-14DEC26-48000-P | STOPPED | 0 | +10.90% | -11.77% | 46.4 | 0.55 | 53% | 44.0 | -54.17616 | 0.28% | CAUTION — Volume average से कम: participation कमजोर |
 | ETH | ETH-14DEC26-1480-P | STOPPED | 0 | +29.45% | -8.82% | 56.2 | 0.19 | 58% | 45.1 | -1.10027 | 0.25% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-14DEC26-1480-P | PENDING_ENTRY | 0 | +0.00% | -40.35% | 36.3 | 1.10 | 27% | 41.6 | -1.81205 | 0.35% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-14DEC26-1480-P | PENDING_ENTRY | 0 | +0.00% | -46.62% | 36.3 | 1.10 | 27% | 41.6 | -1.81205 | 0.35% | GOOD — ADX/MACD/Volume aligned |
 | BTC | BTC-14DEC26-47000-C | STOPPED | 0 | +0.00% | -19.32% | 52.1 | 0.52 | 35% | 56.4 | 35.52730 | 0.35% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-14DEC26-47500-P | STOPPED | 0 | +0.00% | -14.28% | missing | missing | missing | missing | missing | missing | missing |
 

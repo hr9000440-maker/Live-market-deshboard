@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-13T19:13:25.982094+00:00",
+  "generated_at_utc": "2026-12-13T20:57:03.735653+00:00",
   "total_signals": 269,
   "status_counts": {
     "STOPPED": 149,
@@ -6962,9 +6962,9 @@
       "stage": 0,
       "entry": 23.5296,
       "peak": 23.5296,
-      "last_premium": 14.035300000000001,
+      "last_premium": 12.5596,
       "max_favorable_pct": 0.0,
-      "last_mark_pct": -40.35,
+      "last_mark_pct": -46.62,
       "signal_time": "2026-12-13T12:36:33.497167+00:00",
       "has_quality_metrics": true,
       "rsi": 36.273719656231656,
