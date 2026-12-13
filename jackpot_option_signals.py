@@ -14,23 +14,6 @@ from options_strong_signals import (
 
 JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT")
 STATE_PATH = "state/jackpot_option_signals.json"
-TP1_MULTIPLIER = 2.0
-TP2_MULTIPLIER = 5.0
-TP3_MULTIPLIER = 10.0
-
-
-def jackpot_profit_targets(entry):
-    """Return true 2x/5x/10x option-premium targets; reject invalid entries."""
-    entry = float(entry)
-    if not math.isfinite(entry) or entry <= 0:
-        raise ValueError("Jackpot entry premium must be a finite positive number")
-    return {
-        "tp1": entry * TP1_MULTIPLIER,
-        "tp2": entry * TP2_MULTIPLIER,
-        "tp3": entry * TP3_MULTIPLIER,
-    }
-
-
 def save_jackpot_state(state):
     os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
     with open(STATE_PATH, "w", encoding="utf-8") as f:
@@ -288,7 +271,7 @@ def main():
                             else "Early-alert reasons: " + ", ".join(quality_failed))
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             message = (
-                "💎 GAMMA BLAST / ZERO HERO — " + signal["phase"] + " (115 मिनट की दिशा)\n"
+                "💎 GAMMA BLAST / ZERO HERO — " + signal["phase"] + " (15 मिनट की दिशा)\n"
                 + "एंट्री: 15 मिनट के बाजार-मूवमेंट से\n"
                 + "स्टॉप लॉस (SL): 15 मिनट की market structure से\n"
                 + "टारगेट (TP): market structure और volatility से\n"
@@ -302,9 +285,9 @@ def main():
                 + f"Option Bid: {option['bid']:.4f} USD\n"
                 + f"Option Ask: {option['ask']:.4f} USD\n"
                 + f"खरीद का संदर्भ भाव: {option['entry']:.4f} USD\n"
-                + f"🛑 शुरुआती SL: {option['sl']:.4f} USD (5 मिनट ATR × Delta)\n"
+                + f"🛑 शुरुआती SL: {option['sl']:.4f} USD (market structure × Delta estimate)\n"
                 + f"🎯 TP1: {option['tp1']:.4f} USD (market structure × Delta estimate)\n"
-                + f"🎯 TP2: {option['tp2']:.4f} USD (15 मिनट ATR × Delta)\n"
+                + f"🎯 TP2: {option['tp2']:.4f} USD (market structure × Delta estimate)\n"
                 + f"🚀 TP3: {option['tp3']:.4f} USD (15 मिनट ATR × Delta)\n"
                 + f"Spread: {option['spread']*100:.2f}% (अधिकतम 10%)\n"
                 + "Contract स्थिति: OTM\n"
@@ -360,7 +343,8 @@ def main():
                     "premium_inr": option["premium_inr"],
                     "gamma": option["gamma"],
                     "delta": option["delta"],
-                    "sl": option["sl"],
+                    "sl": option["sl"], "risk_unit": option["risk_unit"],
+                    "risk_model": option.get("risk_model", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE"),
                     "tp1": option["tp1"],
                     "tp2": option["tp2"],
                     "tp3": option["tp3"],
