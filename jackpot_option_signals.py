@@ -35,7 +35,7 @@ def strict_jackpot_signal(coin):
         "volume_ratio": signal["volume_ratio"], "atr": signal["atr"],
         "market_levels": signal["market_levels"],
         "timeframes": signal["timeframes"], "adx": signal["adx"],
-        "confidence": signal["confidence"],
+        "confidence": signal["confidence"], "spread_pct": signal["spread_pct"],
         "direction_timeframe": "15m entry / 4H-2H-1H context",
         "market_bias_1h": signal["market_bias_1h"],
     }
