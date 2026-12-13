@@ -1186,58 +1186,55 @@ async function analyzeCryptoCoin(coin){
   {name:'Bybit Futures 15m',group:'futures',url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval=15&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),Number(x[1]),Number(x[2]),Number(x[3]),Number(x[4]),Number(x[5]),Number(x[0])+899999])}
  ];
  const fetchOne=async feed=>{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
-  try{
-   const res=await fetch(feed.url,{cache:'no-store',signal:controller.signal});
-   if(!res.ok)throw new Error(feed.name+' HTTP '+res.status);
-   const json=await res.json();
-   if(json&&json.code&&json.code!=='200000'&&json.code!==0)throw new Error(json.msg||json.retMsg||'API error');
-   const raw=feed.parse(json);
-   if(!Array.isArray(raw))throw new Error('candle response invalid');
-   const valid=raw.filter(x=>Array.isArray(x)&&x.length>=7&&[0,1,2,3,4,5,6].every(i=>Number.isFinite(Number(x[i])))&&Number(x[1])>0&&Number(x[2])>=Math.max(Number(x[1]),Number(x[4]))&&Number(x[3])<=Math.min(Number(x[1]),Number(x[4]))&&Number(x[5])>=0);
-   valid.sort((x,y)=>Number(x[0])-Number(y[0]));
-   const unique=[...new Map(valid.map(x=>[Number(x[0]),x])).values()];
-   const closed=unique.filter(x=>Number(x[6])<=now);
-   if(closed.length<220)throw new Error('220 completed 15m candles not available');
-   const last=closed.at(-1),age=now-Number(last[6]);
-   if(age<0||age>30*60*1000)throw new Error('latest completed 15m candle is stale');
-   return {rows:closed,source:feed.name};
-  }finally{clearTimeout(timer)}
+  const response=await fetchWithTimeout(feed.url,10000,{cache:'no-store'});
+  if(!response.ok)throw new Error(feed.name+' HTTP '+response.status);
+  const json=await response.json();
+  if(json&&json.code&&json.code!=='200000'&&json.code!==0)throw new Error(json.msg||json.retMsg||'API error');
+  const raw=feed.parse(json);
+  if(!Array.isArray(raw))throw new Error('candle response invalid');
+  const valid=raw.filter(x=>Array.isArray(x)&&x.length>=7&&[0,1,2,3,4,5,6].every(i=>Number.isFinite(Number(x[i])))&&Number(x[1])>0&&Number(x[2])>=Math.max(Number(x[1]),Number(x[4]))&&Number(x[3])<=Math.min(Number(x[1]),Number(x[4]))&&Number(x[5])>=0);
+  valid.sort((x,y)=>Number(x[0])-Number(y[0]));
+  const unique=[...new Map(valid.map(x=>[Number(x[0]),x])).values()],closed=unique.filter(x=>Number(x[6])<=now);
+  if(closed.length<220)throw new Error('220 completed 15m candles not available');
+  const age=now-Number(closed.at(-1)[6]);
+  if(age<0||age>30*60*1000)throw new Error('latest completed 15m candle is stale');
+  return {rows:closed,source:feed.name};
  };
  const race=async group=>Promise.any(feeds.filter(x=>x.group===group).map(fetchOne));
- let winner;
- try{winner=await race('spot')}catch(spotError){winner=await race('futures')}
- let hourlyBias='UNAVAILABLE';
- try{hourlyBias=await getHourlyMarketBias(coin)}catch(e){console.warn(coin+' 1H trend context unavailable; 15m signal continues:',e.message)}
- const candles=winner.rows,closes=candles.map(x=>Number(x[4])),highs=candles.map(x=>Number(x[2])),lows=candles.map(x=>Number(x[3])),volumes=candles.map(x=>Number(x[5]));
- const last=candles.at(-1),close=closes.at(-1),open=Number(last[1]),high=Number(last[2]),low=Number(last[3]),volume=Number(last[5]);
- const sample=closes.slice(-220),e9=ema(sample,9),e21=ema(sample,21),e50=ema(sample,50),e200=ema(sample,200),rv=rsi(closes,14);
- const macdFast=emaSeries(closes,12),macdSlow=emaSeries(closes,26),macdLine=macdFast.map((v,i)=>v-macdSlow[i]),macdSignal=emaSeries(macdLine,9);
- const macdValue=macdLine.at(-1),macdSignalValue=macdSignal.at(-1),adx=calculateAdx(highs,lows,closes,14),supertrend=calculateSupertrend(highs,lows,closes,10,3);
- const volumeWindow=volumes.slice(-21,-1),avgVol=volumeWindow.reduce((a,b)=>a+b,0)/Math.max(1,volumeWindow.length),volumeRatio=avgVol>0?volume/avgVol:0;
- const trueRanges=[];for(let i=Math.max(1,candles.length-14);i<candles.length;i++)trueRanges.push(Math.max(highs[i]-lows[i],Math.abs(highs[i]-closes[i-1]),Math.abs(lows[i]-closes[i-1])));
- const atr=trueRanges.reduce((a,b)=>a+b,0)/Math.max(1,trueRanges.length);
- const priorHigh=Math.max(...highs.slice(-4,-1)),priorLow=Math.min(...lows.slice(-4,-1));
- const movePct=(close-open)/Math.max(open,1e-12);
- // Movement-first signal: volume/RSI/EMA/MACD/ADX/Supertrend are shown as context, never hard gates.
- const bullish=close>open;
- const bearish=close<open;
- const side=bullish?'BUY / LONG':bearish?'SELL / SHORT':'WAIT';
- const checks=[];
- if(side==='WAIT')checks.push('इस 15m candle में अभी स्पष्ट directional move नहीं');
- const reason=side==='BUY / LONG'?'15m में तेजी: recent high breakout या सकारात्मक price movement':side==='SELL / SHORT'?'15m में गिरावट: recent low breakdown या नकारात्मक price movement':'15m candle में अभी स्पष्ट directional movement नहीं';
- const entry=close,marketLevels=side==='WAIT'?null:calculateMarketStructureLevels(candles,side==='BUY / LONG'?'BUY':'SELL',entry);
+ let winner;try{winner=await race('spot')}catch(spotError){winner=await race('futures')}
+ const candles=winner.rows;
+ const tfResults=await Promise.all(['1h','2h','4h'].map(async tf=>[tf,await fetchMarketTimeframeRows(coin,tf)]));
+ const states={'15m':analyzeMovementTimeframe(candles)};
+ for(const [tf,result] of tfResults)states[tf]=analyzeMovementTimeframe(result.rows);
+ const movement=combineMarketTimeframes(states),tf15=states['15m'];
+ const last=candles.at(-1),close=Number(last[4]),open=Number(last[1]),high=Number(last[2]),low=Number(last[3]),volume=Number(last[5]);
+ const side=movement.side==='BUY'?'BUY / LONG':movement.side==='SELL'?'SELL / SHORT':'WAIT';
+ const marketLevels=side==='WAIT'?null:calculateMarketStructureLevels(candles,side==='BUY / LONG'?'BUY':'SELL',close);
  const sl=marketLevels?.sl??null,t1=marketLevels?.tp1??null,t2=marketLevels?.tp2??null,t3=marketLevels?.tp3??null;
+ const strong=movement.signalClass==='STRONG',earlyAlert=movement.signalClass==='EARLY';
+ const reason=strong
+  ? '15m entry movement को 1H, 2H और 4H weighted trend context का समर्थन मिला'
+  : earlyAlert
+   ? '15m पर नया movement शुरू; higher timeframe alignment अभी विकसित हो रहा है'
+   : 'चार timeframe के weighted evidence में अभी भरोसेमंद trade direction नहीं';
  const candleTime=Number(last[0]),prevSide=cryptoSignalLock[coin]?.signal?.side||'WAIT';
+ const timeframeSummary='4H '+states['4h'].side+' | 2H '+states['2h'].side+' | 1H '+states['1h'].side+' | 15M '+states['15m'].side;
  const signal={
-  coin:coin,side:side,strong:side!=='WAIT',baseSide:side,signalType:side==='WAIT'?'WAIT':'MOVEMENT 15M',marketBias1h:hourlyBias,
-  reason:reason,diagnostic:checks.join(' • ')||'movement trigger पूरा; indicators केवल संदर्भ',quality:'DATA: '+winner.source+' • 15m signal • 1H trend '+hourlyBias+' • EMA9/21/50/200 • RSI '+rv.toFixed(1)+' • MACD '+(macdValue>macdSignalValue?'bullish':'bearish')+' • ADX '+adx.toFixed(1)+' • Supertrend '+(supertrend?.direction||'N/A'),
+  coin:coin,side:side,strong:strong,earlyAlert:earlyAlert,baseSide:side,
+  signalType:strong?'STRONG MARKET MOVEMENT':earlyAlert?'EARLY MOVEMENT ALERT':'WAIT',
+  marketBias1h:states['1h'].side,timeframes:states,confidence:movement.confidence,
+  reason:reason,diagnostic:reason+' • '+timeframeSummary,
+  quality:'4TF weighted market movement • '+timeframeSummary+' • RSI '+tf15.rsi.toFixed(1)+' • MACD '+(tf15.macd_hist>0?'bullish':'bearish')+' • ADX '+tf15.adx.toFixed(1)+' • Supertrend '+tf15.supertrend,
   changeReason:prevSide===side?'सिग्नल वही रहा':'सिग्नल बदला: '+prevSide+' → '+side,previous:prevSide,
-  entry:entry,sl:sl,t1:t1,t2:t2,t3:t3,t4:marketLevels?.tp4??null,marketLevels:marketLevels,atr:marketLevels?.atr??atr,rv:rv,e9:e9,e21:e21,volume:volume,avgVol:avgVol,
-  open:open,high:high,low:low,confirmedSide:side,confirmedClose:close,confirmedE9:e9,confirmedE21:e21,
-  confirmedRsi:rv,confirmedAdx:adx,confirmedSupertrend:supertrend,confirmationReason:'15m बंद कैंडल से सिग्नल; 1H केवल बाजार-दिशा संदर्भ',
-  fiveRsi:rv,oneClose:close,multiReason:'15m entry signal • 1H trend context only • 1H confirmation gate नहीं',
-  time:new Date(Number(last[6])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),candleTime:candleTime,source:winner.source
+  entry:close,sl:sl,t1:t1,t2:t2,t3:t3,t4:marketLevels?.tp4??null,marketLevels:marketLevels,
+  atr:tf15.atr,rv:tf15.rsi,e9:tf15.ema9,e21:tf15.ema21,volume:volume,avgVol:volume/Math.max(tf15.volume_ratio,1e-12),
+  open:open,high:high,low:low,confirmedSide:strong?side:'WAIT',confirmedClose:close,
+  confirmedE9:tf15.ema9,confirmedE21:tf15.ema21,confirmedRsi:tf15.rsi,confirmedAdx:tf15.adx,
+  confirmedSupertrend:tf15.supertrend,confirmationReason:strong?'weighted 4TF direction and 15m closed candle agree':'not a confirmed trade signal',
+  fiveRsi:tf15.rsi,oneClose:close,multiReason:timeframeSummary+' • weighted confidence '+movement.confidence.toFixed(2),
+  time:new Date(Number(last[6])).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),
+  candleTime:candleTime,source:winner.source+' + '+tfResults.map(x=>x[0]+':'+x[1].source).join(' | '),
+  adx:tf15.adx,signalClass:movement.signalClass
  };
  cryptoSignalLock[coin]={candleTime:candleTime,signal:signal};
  return signal;
