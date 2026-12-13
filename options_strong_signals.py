@@ -577,7 +577,7 @@ def main():
                 + f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD | Spread: {option['spread']*100:.2f}%\n"
                 + f"Delta: {option['delta']:.4f} ({option['delta_source']}) | Risk unit: {option['risk_unit']:.4f} USD\n"
                 + f"RSI: {signal['rsi']:.1f} | ADX: {signal['adx']:.1f} | Volume: {signal['volume_ratio']:.2f}x\n"
-                + f"MACD histogram: {signal['macd_hist']:.4f} | 4H/2H/1H weighted context: {signal['market_bias_1h']}\n"
+                + f"MACD histogram: {signal['macd_hist']:.4f} | 4H/2H/1H/15M: {signal['timeframes']['4h']['side']}/{signal['timeframes']['2h']['side']}/{signal['timeframes']['1h']['side']}/{signal['timeframes']['15m']['side']}\n"
                 + f"Option feed: {quote_source} — reference/paper tracking only; CoinSwitch execution not verified.\n"
                 + format_gammaflip_context(coin, underlying) + "\n"
                 + f"Confirmation: {confirmation}\n"
