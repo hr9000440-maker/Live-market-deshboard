@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from option_risk import resolve_option_delta
 from gammaflip_public import format_gammaflip_context
+from market_movement_engine import multi_timeframe_signal, market_structure_levels
 
 COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT")
 OPTION_API = "https://live-market-deshboard.onrender.com/api/options/{coin}"
@@ -78,11 +79,11 @@ def rsi(values, period=14):
 
 def candles(coin, interval="15m"):
     """Read SPOT candles; 15m drives signals and 1h is trend context only."""
-    if interval not in ("1m", "5m", "15m", "1h"):
+    if interval not in ("1m", "5m", "15m", "1h", "2h", "4h"):
         raise ValueError("Unsupported candle interval: " + str(interval))
     symbol = coin + "USDT"
-    duration_ms = {"1m": 60000, "5m": 300000, "15m": 900000, "1h": 3600000}[interval]
-    kucoin_type = {"1m": "1min", "5m": "5min", "15m": "15min", "1h": "1hour"}[interval]
+    duration_ms = {"1m": 60000, "5m": 300000, "15m": 900000, "1h": 3600000, "2h": 7200000, "4h": 14400000}[interval]
+    kucoin_type = {"1m": "1min", "5m": "5min", "15m": "15min", "1h": "1hour", "2h": "2hour", "4h": "4hour"}[interval]
     errors = []
     try:
         url = "https://api.kucoin.com/api/v1/market/candles?" + urllib.parse.urlencode({
@@ -268,101 +269,51 @@ def five_minute_reversal_signal(coin):
         return None
 
 def confirmed_signal(coin):
-    """Option direction and risk use completed 15m candles; 1H is context only."""
-    rows, source = candles(coin, "15m")
+    """Weighted 4H/2H/1H context with 15m entry timing; indicators are not hard gates."""
     now_ms = int(time.time() * 1000)
+    durations = {"15m": 900000, "1h": 3600000, "2h": 7200000, "4h": 14400000}
+    candles_by_tf = {}
+    for tf, duration in durations.items():
+        raw_rows, _source = candles(coin, tf)
+        candles_by_tf[tf] = [row for row in raw_rows if int(float(row[0])) + duration <= now_ms]
+        if len(candles_by_tf[tf]) < 35:
+            raise RuntimeError(tf + " completed candles unavailable")
+    movement = multi_timeframe_signal(candles_by_tf)
+    rows = candles_by_tf["15m"]
     closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
     if len(closed) < 35:
-        raise RuntimeError("15m signal: कम-से-कम 35 completed 15m candles उपलब्ध नहीं")
+        raise RuntimeError("15m signal: completed candle history insufficient")
     if now_ms - (int(float(closed[-1][0])) + 900000) > 30 * 60 * 1000:
         raise RuntimeError("15m candle stale; signal safely paused")
     closes = [float(x[4]) for x in closed]
     highs = [float(x[2]) for x in closed]
     lows = [float(x[3]) for x in closed]
     volumes = [float(x[5]) for x in closed]
-    close = closes[-1]
-    try:
-        hourly_bias = hourly_market_bias(coin)
-    except Exception as exc:
-        hourly_bias = {"direction": "UNAVAILABLE", "source": "1H feed unavailable"}
-        print(f"{coin}: 1H trend context unavailable; 15m signal continues: {str(exc)[:120]}")
-    history = closes[-220:]
-    # EMA/RSI/MACD/ADX are context only; short history must not block a directional 15m alert.
-    e9, e21 = ema(history, 9), ema(history, 21)
-    e50, e200 = ema(history, 50), ema(history, 200)
-    rv = rsi(closes, 14)
-    macd_line, macd_signal, macd_hist = macd(closes)
-    adx_value, atr_value = trend_strength(highs, lows, closes)
-    tr_values = []
-    for i in range(len(closes)):
-        tr_values.append(highs[i] - lows[i] if i == 0 else max(
-            highs[i] - lows[i], abs(highs[i] - closes[i-1]), abs(lows[i] - closes[i-1])))
-    atr_values = []
-    period = 14
-    seed = sum(tr_values[:period]) / period
-    for i, tr in enumerate(tr_values):
-        if i < period - 1:
-            atr_values.append(seed)
-        elif i == period - 1:
-            atr_values.append(seed)
-        else:
-            seed = (seed * (period - 1) + tr) / period
-            atr_values.append(seed)
-    st_direction = supertrend_direction(highs, lows, closes, atr_values, 3.0)
-    volume_avg = sum(volumes[-21:-1]) / 20.0 if len(volumes) >= 21 else 0.0
-    volume_ratio = volumes[-1] / volume_avg if volume_avg > 0 else 0.0
-    candle_range = max(highs[-1] - lows[-1], 1e-12)
-    body_ratio = abs(close - float(closed[-1][1])) / candle_range
-    last_open = float(closed[-1][1])
-    prior_high=max(highs[-4:-1]); prior_low=min(lows[-4:-1])
-    move = (close - last_open) / last_open if last_open > 0 else 0.0
-    # Quality-first 15m setup: a green/red candle alone is NOT a trade signal.
-    # 1H remains context only. Volume is reported but is deliberately not a hard gate.
-    bullish_structure = close > last_open and close > closes[-2]
-    bearish_structure = close < last_open and close < closes[-2]
-    bullish_checks = {
-        "price_above_ema9": close > e9,
-        "ema9_above_ema21": e9 > e21,
-        "macd_positive": macd_hist > 0,
-        "adx_trending": adx_value >= 18,
-        "candle_body": body_ratio >= 0.30,
-        "breakout": close > prior_high,
-    }
-    bearish_checks = {
-        "price_below_ema9": close < e9,
-        "ema9_below_ema21": e9 < e21,
-        "macd_negative": macd_hist < 0,
-        "adx_trending": adx_value >= 18,
-        "candle_body": body_ratio >= 0.30,
-        "breakdown": close < prior_low,
-    }
-    bull_score = sum(bool(v) for v in bullish_checks.values())
-    bear_score = sum(bool(v) for v in bearish_checks.values())
-    # Require directional candle + MACD agreement + at least 4/6 quality checks.
-    # This removes the old "every green/red candle" EARLY alert behavior.
-    bullish = bullish_structure and macd_hist > 0 and bull_score >= 4
-    bearish = bearish_structure and macd_hist < 0 and bear_score >= 4
-    direction = "STRONG BUY CALL" if bullish else "STRONG BUY PUT" if bearish else None
-    watch_direction = None
-    if direction is None:
-        if bullish_structure and macd_hist > 0 and bull_score >= 2:
-            watch_direction = "WATCH BUY CALL — quality " + str(bull_score) + "/6"
-        elif bearish_structure and macd_hist < 0 and bear_score >= 2:
-            watch_direction = "WATCH BUY PUT — quality " + str(bear_score) + "/6"
-    if direction is None:
-        print(f"{coin}: 15m WATCH/WAIT | bull={bull_score}/6 bear={bear_score}/6 RSI={rv:.1f} ADX={adx_value:.1f} volume={volume_ratio:.2f}x")
+    price = closes[-1]
+    side = movement["side"]
+    signal_class = movement["signal_class"]
+    underlying_side = side if side in ("BUY", "SELL") else movement["timeframes"]["15m"]["side"]
+    levels = market_structure_levels(closed, underlying_side, price) if underlying_side in ("BUY", "SELL") else None
+    direction = ("STRONG BUY CALL" if side == "BUY" else "STRONG BUY PUT") if signal_class == "STRONG" else None
+    early_direction = ("BUY CALL" if side == "BUY" else "BUY PUT") if signal_class == "EARLY" else None
+    tf15 = movement["timeframes"]["15m"]
     return {
-        "direction": direction, "watch_direction": watch_direction, "price": close,
-        "rsi": rv, "supertrend": st_direction, "ema9": e9, "ema21": e21,
-        "ema50": e50, "ema200": e200, "volume_ratio": volume_ratio,
-        "body_ratio": body_ratio, "macd": macd_line, "macd_signal": macd_signal,
-        "macd_hist": macd_hist, "adx": adx_value, "atr": atr_value,
-        "atr_pct": (atr_value / close * 100.0) if close else 0.0,
-        "candle_time": int(float(closed[-1][0])), "source": source + " completed 15m",
-        "quality_score": bull_score if bullish else bear_score,
-        "quality_checks": bullish_checks if bullish else bearish_checks,
-        "watch_direction": watch_direction,
-        "direction_timeframe": "15m", "entry_timeframe": "15m", "market_bias_1h": hourly_bias["direction"], "market_bias_1h_source": hourly_bias["source"]
+        "direction": direction, "early_direction": early_direction,
+        "signal_class": signal_class, "price": price, "rsi": tf15["rsi"],
+        "supertrend": tf15["supertrend"], "ema9": tf15["ema9"], "ema21": tf15["ema21"],
+        "ema50": tf15["ema50"], "ema200": tf15["ema200"],
+        "spread_pct": abs(tf15["ema9"]-tf15["ema21"]) / price * 100.0 if price else 0.0,
+        "volume_ratio": tf15["volume_ratio"], "body_ratio": abs(float(closed[-1][4])-float(closed[-1][1])) / max(float(closed[-1][2])-float(closed[-1][3]), 1e-12), "macd": tf15["macd_hist"],
+        "macd_signal": 0.0, "macd_hist": tf15["macd_hist"], "adx": tf15["adx"],
+        "atr": levels["atr"] if levels else tf15["atr"],
+        "atr_pct": (tf15["atr"] / price * 100.0) if price else 0.0,
+        "candle_time": int(float(closed[-1][0])), "source": "multi-timeframe market movement",
+        "quality_score": tf15["bull_score"] if underlying_side == "BUY" else tf15["bear_score"],
+        "quality_checks": {}, "direction_timeframe": "15m entry / 4H-2H-1H context",
+        "entry_timeframe": "15m", "market_bias_1h": movement["timeframes"]["1h"]["side"],
+        "timeframes": movement["timeframes"], "confidence": movement["confidence"],
+        "market_levels": levels, "underlying_side": underlying_side,
+        "market_levels_method": levels["method"] if levels else "UNAVAILABLE",
     }
 
 def expiry_ms(value):
@@ -398,29 +349,31 @@ def choose_expiry(rows):
     return min(future, key=expiry_ms) if future else (expiries[0] if expiries else "")
 
 
-def market_risk_levels(entry, atr, delta):
-    """Build option-premium risk levels from underlying ATR multiplied by live/estimated Delta."""
+def market_risk_levels(entry, atr, delta, market_levels=None, underlying=None):
+    """Translate underlying pivot/support/resistance distances into estimated option-premium levels."""
     try:
-        entry, atr, delta = float(entry), float(atr), abs(float(delta))
+        entry, delta, underlying = float(entry), abs(float(delta)), float(underlying)
     except (TypeError, ValueError):
         return None
-    if not all(math.isfinite(x) for x in (entry, atr, delta)):
+    if not all(math.isfinite(x) for x in (entry, delta, underlying)) or entry <= 0 or not 0 < delta <= 1:
         return None
-    if entry <= 0 or atr <= 0 or not 0 < delta <= 1:
+    if not isinstance(market_levels, dict):
         return None
-    # Underlying ATR (USD) × option Delta = estimated option-premium risk (USD).
-    # Reject entries where one R consumes the full premium; the separate Zero Hero
-    # scanner handles very-low-premium contracts with its own convexity model.
-    risk_unit = atr * delta
-    if not math.isfinite(risk_unit) or risk_unit <= 0 or risk_unit >= entry:
+    try:
+        adverse = abs(underlying - float(market_levels["sl"]))
+        targets = [abs(float(market_levels[k]) - underlying) for k in ("tp1", "tp2", "tp3")]
+        sl = entry - delta * adverse
+        tps = [entry + delta * distance for distance in targets]
+    except (KeyError, TypeError, ValueError):
         return None
-    return {
-        "delta": delta, "risk_unit": risk_unit,
-        "sl": entry - risk_unit,
-        "tp1": entry + 1.5 * risk_unit,
-        "tp2": entry + 2.5 * risk_unit,
-        "tp3": entry + 4.0 * risk_unit,
-    }
+    if sl <= 0 or not all(math.isfinite(x) for x in [sl] + tps):
+        return None
+    if not (sl < entry < tps[0] < tps[1] < tps[2]):
+        return None
+    return {"delta": delta, "risk_unit": entry-sl, "sl": sl,
+            "tp1": tps[0], "tp2": tps[1], "tp3": tps[2],
+            "risk_model": "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE"}
+
 
 def best_option(coin, signal, underlying, payload, signal_metrics=None):
     # 'signal' is the direction label; ATR and other indicators belong to signal_metrics.
@@ -484,7 +437,7 @@ def best_option(coin, signal, underlying, payload, signal_metrics=None):
         delta_info = resolve_option_delta(row, underlying)
         if delta_info is None:
             continue
-        levels = market_risk_levels(limit_usd, signal_metrics.get("atr"), delta_info["delta"])
+        levels = market_risk_levels(limit_usd, signal_metrics.get("atr"), delta_info["delta"], signal_metrics.get("market_levels"), underlying)
         if levels is None:
             continue
         levels["delta_source"] = delta_info["source"]
@@ -569,8 +522,21 @@ def main():
         try:
             signal = confirmed_signal(coin)
             if not signal["direction"]:
-                no_signal_reasons.append(coin + ": 15m direction conditions not met")
-                print(coin + ": no directional 15m movement in the latest closed candle")
+                if signal.get("early_direction"):
+                    early_key = "EARLY|" + coin + "|" + str(signal["early_direction"])
+                    early_stamp = str(signal["candle_time"])
+                    if state.get(early_key) != early_stamp:
+                        tf = signal["timeframes"]
+                        telegram(
+                            f"👀 {coin} OPTION EARLY MOVEMENT ALERT — {signal['early_direction']}\n"
+                            f"4H {tf['4h']['side']} | 2H {tf['2h']['side']} | 1H {tf['1h']['side']} | 15M {tf['15m']['side']}\n"
+                            f"15m ADX {signal['adx']:.1f} | weighted confidence {signal['confidence']:.2f}\n"
+                            "यह सूचना है, trade-ready option entry नहीं। Premium/chain की पुष्टि बाकी है; कोई order नहीं लगाया गया."
+                        )
+                        state[early_key] = early_stamp
+                        save_state(state)
+                no_signal_reasons.append(coin + ": no strong weighted multi-timeframe direction")
+                print(coin + ": no trade-ready direction; early alert checked")
                 continue
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
             source = str(payload.get("source") or "")
@@ -591,8 +557,8 @@ def main():
                          else "Estimated premium value: unavailable (lot metadata missing)")
             quote_source = str(payload.get("source") or "unknown")
             warnings = []
-            if signal["adx"] < 20:
-                warnings.append("ADX 20 से कम: trend कमजोर")
+            if signal["adx"] <= 25:
+                warnings.append("ADX 25 या कम: trend strength सीमित; ADX दिशा नहीं बताता")
             if signal["volume_ratio"] < 1:
                 warnings.append("Volume average से कम: participation कमजोर")
             if ("CALL" in signal["direction"] and signal["macd_hist"] <= 0) or ("PUT" in signal["direction"] and signal["macd_hist"] >= 0):
@@ -611,7 +577,7 @@ def main():
                 + f"Bid: {option['bid']:.4f} USD | Ask: {option['ask']:.4f} USD | Spread: {option['spread']*100:.2f}%\n"
                 + f"Delta: {option['delta']:.4f} ({option['delta_source']}) | Risk unit: {option['risk_unit']:.4f} USD\n"
                 + f"RSI: {signal['rsi']:.1f} | ADX: {signal['adx']:.1f} | Volume: {signal['volume_ratio']:.2f}x\n"
-                + f"MACD histogram: {signal['macd_hist']:.4f} | 1H direction (context only): {signal['market_bias_1h']}\n"
+                + f"MACD histogram: {signal['macd_hist']:.4f} | 4H/2H/1H/15M: {signal['timeframes']['4h']['side']}/{signal['timeframes']['2h']['side']}/{signal['timeframes']['1h']['side']}/{signal['timeframes']['15m']['side']}\n"
                 + f"Option feed: {quote_source} — reference/paper tracking only; CoinSwitch execution not verified.\n"
                 + format_gammaflip_context(coin, underlying) + "\n"
                 + f"Confirmation: {confirmation}\n"
@@ -656,7 +622,7 @@ def main():
                     "sl": option["sl"], "tp1": option["tp1"],
                     "tp2": option["tp2"], "tp3": option["tp3"],
                     "delta": option["delta"], "delta_source": option["delta_source"],
-                    "risk_unit": option["risk_unit"], "risk_model": "DELTA_ATR_V1",
+                    "risk_unit": option["risk_unit"], "risk_model": option.get("risk_model", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE"),
                     "peak": option["entry"], "stage": 0,
                     "status": "PENDING_ENTRY", "monitor_state": "WAITING_FOR_ENTRY_LEVEL", "created_at": datetime.now(timezone.utc).isoformat()
                 })

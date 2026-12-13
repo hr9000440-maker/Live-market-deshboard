@@ -6,30 +6,14 @@ import os
 import sys
 from datetime import datetime, timezone
 from gammaflip_public import format_gammaflip_context
+from market_movement_engine import market_structure_levels
 
 from options_strong_signals import (
-    OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram, hourly_market_bias, five_minute_reversal_signal
+    OPTION_API, candles, ema, expiry_ms, get_json, rsi, telegram, hourly_market_bias, five_minute_reversal_signal, confirmed_signal, market_risk_levels
 )
 
 JACKPOT_COINS = ("BTC", "ETH", "BNB", "ZEC", "DOGE", "MNT")
 STATE_PATH = "state/jackpot_option_signals.json"
-TP1_MULTIPLIER = 2.0
-TP2_MULTIPLIER = 5.0
-TP3_MULTIPLIER = 10.0
-
-
-def jackpot_profit_targets(entry):
-    """Return true 2x/5x/10x option-premium targets; reject invalid entries."""
-    entry = float(entry)
-    if not math.isfinite(entry) or entry <= 0:
-        raise ValueError("Jackpot entry premium must be a finite positive number")
-    return {
-        "tp1": entry * TP1_MULTIPLIER,
-        "tp2": entry * TP2_MULTIPLIER,
-        "tp3": entry * TP3_MULTIPLIER,
-    }
-
-
 def save_jackpot_state(state):
     os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
     with open(STATE_PATH, "w", encoding="utf-8") as f:
@@ -38,62 +22,23 @@ def save_jackpot_state(state):
 
 
 def strict_jackpot_signal(coin):
-    """Zero Hero / Jackpot trigger from the latest completed 15m candle; 1H is context only."""
-    rows, source = candles(coin, "15m")
-    if len(rows) < 35:
-        raise RuntimeError("Jackpot के लिए पर्याप्त 15m candles उपलब्ध नहीं हैं")
-    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
-    closed = [x for x in rows if int(float(x[0])) + 900000 <= now_ms]
-    if len(closed) < 30:
-        raise RuntimeError("Jackpot के लिए पर्याप्त completed 15m candles नहीं हैं")
-    last = closed[-1]
-    candle_open = int(float(last[0]))
-    if now_ms - (candle_open + 900000) > 30 * 60 * 1000:
-        raise RuntimeError("15m market candle stale है; Jackpot scan सुरक्षित रूप से रोका गया")
-    op, high, low, close, volume = (float(last[i]) for i in (1, 2, 3, 4, 5))
-    candle_range = high - low
-    if candle_range <= 0:
-        print(f"{coin}: 15m signal rejected — invalid candle range; volume is diagnostic only")
+    """Zero Hero uses the same weighted 4H/2H/1H/15m movement engine as normal options."""
+    signal = confirmed_signal(coin)
+    if not signal.get("direction"):
         return None
-    history = closed[:-1]
-    closes = [float(x[4]) for x in history]
-    highs = [float(x[2]) for x in history]
-    lows = [float(x[3]) for x in history]
-    volumes = [float(x[5]) for x in history]
-    e9 = ema(closes[-30:], 9)
-    e21 = ema(closes[-50:], 21)
-    rv = rsi(closes[-60:] + [close], 14)
-    avg_volume = sum(volumes[-20:]) / 20.0
-    volume_ratio = volume / avg_volume if avg_volume > 0 else 0.0
-    body_ratio = abs(close - op) / candle_range
-    close_location = (close - low) / candle_range
-    spread_pct = abs(e9 - e21) / close * 100.0 if close > 0 else 0.0
-    tr_values = [max(float(x[2])-float(x[3]), abs(float(x[2])-float(history[i-1][4])), abs(float(x[3])-float(history[i-1][4]))) for i,x in enumerate(history) if i > 0]
-    atr = sum(tr_values[-14:]) / min(14, len(tr_values)) if tr_values else 0.0
-    base_high = max(highs[-4:])
-    base_low = min(lows[-4:])
-    early_bull = high > base_high and close > op and close >= (high + low) / 2
-    early_bear = low < base_low and close < op and close <= (high + low) / 2
-    if early_bull:
-        direction, phase = "STRONG BUY CALL", "15M CLOSED-CANDLE IGNITION"
-    elif early_bear:
-        direction, phase = "STRONG BUY PUT", "15M CLOSED-CANDLE IGNITION"
-    else:
-        print(f"{coin}: 15m ignition not confirmed; RSI={rv:.1f}, volume={volume_ratio:.2f}x, body={body_ratio:.2f}")
-        return None
-    try:
-        h1 = hourly_market_bias(coin).get("direction", "UNAVAILABLE")
-    except Exception as exc:
-        h1 = "UNAVAILABLE"
-        print(f"{coin}: 1H context unavailable (15m Jackpot scan continues): {str(exc)[:120]}")
     return {
-        "direction": direction, "phase": phase, "price": close, "rsi": rv,
-        "ema9": e9, "ema21": e21, "candle_time": candle_open,
-        "source": source, "volume_ratio": volume_ratio, "atr": atr,
-        "body_ratio": body_ratio, "spread_pct": spread_pct,
-        "direction_timeframe": "15m", "market_bias_1h": h1,
+        "direction": signal["direction"],
+        "phase": "MULTI-TIMEFRAME MARKET MOVEMENT",
+        "price": signal["price"], "rsi": signal["rsi"],
+        "ema9": signal["ema9"], "ema21": signal["ema21"],
+        "candle_time": signal["candle_time"], "source": signal["source"],
+        "volume_ratio": signal["volume_ratio"], "atr": signal["atr"],
+        "market_levels": signal["market_levels"],
+        "timeframes": signal["timeframes"], "adx": signal["adx"],
+        "confidence": signal["confidence"],
+        "direction_timeframe": "15m entry / 4H-2H-1H context",
+        "market_bias_1h": signal["market_bias_1h"],
     }
-
 
 def completed_5m_entry_and_atr(coin, side):
     """Require a completed 5m breakout and return its 5m ATR for initial SL sizing."""
@@ -291,11 +236,7 @@ def main():
     errors = 0
     for coin in JACKPOT_COINS:
         try:
-            signal = five_minute_reversal_signal(coin)
-            if signal:
-                print(coin + ": 5m reversal breakout overrides opposite 15m bias for early reversal capture")
-            else:
-                signal = strict_jackpot_signal(coin)
+            signal = strict_jackpot_signal(coin)
             if not signal:
                 print(coin + ": no qualified 15m ignition or 5m reversal breakout")
                 continue
@@ -306,10 +247,6 @@ def main():
                 raise RuntimeError("Options gateway underlying price unavailable")
 
             side_code = "C" if "CALL" in signal["direction"] else "P"
-            entry_5m = completed_5m_entry_and_atr(coin, side_code)
-            if not entry_5m:
-                print(coin + ": 15m direction ready; waiting for completed 5m entry breakout")
-                continue
             option = best_jackpot_option(coin, signal["direction"], underlying, payload)
             key = "JACKPOT|" + coin + "|" + option["name"] + "|" + signal["direction"]
             stamp = str(signal["candle_time"])
@@ -317,15 +254,14 @@ def main():
                 print(coin + ": Jackpot duplicate already sent for this closed candle")
                 continue
 
-            # 5m ATR sizes the initial stop; 15m ATR sizes profit targets.
-            sl_risk_unit = entry_5m["atr"] * option["delta"]
-            tp_risk_unit = signal["atr"] * option["delta"]
-            if sl_risk_unit <= 0 or tp_risk_unit <= 0:
-                raise RuntimeError("5m SL ATR or 15m TP ATR × option Delta unavailable; skip safely")
-            option["sl"] = max(0.0, option["entry"] - sl_risk_unit)
-            option["tp1"] = option["entry"] + 1.5 * tp_risk_unit
-            option["tp2"] = option["entry"] + 2.5 * tp_risk_unit
-            option["tp3"] = option["entry"] + 4.0 * tp_risk_unit
+            # Map the underlying's live pivot SL/targets to option premium using current Delta.
+            levels = market_risk_levels(option["entry"], signal["atr"], option["delta"],
+                                        signal.get("market_levels"), underlying)
+            if not levels:
+                raise RuntimeError("Market-structure SL/TP could not be mapped safely to this option premium")
+            option.update(levels)
+            sl_risk_unit = option["entry"] - option["sl"]
+            tp_risk_unit = option["tp1"] - option["entry"]
             quote_source = str(payload.get("source") or "unknown")
             alert_status, quality_checks, quality_failed = classify_alert_status(option)
             status_line = ("🟢 TRADE READY — PAPER ONLY" if alert_status == "TRADE READY"
@@ -336,9 +272,9 @@ def main():
             side = "BUY CALL" if "CALL" in signal["direction"] else "BUY PUT"
             message = (
                 "💎 GAMMA BLAST / ZERO HERO — " + signal["phase"] + " (15 मिनट की दिशा)\n"
-                + "एंट्री: 5 मिनट की कैंडल से\n"
-                + "स्टॉप लॉस (SL): 5 मिनट की कैंडल से\n"
-                + "टारगेट (TP): 15 मिनट की कैंडल से\n"
+                + "एंट्री: 15 मिनट के बाजार-मूवमेंट से\n"
+                + "स्टॉप लॉस (SL): 15 मिनट की market structure से\n"
+                + "टारगेट (TP): market structure और volatility से\n"
                 + status_line + "\n"
                 + quality_line + "\n"
                 + side + "\n"
@@ -349,10 +285,10 @@ def main():
                 + f"Option Bid: {option['bid']:.4f} USD\n"
                 + f"Option Ask: {option['ask']:.4f} USD\n"
                 + f"खरीद का संदर्भ भाव: {option['entry']:.4f} USD\n"
-                + f"🛑 शुरुआती SL: {option['sl']:.4f} USD (5 मिनट ATR × Delta)\n"
-                + f"🎯 TP1: {option['tp1']:.4f} USD (15 मिनट ATR × Delta)\n"
-                + f"🎯 TP2: {option['tp2']:.4f} USD (15 मिनट ATR × Delta)\n"
-                + f"🚀 TP3: {option['tp3']:.4f} USD (15 मिनट ATR × Delta)\n"
+                + f"🛑 शुरुआती SL: {option['sl']:.4f} USD (market structure × Delta estimate)\n"
+                + f"🎯 TP1: {option['tp1']:.4f} USD (market structure × Delta estimate)\n"
+                + f"🎯 TP2: {option['tp2']:.4f} USD (market structure × Delta estimate)\n"
+                + f"🚀 TP3: {option['tp3']:.4f} USD (market structure × Delta estimate)\n"
                 + f"Spread: {option['spread']*100:.2f}% (अधिकतम 10%)\n"
                 + "Contract स्थिति: OTM\n"
                 + f"Gamma: {option['gamma']:.6g}\n"
@@ -368,7 +304,7 @@ def main():
                 + f"15 मिनट डेटा स्रोत: {signal['source']}\n"
                 + f"Option डेटा स्रोत: {quote_source}\n"
                 + format_gammaflip_context(coin, underlying) + "\n"
-                + f"1 घंटे की दिशा (केवल जानकारी): {signal['market_bias_1h']}\n"
+                + f"4H/2H/1H/15M weighted direction: {signal['timeframes']['4h']['side']}/{signal['timeframes']['2h']['side']}/{signal['timeframes']['1h']['side']}/{signal['timeframes']['15m']['side']}\n"
                 + "यह केवल सूचना है। बाहरी venue का भाव CoinSwitch का execution price नहीं है।\n"
                 + "10x लक्ष्य बहुत जोखिम वाला है; premium शून्य तक जा सकता है।\n"
                 + "कोई ऑर्डर अपने-आप नहीं लगाया जाएगा।"
@@ -398,7 +334,7 @@ def main():
                     "signal_key": key,
                     "signal_candle_time": stamp,
                     "signal_type": "JACKPOT",
-                    "entry_timeframe": "5m", "sl_timeframe": "5m", "tp_timeframe": "15m",
+                    "entry_timeframe": "15m", "sl_timeframe": "underlying market structure", "tp_timeframe": "underlying market structure",
                     "sl_risk_unit": sl_risk_unit, "tp_risk_unit": tp_risk_unit,
                     "coin": coin,
                     "contract": option["name"],
@@ -407,7 +343,8 @@ def main():
                     "premium_inr": option["premium_inr"],
                     "gamma": option["gamma"],
                     "delta": option["delta"],
-                    "sl": option["sl"],
+                    "sl": option["sl"], "risk_unit": option["risk_unit"],
+                    "risk_model": option.get("risk_model", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE"),
                     "tp1": option["tp1"],
                     "tp2": option["tp2"],
                     "tp3": option["tp3"],

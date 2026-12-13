@@ -1,18 +1,21 @@
 import unittest
 
-from jackpot_option_signals import jackpot_profit_targets
+from options_strong_signals import market_risk_levels
 
 
-class JackpotProfitTargetTests(unittest.TestCase):
-    def test_targets_are_true_premium_multiples(self):
-        targets = jackpot_profit_targets(12.5)
-        self.assertEqual(targets, {"tp1": 25.0, "tp2": 62.5, "tp3": 125.0})
+class MarketStructureOptionTargetTests(unittest.TestCase):
+    def test_zero_hero_levels_come_from_underlying_market_structure(self):
+        structure = {"sl": 95.0, "tp1": 110.0, "tp2": 125.0, "tp3": 150.0}
+        levels = market_risk_levels(12.0, 5.0, 0.20, structure, 100.0)
+        self.assertIsNotNone(levels)
+        self.assertEqual(levels["sl"], 11.0)
+        self.assertEqual(levels["tp1"], 14.0)
+        self.assertEqual(levels["tp2"], 17.0)
+        self.assertEqual(levels["tp3"], 22.0)
+        self.assertEqual(levels["risk_model"], "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE")
 
-    def test_invalid_entry_fails_closed(self):
-        for value in (0, -1, float("nan"), float("inf"), float("-inf")):
-            with self.subTest(value=value):
-                with self.assertRaises(ValueError):
-                    jackpot_profit_targets(value)
+    def test_no_structure_fails_closed_instead_of_inventing_multiples(self):
+        self.assertIsNone(market_risk_levels(12.0, 5.0, 0.20, None, 100.0))
 
 
 if __name__ == "__main__":
