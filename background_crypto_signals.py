@@ -242,10 +242,19 @@ def main():
       signal15m=analyze(coin)
       # Direction is determined only from the latest CLOSED 15m candle.
       if signal15m["side"] == "WAIT":
-        reason = (f"{coin} WAIT (RSI {signal15m['rsi']:.1f}; close {signal15m['entry']:.8g}; "
-                  f"EMA9 {signal15m['ema9']:.8g}; EMA21 {signal15m['ema21']:.8g})")
+        if signal15m.get("early_alert"):
+          early_stamp = "EARLY|" + str(signal15m["movement_side"]) + "|" + str(signal15m["candle"])
+          early_key = "early_" + coin
+          if STATE.get(early_key) != early_stamp:
+            tf = signal15m["timeframes"]
+            early_msg = (f"👀 {coin} EARLY MOVEMENT ALERT — {signal15m['movement_side']}\n"
+              f"4H {tf['4h']['side']} | 2H {tf['2h']['side']} | 1H {tf['1h']['side']} | 15M {tf['15m']['side']}\n"
+              f"15m ADX {signal15m['adx']:.1f} | weighted confidence {signal15m['confidence']:.2f}\n"
+              "सूचना मात्र — trade-ready signal नहीं। कोई order नहीं लगाया गया।")
+            send(early_msg); STATE[early_key] = early_stamp; save_state()
+        reason = f"{coin} NO TRADE — weighted multi-timeframe movement is not strong/aligned enough"
         no_signal_coins.append(reason)
-        print(f"{coin}: NO CONFIRMED 15m SIGNAL | close={signal15m['entry']:.8g} open={signal15m['open']:.8g} prev={signal15m['previous_close']:.8g} RSI={signal15m['rsi']:.1f} EMA9={signal15m['ema9']:.8g} EMA21={signal15m['ema21']:.8g}")
+        print(reason)
         continue
       chosen=signal15m
       # This workflow is signal-only and never places orders.
@@ -260,14 +269,14 @@ def main():
         print(f"{coin}: duplicate suppressed ({stamp})"); continue
       direction=chosen["side"]  # Futures alerts must never use CALL/PUT option labels.
       msg=(f"🚨 {coin} PERPETUAL FUTURES {typ} SIGNAL\nSignal: {direction}\nEntry: {chosen['entry']:.8g}\n"
-           f"Market SL (1.2× ATR): {chosen['sl']:.8g}\n"
-           f"TP1 (1.5× ATR): {chosen['tp1']:.8g}\nTP2 (3× ATR): {chosen['tp2']:.8g}\n"
-           f"TP3 (5× ATR): {chosen['tp3']:.8g}\nTP4 (8× ATR): {chosen['tp4']:.8g}\n"
+           f"Market-structure SL: {chosen['sl']:.8g}\n"
+           f"Market-structure TP1: {chosen['tp1']:.8g}\nMarket-structure TP2: {chosen['tp2']:.8g}\n"
+           f"Market-structure TP3: {chosen['tp3']:.8g}\nRunner reference: {chosen['tp4']:.8g}\n"
            f"ATR 14: {chosen['atr']:.8g} | 15m move vs previous close: {chosen['move_pct']:.3f}%\n"
            f"RSI: {chosen['rsi']:.2f}\nEMA9: {chosen['ema9']:.8g} | EMA21: {chosen['ema21']:.8g}\n"
-           f"1H market direction (context only): {chosen['market_bias_1h']}\nClosed 15m candle UTC: {chosen['candle']}\n"
+           f"1H direction (4H/2H also weighted): {chosen['market_bias_1h']}\nClosed 15m candle UTC: {chosen['candle']}\n"
            + format_gammaflip_context(coin, chosen['entry']) + "\n"
-           "Targets are ATR-based projections, not guaranteed; monitor each new 15m close. Signal only; no orders." + budget_warning)
+           "SL/TP are based on market pivots and live volatility, not fixed percentages or fixed ATR multiples. Signal only; no orders." + budget_warning)
       one_line=(f"⚡ {coin} FUTURES {direction} | Entry {chosen['entry']:.8g} | "
                 f"SL {chosen['sl']:.8g} | TP1 {chosen['tp1']:.8g} | TP4 {chosen['tp4']:.8g} | "
                 f"15m move {chosen['move_pct']:.2f}%")
