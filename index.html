@@ -2020,10 +2020,11 @@ async function loadFingerprintSecurity(){
   }
   status.textContent='Connecting…';
   const module=await import('https://fpjscdn.net/v4/'+encodeURIComponent(cfg.public_api_key));
-  const agent=await module.default.load();
+  const agent=await module.start();
   const result=await agent.get();
-  visitor.textContent=result.visitorId?String(result.visitorId).slice(0,18)+'…':'Unavailable';
-  const verdict=result.bot?.result||result.bot?.type||'No bot verdict';
+  const visitorId=result.visitor_id||result.visitorId;
+  visitor.textContent=visitorId?String(visitorId).slice(0,18)+'…':'Unavailable';
+  const verdict=result.bot||'No bot verdict';
   bot.textContent=String(verdict).toUpperCase();status.textContent='CONNECTED';
   note.textContent='Visitor पहचान सफल। Bot verdict provider द्वारा उपलब्ध होने पर दिखेगा; यह केवल security context है, trade signal नहीं।';
   checked.textContent=new Date().toLocaleTimeString('en-IN');
