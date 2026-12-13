@@ -1098,6 +1098,73 @@ async function getHourlyMarketBias(coin){
  }
  return 'UNAVAILABLE';
 }
+async function fetchMarketTimeframeRows(coin,tf){
+ const duration={ '1h':3600000,'2h':7200000,'4h':14400000 }[tf];
+ const bybitInterval={ '1h':'60','2h':'120','4h':'240' }[tf];
+ if(!duration)throw new Error('Unsupported market timeframe '+tf);
+ const symbol=coin+'USDT',gateInterval=tf;
+ const feeds=[
+  {name:'Binance Spot '+tf,url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval='+tf+'&limit=300',parse:j=>j},
+  {name:'Binance data-api Spot '+tf,url:'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval='+tf+'&limit=300',parse:j=>j},
+  {name:'Gate Spot '+tf,url:'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+coin+'_USDT&interval='+gateInterval+'&limit=300',parse:j=>(Array.isArray(j)?j:[]).map(x=>[Number(x[0])*1000,Number(x[5]),Number(x[3]),Number(x[4]),Number(x[2]),Number(x[1]),Number(x[0])*1000+duration-1])},
+  {name:'Binance Futures '+tf,url:'https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval='+tf+'&limit=300',parse:j=>j},
+  {name:'Bybit Futures '+tf,url:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+symbol+'&interval='+bybitInterval+'&limit=300',parse:j=>(j.result?.list||[]).slice().reverse().map(x=>[Number(x[0]),Number(x[1]),Number(x[2]),Number(x[3]),Number(x[4]),Number(x[5]),Number(x[0])+duration-1])}
+ ];
+ const fetchOne=async feed=>{
+  const response=await fetchWithTimeout(feed.url,10000,{cache:'no-store'});
+  if(!response.ok)throw new Error(feed.name+' HTTP '+response.status);
+  const json=await response.json();
+  if(json&&json.code&&json.code!=='200000'&&json.code!==0)throw new Error(json.msg||json.retMsg||'API error');
+  const raw=feed.parse(json);
+  if(!Array.isArray(raw))throw new Error('candle response invalid');
+  const valid=raw.filter(x=>Array.isArray(x)&&x.length>=7&&[0,1,2,3,4,5,6].every(i=>Number.isFinite(Number(x[i])))&&Number(x[1])>0&&Number(x[2])>=Math.max(Number(x[1]),Number(x[4]))&&Number(x[3])<=Math.min(Number(x[1]),Number(x[4]))&&Number(x[5])>=0);
+  valid.sort((x,y)=>Number(x[0])-Number(y[0]));
+  const unique=[...new Map(valid.map(x=>[Number(x[0]),x])).values()];
+  const closed=unique.filter(x=>Number(x[6])<=Date.now());
+  if(closed.length<200)throw new Error(feed.name+' needs 200 completed candles');
+  const age=Date.now()-Number(closed.at(-1)[6]);
+  if(age<0||age>duration*1.5)throw new Error(feed.name+' latest closed candle is stale');
+  return {rows:closed,source:feed.name};
+ };
+ return Promise.any(feeds.map(fetchOne));
+}
+function analyzeMovementTimeframe(rows){
+ const closes=rows.map(x=>Number(x[4])),highs=rows.map(x=>Number(x[2])),lows=rows.map(x=>Number(x[3])),opens=rows.map(x=>Number(x[1])),volumes=rows.map(x=>Number(x[5]));
+ const price=closes.at(-1),e9=ema(closes.slice(-220),9),e21=ema(closes.slice(-220),21),e50=ema(closes.slice(-220),50),e200=ema(closes.slice(-220),200),rv=rsi(closes,14);
+ const macdFast=emaSeries(closes,12),macdSlow=emaSeries(closes,26),macdLine=macdFast.map((v,i)=>v-macdSlow[i]),macdSignal=emaSeries(macdLine,9),macdHist=macdLine.at(-1)-macdSignal.at(-1);
+ const adx=calculateAdx(highs,lows,closes,14),st=calculateSupertrend(highs,lows,closes,10,3);
+ const volumeWindow=volumes.slice(-21,-1),avgVol=volumeWindow.reduce((a,b)=>a+b,0)/Math.max(1,volumeWindow.length),volumeRatio=avgVol>0?volumes.at(-1)/avgVol:0;
+ const typical=rows.map(x=>(Number(x[2])+Number(x[3])+Number(x[4]))/3),vwapVol=volumes.slice(-20).reduce((a,b)=>a+b,0),vwap=vwapVol>0?typical.slice(-20).reduce((a,b,i)=>a+b*volumes.slice(-20)[i],0)/vwapVol:price;
+ const priorHigh=Math.max(...highs.slice(-5,-1)),priorLow=Math.min(...lows.slice(-5,-1));
+ let bull=0,bear=0;
+ if(e9>e21)bull+=2;else if(e9<e21)bear+=2;
+ if(price>e50)bull+=1.5;else if(price<e50)bear+=1.5;
+ if(price>e200)bull+=1.5;else if(price<e200)bear+=1.5;
+ if(rv>55)bull+=1;else if(rv<45)bear+=1;
+ if(macdHist>0)bull+=1.5;else if(macdHist<0)bear+=1.5;
+ const stSide=String(st?.direction||'').toUpperCase();
+ if(['BUY','UP','BULLISH','BUY / LONG'].includes(stSide))bull+=1;
+ else if(['SELL','DOWN','BEARISH','SELL / SHORT'].includes(stSide))bear+=1;
+ if(price>vwap)bull+=0.75;else if(price<vwap)bear+=0.75;
+ if(price>priorHigh)bull+=1;else if(price<priorLow)bear+=1;
+ const plusDI=Number(st?.plusDI??st?.plus_di??0),minusDI=Number(st?.minusDI??st?.minus_di??0);
+ if(plusDI>minusDI)bull+=1.5;else if(minusDI>plusDI)bear+=1.5;
+ if(adx>25){if(plusDI>minusDI)bull+=0.5;else if(minusDI>plusDI)bear+=0.5;}
+ if(volumeRatio>=1.2){if(closes.at(-1)>=opens.at(-1))bull+=0.5;else bear+=0.5;}
+ const side=bull>bear?'BUY':bear>bull?'SELL':'NEUTRAL',total=bull+bear;
+ return {side,bull_score:bull,bear_score:bear,confidence:total?Math.max(bull,bear)/total:0.5,price,atr:rows.slice(-14).reduce((sum,x,i,a)=>{const idx=rows.length-14+i,prev=Number(rows[idx-1]?.[4]??x[4]);return sum+Math.max(Number(x[2])-Number(x[3]),Math.abs(Number(x[2])-prev),Math.abs(Number(x[3])-prev));},0)/14,adx,plus_di:plusDI,minus_di:minusDI,rsi:rv,macd_hist:macdHist,ema9:e9,ema21:e21,ema50:e50,ema200:e200,supertrend:stSide,vwap,volume_ratio:volumeRatio,prior_high:priorHigh,prior_low:priorLow};
+}
+function combineMarketTimeframes(states){
+ const weights={'4h':4,'2h':3,'1h':2,'15m':3};
+ let buy=0,sell=0;
+ for(const tf of Object.keys(weights)){buy+=weights[tf]*states[tf].bull_score;sell+=weights[tf]*states[tf].bear_score;}
+ const total=buy+sell,weightedSide=buy>sell?'BUY':sell>buy?'SELL':'NEUTRAL',confidence=total?Math.max(buy,sell)/total:0.5;
+ const entrySide=states['15m'].side,htfSupport=['4h','2h','1h'].reduce((sum,tf)=>sum+(states[tf].side===weightedSide?weights[tf]:0),0);
+ let side='WAIT',signalClass='NO_TRADE';
+ if(weightedSide!=='NEUTRAL'&&entrySide===weightedSide&&confidence>=0.57&&htfSupport>=2){side=weightedSide;signalClass='STRONG';}
+ else if(['BUY','SELL'].includes(entrySide)&&(weightedSide===entrySide||confidence<0.57)){side=entrySide;signalClass='EARLY';}
+ return {side,signalClass,confidence,states,weightedBuy:buy,weightedSell:sell};
+}
 async function analyzeCryptoCoin(coin){
  const symbol=coin+'USDT',now=Date.now();
  const feeds=[
