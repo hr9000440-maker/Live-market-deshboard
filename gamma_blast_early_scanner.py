@@ -14,8 +14,6 @@ COINS = ("BTC", "ETH", "BNB", "ZEC", "MNT")
 STATE = "state/gamma_blast_snapshots.json"
 USD_INR = 95.0
 # Executable ASK premium converted to INR; not total lot cost.
-MIN_PREMIUM_INR = 1.0  # requested low-premium Gamma Blast band
-MAX_PREMIUM_INR = 10.0
 MAX_SPREAD = 0.10
 MIN_PREMIUM_MOVE = 0.04
 MIN_VOLUME_RATIO = 0.0  # volume is observed, never a signal eligibility gate
@@ -152,7 +150,7 @@ def pick_contract(payload, side, underlying):
     expiries = [e for e in expiries if expiry_ms(e) > now_ms]
     if not expiries: raise RuntimeError("listed future expiry missing")
     candidates = []
-    rejects = {"quote":0,"liquidity":0,"otm":0,"spread":0,"premium":0,"greeks":0}
+    rejects = {"quote":0,"liquidity":0,"otm":0,"spread":0,"greeks":0}
     now_ms = int(time.time() * 1000)
     for x in rows:
         name = str(x.get("instrument_name") or "")
@@ -210,7 +208,7 @@ def pick_contract(payload, side, underlying):
         })
     if not candidates:
         print("OPTION FILTER REJECTIONS | "+payload.get("source", "unknown")+" | "+side+" | "+str(rejects))
-        raise RuntimeError("No executable ₹1–₹10 premium option passed live quote, OI/volume availability, 0.2–70% OTM and <=10% spread")
+        raise RuntimeError("No executable option passed live quote, OI/volume availability, 0.2–70% OTM and <=10% spread")
     return min(candidates, key=lambda x: (x["expiry_rank"], abs(x["otm"]-1.0), x["spread"], -x["gamma"], -(x["oi"]+x["volume"])))
 
 def load_state():
@@ -262,7 +260,13 @@ def main():
             if underlying<=0: raise RuntimeError("underlying quote missing")
             if not isinstance(payload.get("rows"),list) or not payload.get("rows"):
                 raise RuntimeError("option-chain rows unavailable")
-            opt=pick_contract(payload,side,underlying)
+            try:
+                opt=pick_contract(payload,side,underlying)
+            except RuntimeError as option_error:
+                if "No executable option passed" in str(option_error):
+                    print(coin+": no executable Gamma Blast option contract; safely skipped")
+                    continue
+                raise
             levels=market_risk_levels(opt["ask"],trig["atr"],opt["delta"],
                                       trig.get("market_levels"),underlying)
             if not levels:
