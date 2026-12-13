@@ -1,24 +1,24 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-13T13:19:45.016486+00:00
+Generated (UTC): 2026-12-13T15:06:46.829951+00:00
 
 ## Summary
-- Total tracked signals: **267**
-- Active: **5**
-- STOPPED: **145**
-- Trailing SL stopped: **16**
+- Total tracked signals: **268**
+- Active: **2**
+- STOPPED: **147**
+- Trailing SL stopped: **17**
 - Final target hit: **9**
-- Other statuses: **92**
-- Records with quality metrics: **248/267**
+- Other statuses: **93**
+- Records with quality metrics: **249/268**
 - Records missing a valid entry: **0**
 
 ## By coin
 
 | Coin | Active | SL stopped | Trailing SL | Target hit | Other |
 |---|---:|---:|---:|---:|---:|
-| BTC | 2 | 70 | 8 | 6 | 50 |
+| BTC | 1 | 71 | 8 | 6 | 51 |
 | DOGE | 0 | 1 | 0 | 0 | 0 |
-| ETH | 3 | 74 | 8 | 3 | 42 |
+| ETH | 1 | 75 | 9 | 3 | 42 |
 
 ## Per-signal detail
 
@@ -287,10 +287,11 @@ Generated (UTC): 2026-12-13T13:19:45.016486+00:00
 | ETH | ETH-13DEC26-1380-C | STOPPED | 0 | +14.92% | +14.92% | 61.9 | 0.76 | 36% | 59.1 | 0.54684 | 0.18% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-13DEC26-46500-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | n/a | 76.4 | 1.56 | 33% | 80.7 | 57.57600 | 0.30% | GOOD — ADX/MACD/Volume aligned |
 | ETH | ETH-13DEC26-1380-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | n/a | 80.5 | 2.32 | 27% | 89.6 | 1.83675 | 0.31% | GOOD — ADX/MACD/Volume aligned |
-| ETH | ETH-14DEC26-1480-P | ACTIVE | 3 | +48.60% | +48.60% | missing | missing | missing | missing | missing | missing | missing |
-| BTC | BTC-14DEC26-48000-P | ACTIVE | 0 | +10.90% | +10.90% | 46.4 | 0.55 | 53% | 44.0 | -54.17616 | 0.28% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-14DEC26-1480-P | ACTIVE | 0 | +29.45% | +29.45% | 56.2 | 0.19 | 58% | 45.1 | -1.10027 | 0.25% | CAUTION — Volume average से कम: participation कमजोर |
-| ETH | ETH-14DEC26-1480-P | PENDING_ENTRY | 0 | +0.00% | n/a | 36.3 | 1.10 | 27% | 41.6 | -1.81205 | 0.35% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-14DEC26-1480-P | TRAIL_STOPPED | 3 | +48.60% | +4.67% | missing | missing | missing | missing | missing | missing | missing |
+| BTC | BTC-14DEC26-48000-P | STOPPED | 0 | +10.90% | -11.77% | 46.4 | 0.55 | 53% | 44.0 | -54.17616 | 0.28% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-14DEC26-1480-P | STOPPED | 0 | +29.45% | -8.82% | 56.2 | 0.19 | 58% | 45.1 | -1.10027 | 0.25% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-14DEC26-1480-P | PENDING_ENTRY | 0 | +0.00% | -34.02% | 36.3 | 1.10 | 27% | 41.6 | -1.81205 | 0.35% | GOOD — ADX/MACD/Volume aligned |
+| BTC | BTC-14DEC26-47000-C | PENDING_ENTRY | 0 | +0.00% | n/a | 52.1 | 0.52 | 35% | 56.4 | 35.52730 | 0.35% | CAUTION — Volume average से कम: participation कमजोर |
 
 ## Audit limitations
 
