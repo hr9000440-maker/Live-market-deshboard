@@ -1,18 +1,19 @@
 {
-  "generated_at_utc": "2026-12-13T09:46:36.105031+00:00",
-  "total_signals": 263,
+  "generated_at_utc": "2026-12-13T11:20:28.910751+00:00",
+  "total_signals": 266,
   "status_counts": {
     "STOPPED": 145,
     "TRAIL_STOPPED": 16,
     "TARGET_HIT": 9,
     "EXPIRED": 16,
     "EXPIRED_BEFORE_ENTRY": 75,
-    "ACTIVE": 2
+    "ACTIVE": 3,
+    "PENDING_ENTRY": 2
   },
-  "active_signals": 2,
+  "active_signals": 3,
   "closed_or_resolved_signals": 261,
-  "signals_with_quality_metrics": 245,
-  "legacy_or_incomplete_metric_records": 18,
+  "signals_with_quality_metrics": 247,
+  "legacy_or_incomplete_metric_records": 19,
   "records_missing_valid_entry": 0,
   "by_coin": {
     "BTC": {
@@ -21,7 +22,8 @@
       "TARGET_HIT": 6,
       "EXPIRED": 11,
       "EXPIRED_BEFORE_ENTRY": 39,
-      "ACTIVE": 1
+      "ACTIVE": 1,
+      "PENDING_ENTRY": 1
     },
     "DOGE": {
       "STOPPED": 1
@@ -32,7 +34,8 @@
       "EXPIRED": 5,
       "TRAIL_STOPPED": 8,
       "EXPIRED_BEFORE_ENTRY": 36,
-      "ACTIVE": 1
+      "ACTIVE": 2,
+      "PENDING_ENTRY": 1
     }
   },
   "positions": [
@@ -6871,6 +6874,84 @@
       "atr": 4.5750000000000295,
       "atr_pct": 0.3067546365209015,
       "confirmation": "GOOD — ADX/MACD/Volume aligned",
+      "market_data_source": "KuCoin Spot 15m completed 15m",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-14DEC26-1480-P",
+      "direction": "JACKPOT|ETH|ETH-14DEC26-1480-P|REVERSAL BUY PUT|1797155700000",
+      "status": "ACTIVE",
+      "stage": 0,
+      "entry": 14.831800000000001,
+      "peak": 14.831800000000001,
+      "last_premium": 14.09477,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": -4.97,
+      "signal_time": "2026-12-13T10:01:22.353817+00:00",
+      "has_quality_metrics": false,
+      "rsi": null,
+      "volume_ratio": null,
+      "candle_body_ratio": null,
+      "macd": null,
+      "macd_signal": null,
+      "macd_hist": null,
+      "adx": null,
+      "atr": null,
+      "atr_pct": null,
+      "confirmation": null,
+      "market_data_source": "",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "BTC",
+      "contract": "BTC-14DEC26-48000-P",
+      "direction": "STRONG BUY PUT",
+      "status": "PENDING_ENTRY",
+      "stage": 0,
+      "entry": 623.10885,
+      "peak": 623.10885,
+      "last_premium": null,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": null,
+      "signal_time": "2026-12-13T10:10:15.695840+00:00",
+      "has_quality_metrics": true,
+      "rsi": 46.376179771922075,
+      "volume_ratio": 0.553851138219063,
+      "candle_body_ratio": 0.5323129251699674,
+      "macd": 44.08722315174964,
+      "macd_signal": 98.26338192298168,
+      "macd_hist": -54.17615877123204,
+      "adx": 43.99892277874916,
+      "atr": 133.40714285714265,
+      "atr_pct": 0.27666121155598594,
+      "confirmation": "CAUTION — Volume average से कम: participation कमजोर",
+      "market_data_source": "KuCoin Spot 15m completed 15m",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-14DEC26-1480-P",
+      "direction": "STRONG BUY PUT",
+      "status": "PENDING_ENTRY",
+      "stage": 0,
+      "entry": 17.02621,
+      "peak": 17.02621,
+      "last_premium": null,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": null,
+      "signal_time": "2026-12-13T10:10:20.671170+00:00",
+      "has_quality_metrics": true,
+      "rsi": 56.17659873186689,
+      "volume_ratio": 0.1879235683296815,
+      "candle_body_ratio": 0.5761316872428746,
+      "macd": 3.291640269440677,
+      "macd_signal": 4.391906098954021,
+      "macd_hist": -1.1002658295133436,
+      "adx": 45.06319225127613,
+      "atr": 3.7557142857142805,
+      "atr_pct": 0.2525613991267463,
+      "confirmation": "CAUTION — Volume average से कम: participation कमजोर",
       "market_data_source": "KuCoin Spot 15m completed 15m",
       "option_quote_source": "Deribit public options API"
     }

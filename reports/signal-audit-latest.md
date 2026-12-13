@@ -1,24 +1,24 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2026-12-13T09:46:36.105031+00:00
+Generated (UTC): 2026-12-13T11:20:28.910751+00:00
 
 ## Summary
-- Total tracked signals: **263**
-- Active: **2**
+- Total tracked signals: **266**
+- Active: **3**
 - STOPPED: **145**
 - Trailing SL stopped: **16**
 - Final target hit: **9**
-- Other statuses: **91**
-- Records with quality metrics: **245/263**
+- Other statuses: **93**
+- Records with quality metrics: **247/266**
 - Records missing a valid entry: **0**
 
 ## By coin
 
 | Coin | Active | SL stopped | Trailing SL | Target hit | Other |
 |---|---:|---:|---:|---:|---:|
-| BTC | 1 | 70 | 8 | 6 | 50 |
+| BTC | 1 | 70 | 8 | 6 | 51 |
 | DOGE | 0 | 1 | 0 | 0 | 0 |
-| ETH | 1 | 74 | 8 | 3 | 41 |
+| ETH | 2 | 74 | 8 | 3 | 42 |
 
 ## Per-signal detail
 
@@ -287,6 +287,9 @@ Generated (UTC): 2026-12-13T09:46:36.105031+00:00
 | ETH | ETH-13DEC26-1380-C | STOPPED | 0 | +14.92% | +14.92% | 61.9 | 0.76 | 36% | 59.1 | 0.54684 | 0.18% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-13DEC26-46500-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | n/a | 76.4 | 1.56 | 33% | 80.7 | 57.57600 | 0.30% | GOOD — ADX/MACD/Volume aligned |
 | ETH | ETH-13DEC26-1380-C | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | n/a | 80.5 | 2.32 | 27% | 89.6 | 1.83675 | 0.31% | GOOD — ADX/MACD/Volume aligned |
+| ETH | ETH-14DEC26-1480-P | ACTIVE | 0 | +0.00% | -4.97% | missing | missing | missing | missing | missing | missing | missing |
+| BTC | BTC-14DEC26-48000-P | PENDING_ENTRY | 0 | +0.00% | n/a | 46.4 | 0.55 | 53% | 44.0 | -54.17616 | 0.28% | CAUTION — Volume average से कम: participation कमजोर |
+| ETH | ETH-14DEC26-1480-P | PENDING_ENTRY | 0 | +0.00% | n/a | 56.2 | 0.19 | 58% | 45.1 | -1.10027 | 0.25% | CAUTION — Volume average से कम: participation कमजोर |
 
 ## Audit limitations
 
