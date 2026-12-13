@@ -243,7 +243,7 @@ def main():
         try:
             signal = strict_jackpot_signal(coin)
             if not signal:
-                print(coin + ": no qualified 15m ignition or 5m reversal breakout")
+                print(coin + ": no strong four-timeframe direction; early movement is handled by the separate informational scanner")
                 continue
 
             payload = get_json(OPTION_API.format(coin=coin), timeout=25)
