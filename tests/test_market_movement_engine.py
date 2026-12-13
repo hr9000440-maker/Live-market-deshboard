@@ -47,6 +47,15 @@ class MarketMovementEngineTests(unittest.TestCase):
         self.assertLess(levels["tp2"], levels["tp3"])
         self.assertLess(levels["tp3"], levels["tp4"])
 
+    def test_sell_structure_returns_protective_stop_and_descending_targets(self):
+        rows = trend_rows("down")
+        price = float(rows[-1][4])
+        levels = market_structure_levels(rows, "SELL", price)
+        self.assertGreater(levels["sl"], price)
+        self.assertGreater(levels["tp1"], levels["tp2"])
+        self.assertGreater(levels["tp2"], levels["tp3"])
+        self.assertGreater(levels["tp3"], levels["tp4"])
+
 
 if __name__ == "__main__":
     unittest.main()
