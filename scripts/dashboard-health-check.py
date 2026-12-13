@@ -486,8 +486,8 @@ def check_option_level_math():
             "window.cryptoLastGoodSignals?.[coin]?.atr", "IV_BLACK_SCHOLES_ESTIMATE",
             "calculateMarketStructureLevels", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE", "RISK_LEVELS_UNAVAILABLE"))
         scanner_ok = all(token in scanner for token in (
-            "def market_risk_levels(", "market_risk_levels(limit_usd", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE", "market_structure_levels("
-            "resolve_option_delta(row, underlying)", '"risk_unit": risk_unit'))
+            "def market_risk_levels(", "market_risk_levels(limit_usd", "UNDERLYING_MARKET_STRUCTURE_DELTA_ESTIMATE", "market_structure_levels(",
+            "resolve_option_delta(row, underlying)", '"risk_unit": entry-sl'))
         helper_ok = all(token in risk_helpers for token in (
             "def resolve_option_delta(", "IV_BLACK_SCHOLES_ESTIMATE", "math.erf"))
         if not page_ok or not scanner_ok or not helper_ok:
