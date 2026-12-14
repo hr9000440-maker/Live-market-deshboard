@@ -1,17 +1,15 @@
 {
-  "generated_at_utc": "2026-12-13T22:05:54.368038+00:00",
+  "generated_at_utc": "2026-12-14T09:57:50.527889+00:00",
   "total_signals": 269,
   "status_counts": {
     "STOPPED": 149,
     "TRAIL_STOPPED": 17,
     "TARGET_HIT": 9,
-    "EXPIRED": 16,
-    "EXPIRED_BEFORE_ENTRY": 75,
-    "RISK_LEVELS_UNAVAILABLE": 2,
-    "PENDING_ENTRY": 1
+    "EXPIRED": 18,
+    "EXPIRED_BEFORE_ENTRY": 76
   },
   "active_signals": 0,
-  "closed_or_resolved_signals": 266,
+  "closed_or_resolved_signals": 269,
   "signals_with_quality_metrics": 249,
   "legacy_or_incomplete_metric_records": 20,
   "records_missing_valid_entry": 0,
@@ -20,9 +18,8 @@
       "TRAIL_STOPPED": 8,
       "STOPPED": 73,
       "TARGET_HIT": 6,
-      "EXPIRED": 11,
-      "EXPIRED_BEFORE_ENTRY": 39,
-      "RISK_LEVELS_UNAVAILABLE": 1
+      "EXPIRED": 12,
+      "EXPIRED_BEFORE_ENTRY": 39
     },
     "DOGE": {
       "STOPPED": 1
@@ -30,11 +27,9 @@
     "ETH": {
       "STOPPED": 75,
       "TARGET_HIT": 3,
-      "EXPIRED": 5,
+      "EXPIRED": 6,
       "TRAIL_STOPPED": 9,
-      "EXPIRED_BEFORE_ENTRY": 36,
-      "RISK_LEVELS_UNAVAILABLE": 1,
-      "PENDING_ENTRY": 1
+      "EXPIRED_BEFORE_ENTRY": 37
     }
   },
   "positions": [
@@ -6412,7 +6407,7 @@
       "coin": "BTC",
       "contract": "BTC-14DEC26-48000-C",
       "direction": "JACKPOT|BTC|BTC-14DEC26-48000-C|REVERSAL BUY CALL|1797084000000",
-      "status": "RISK_LEVELS_UNAVAILABLE",
+      "status": "EXPIRED",
       "stage": 1,
       "entry": 574.6998,
       "peak": 825.77976,
@@ -6438,7 +6433,7 @@
       "coin": "ETH",
       "contract": "ETH-14DEC26-1480-C",
       "direction": "JACKPOT|ETH|ETH-14DEC26-1480-C|REVERSAL BUY CALL|1797087900000",
-      "status": "RISK_LEVELS_UNAVAILABLE",
+      "status": "EXPIRED",
       "stage": 1,
       "entry": 16.20212,
       "peak": 20.148345,
@@ -6958,7 +6953,7 @@
       "coin": "ETH",
       "contract": "ETH-14DEC26-1480-P",
       "direction": "STRONG BUY PUT",
-      "status": "PENDING_ENTRY",
+      "status": "EXPIRED_BEFORE_ENTRY",
       "stage": 0,
       "entry": 23.5296,
       "peak": 23.5296,
