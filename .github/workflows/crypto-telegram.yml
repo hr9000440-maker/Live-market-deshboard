@@ -32,13 +32,21 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
-          const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
-          if (!blocks.length) throw new Error('No inline JavaScript blocks found');
+          const tags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          const blocks = tags
+            .filter(match => !/\bsrc\s*=/.test(match[1]))
+            .filter(match => {
+              const type = (match[1].match(/\btype\s*=\s*["']?([^\s"'>]+)/i) || [])[1];
+              return !type || /^(text|application)\/(javascript|ecmascript)$/i.test(type) || /^module$/i.test(type);
+            })
+            .map(match => match[2].trim())
+            .filter(Boolean);
+          if (!blocks.length) throw new Error('No executable inline JavaScript blocks found');
           blocks.forEach((source, index) => {
             try { new Function(source); }
-            catch (error) { throw new Error('index.html script block ' + (index + 1) + ': ' + error.message); }
+            catch (error) { throw new Error('executable inline JavaScript block ' + (index + 1) + ': ' + error.message); }
           });
-          console.log('Validated ' + blocks.length + ' inline JavaScript block(s).');
+          console.log('Validated ' + blocks.length + ' executable inline JavaScript block(s); external script files are checked separately by their own workflows.');
           NODE
       - name: Validate crypto scanner JavaScript syntax
         run: node --check scripts/crypto-telegram.js
