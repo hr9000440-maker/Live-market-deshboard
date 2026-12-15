@@ -1,35 +1,34 @@
 # Crypto Paper Signal Outcome Review
 
-Report generated UTC: 2026-12-14T01:24:27.642204+00:00
-Trade data range UTC: 2026-11-29T04:18:00.966000+00:00 to 2026-12-04T12:06:23.733000+00:00
-Latest recorded signal age: 229.3 hours
+Report generated UTC: 2026-12-15T00:59:36.408160+00:00
+Trade data range UTC: 2026-11-29T04:18:00.966000+00:00 to 2026-12-14T09:11:21.166000+00:00
+Latest recorded signal age: 15.8 hours
 
 ## Data coverage (timeframe / signal type)
 
 | Recorded timeframe | Signals |
 |---|---:|
+| 15M | 8 |
 | 1H | 1 |
 | NOT_RECORDED | 71 |
 
 | Signal type | Signals |
 |---|---:|
 | NOT_RECORDED | 71 |
-| SPOT_DIRECTION | 1 |
-
-**पुराना डेटा:** आखिरी signal 229.3 घंटे पुराना है; नीचे की दर live/current-day accuracy नहीं है।
+| SPOT_DIRECTION | 9 |
 
 ## मुख्य परिणाम
-- कुल सिग्नल: **72**
+- कुल सिग्नल: **80**
 - निर्णायक परिणाम (TP2 या SL): **52**
 - TP2 सफल: **19**
 - SL असफल: **33**
 - TP2 दर (केवल निर्णायक परिणाम): **36.5%**
-- अभी खुले: **2**
+- अभी खुले: **10**
 - Mixed / ambiguous / unresolved: **18**
 
 ## Missed market movement audit
-- Detected large completed 15m moves: **1037**
-- No matching same-direction signal: **1002**
+- Detected large completed 15m moves: **1044**
+- No matching same-direction signal: **1009**
 - Detection threshold: 15m body move ≥0.75% or high-low range ≥1.20%.
 - These are missed-movement review flags, not proof that every move was safely tradable.
 
@@ -37,24 +36,24 @@ Latest recorded signal age: 229.3 hours
 
 | Coin | TP2 | SL | Mixed/Unresolved | Open |
 |---|---:|---:|---:|---:|
-| BNB | 2 | 4 | 1 | 1 |
-| BTC | 3 | 5 | 5 | 0 |
-| DOGE | 2 | 3 | 2 | 0 |
-| ETH | 2 | 2 | 4 | 1 |
-| SOL | 1 | 4 | 2 | 0 |
-| XRP | 4 | 9 | 3 | 0 |
-| ZEC | 5 | 6 | 1 | 0 |
+| BNB | 2 | 4 | 1 | 2 |
+| BTC | 3 | 5 | 5 | 1 |
+| DOGE | 2 | 3 | 2 | 1 |
+| ETH | 2 | 2 | 4 | 2 |
+| HYPE | 0 | 0 | 0 | 1 |
+| SOL | 1 | 4 | 2 | 1 |
+| XRP | 4 | 9 | 3 | 1 |
+| ZEC | 5 | 6 | 1 | 1 |
 
 ## BUY / SELL परिणाम
 
 | Side | TP2 | SL | Mixed/Unresolved | Open |
 |---|---:|---:|---:|---:|
-| BUY / LONG | 9 | 19 | 7 | 0 |
-| SELL / SHORT | 10 | 14 | 11 | 2 |
+| BUY / LONG | 9 | 19 | 7 | 7 |
+| SELL / SHORT | 10 | 14 | 11 | 3 |
 
 ## संभावित सुधार सुझाव
 
-- Performance ledger का आखिरी signal 2026-12-04T12:06:23.733000+00:00 UTC है (229.3 घंटे पुराना); इसे आज की live accuracy न समझें।
 - समग्र TP2 बनाम SL सफलता दर 40% से कम है। नए फ़िल्टर लागू न करें; पहले 1H trend, candle confirmation और live-entry slippage की अलग-अलग Paper Testing करें।
 - BNB (coin) समूह में 6 निर्णायक परिणामों पर TP2 दर 33.3% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।
 - BTC (coin) समूह में 8 निर्णायक परिणामों पर TP2 दर 37.5% है; इस समूह को अलग Paper Test/फिल्टर समीक्षा में रखें, लाइव नियम अभी न बदलें।
