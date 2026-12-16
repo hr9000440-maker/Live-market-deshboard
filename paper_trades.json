@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "MNT:BUY:1797313500000",
       "coin": "MNT",
@@ -19,14 +20,16 @@
       "ema9": 0.21596643440278787,
       "ema21": 0.21498508817422493,
       "opened_at": "2026-12-15T06:02:04.981909+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797313500000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1797313500000,
+      "exit": 0.21673714285714285,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-16T02:11:30.555033+00:00",
+      "pnl_inr": -4.49
+    },
     {
       "id": "MNT:SELL:1797237000000",
       "coin": "MNT",
@@ -3750,7 +3753,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-15T06:02:20.249955+00:00",
+  "last_update": "2026-12-16T02:11:51.896890+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1797190200000",
