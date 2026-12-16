@@ -1,7 +1,31 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [],
+  "open_trades": [
+    {
+      "id": "BNB:SELL:1797426000000",
+      "coin": "BNB",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "Gate.io USDT swap",
+      "entry": 426.5,
+      "sl": 428.9,
+      "tp1": 424.5,
+      "tp2": 422.5,
+      "tp3": 420.5,
+      "qty": 0.012340346763744061,
+      "budget_inr": 500,
+      "rsi": 48.82,
+      "ema9": 427.41500407041235,
+      "ema21": 428.1138695053134,
+      "opened_at": "2026-12-16T13:27:21.246475+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1797426000000
+    }
+  ],
   "closed_trades": [
     {
       "id": "MNT:BUY:1797313500000",
@@ -3753,13 +3777,13 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-16T02:11:51.896890+00:00",
+  "last_update": "2026-12-16T13:27:39.358385+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1797190200000",
     "BTC": "BTC:SELL:1797237000000",
     "ETH": "ETH:SELL:1797179400000",
-    "BNB": "BNB:SELL:1797237000000",
+    "BNB": "BNB:SELL:1797426000000",
     "MNT": "MNT:BUY:1797313500000"
   }
 }
