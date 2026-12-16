@@ -24092,5 +24092,27 @@
     "trail_sl": null,
     "closed_at": "2026-12-16T22:09:18.426374+00:00",
     "exit_reason": "MARKET SL HIT"
+  },
+  {
+    "id": "ANT-1797457500000",
+    "coin": "ANT",
+    "symbol": "ANTUSDT",
+    "market": "USDT_PERPETUAL",
+    "side": "BUY / LONG",
+    "entry": 132.6,
+    "sl": 130.77322857142858,
+    "tp1": 133.93,
+    "tp2": 134.06,
+    "tp3": 134.14,
+    "tp4": 134.18,
+    "atr": 1.0564285714285728,
+    "signal_candle": 1797457500000,
+    "created_at": "2026-12-16T22:11:57.651166+00:00",
+    "status": "ACTIVE",
+    "stage": 0,
+    "last_snapshot_bucket": null,
+    "last_snapshot_price": null,
+    "peak_favorable_price": 132.6,
+    "trail_sl": null
   }
 ]
