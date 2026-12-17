@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "BNB:SELL:1797426000000",
       "coin": "BNB",
@@ -19,14 +20,16 @@
       "ema9": 427.41500407041235,
       "ema21": 428.1138695053134,
       "opened_at": "2026-12-16T13:27:21.246475+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797426000000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1797426000000,
+      "exit": 428.9,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-17T01:56:54.457429+00:00",
+      "pnl_inr": -2.81
+    },
     {
       "id": "MNT:BUY:1797313500000",
       "coin": "MNT",
@@ -3777,7 +3780,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-16T13:27:39.358385+00:00",
+  "last_update": "2026-12-17T01:57:10.828146+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1797190200000",
