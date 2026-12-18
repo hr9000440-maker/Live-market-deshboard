@@ -1,23 +1,23 @@
 {
-  "generated_at_utc": "2026-12-18T04:36:13.707882+00:00",
-  "total_signals": 160,
+  "generated_at_utc": "2026-12-18T12:14:53.978763+00:00",
+  "total_signals": 167,
   "data_range_utc": {
     "first_trade": "2026-11-29T04:18:00.966000+00:00",
-    "last_trade": "2026-12-18T02:16:15.759000+00:00"
+    "last_trade": "2026-12-18T08:20:29.049000+00:00"
   },
-  "latest_trade_age_hours": 2.3,
+  "latest_trade_age_hours": 3.9,
   "performance_data_stale": false,
   "timeframe_counts": {
-    "15M": 88,
+    "15M": 95,
     "1H": 1,
     "NOT_RECORDED": 71
   },
   "signal_type_counts": {
     "NOT_RECORDED": 71,
-    "SPOT_DIRECTION": 89
+    "SPOT_DIRECTION": 96
   },
   "missed_move_audit": {
-    "detected_large_moves": 1153,
+    "detected_large_moves": 1156,
     "missed_moves_without_matching_signal": 1101,
     "by_coin": {
       "BNB": 124,
@@ -36,19 +36,19 @@
     "SL HIT": 33,
     "BREAKEVEN AFTER TP1": 7,
     "TP1 HIT": 1,
-    "OPEN": 90
+    "OPEN": 97
   },
   "outcome_counts": {
     "WIN": 19,
     "MIXED_OR_UNRESOLVED": 18,
     "LOSS": 33,
-    "OPEN": 90
+    "OPEN": 97
   },
   "decisive_tp2_vs_sl": 52,
   "tp2_wins": 19,
   "sl_losses": 33,
   "tp2_rate_pct_among_decisive": 36.5,
-  "open_signals": 90,
+  "open_signals": 97,
   "mixed_or_unresolved": 18,
   "by_coin": {
     "BNB": {
@@ -61,40 +61,40 @@
       "MIXED_OR_UNRESOLVED": 5,
       "LOSS": 5,
       "WIN": 3,
-      "OPEN": 11
+      "OPEN": 12
     },
     "DOGE": {
       "LOSS": 3,
       "MIXED_OR_UNRESOLVED": 2,
       "WIN": 2,
-      "OPEN": 11
+      "OPEN": 12
     },
     "ETH": {
       "MIXED_OR_UNRESOLVED": 4,
       "LOSS": 2,
       "WIN": 2,
-      "OPEN": 12
+      "OPEN": 13
     },
     "HYPE": {
-      "OPEN": 11
+      "OPEN": 12
     },
     "SOL": {
       "MIXED_OR_UNRESOLVED": 2,
       "WIN": 1,
       "LOSS": 4,
-      "OPEN": 11
+      "OPEN": 12
     },
     "XRP": {
       "WIN": 4,
       "MIXED_OR_UNRESOLVED": 3,
       "LOSS": 9,
-      "OPEN": 11
+      "OPEN": 12
     },
     "ZEC": {
       "LOSS": 6,
       "MIXED_OR_UNRESOLVED": 1,
       "WIN": 5,
-      "OPEN": 11
+      "OPEN": 12
     }
   },
   "by_side": {
@@ -102,13 +102,13 @@
       "MIXED_OR_UNRESOLVED": 7,
       "LOSS": 19,
       "WIN": 9,
-      "OPEN": 31
+      "OPEN": 32
     },
     "SELL / SHORT": {
       "WIN": 10,
       "MIXED_OR_UNRESOLVED": 11,
       "LOSS": 14,
-      "OPEN": 59
+      "OPEN": 65
     }
   },
   "cohort_comparisons": [
