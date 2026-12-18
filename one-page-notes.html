@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>श्री जगदंबा शक्ति — One Page Notes</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#132238;--line:#29415f;--gold:#e8bd63;--muted:#b7c6d9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f8ff;font:15px/1.55 Arial,sans-serif}
+header{padding:22px 14px;text-align:center;background:#10233b;border-bottom:1px solid var(--line)}
+h1{margin:0;color:var(--gold);font-size:24px}header p{color:var(--muted);margin:7px 0 0}
+main{max-width:900px;margin:auto;padding:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;margin:0 0 13px}
+h2{font-size:17px;color:var(--gold);margin:0 0 8px}.muted{color:var(--muted);font-size:13px}
+ul{margin:7px 0 0;padding-left:21px}li{margin:4px 0}.tag{display:inline-block;border:1px solid #3b5878;border-radius:20px;padding:3px 9px;margin:3px;font-size:12px;color:#d9e8fa}
+a{color:#63def0}footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 24px}
+@media print{body{background:white;color:#111}header,.panel{background:white;color:#111;border:1px solid #bbb}h1,h2{color:#222}.muted,footer{color:#444}a{color:#111}}
+</style>
+</head>
+<body>
+<header><h1>🙏 श्री जगदंबा शक्ति 🙏</h1><p>LIVE MARKET DASHBOARD — एक पेज नोट्स और सुधार चेकलिस्ट</p></header>
+<main>
+<section class="panel"><h2>1. डैशबोर्ड का उद्देश्य</h2><p>एक जगह मार्केट डेटा, Futures/Options विश्लेषण, मजबूत सिग्नल, पेपर ट्रेडिंग, Accuracy और सिस्टम हेल्थ देखना। यह Read-only / Paper Analysis है; बिना स्पष्ट अनुमति कोई वास्तविक ऑर्डर नहीं।</p><p><a href="./">मुख्य डैशबोर्ड खोलें →</a></p></section>
+<section class="panel"><h2>2. मार्केट और डेटा</h2><ul><li>Crypto: BTC, ETH, BNB, ZEC, DOGE, MNT तथा उपलब्ध अन्य चुने हुए कॉइन।</li><li>Index / Futures / Options / MCX: केवल वही बाजार दिखें जिनका स्रोत और डेटा वास्तव में उपलब्ध हो।</li><li>हर डेटा के साथ Exchange/Provider, Last Updated, Fresh/Stale और Error स्थिति दिखे।</li><li>API विफल होने पर पुराने डेटा को Live बताकर सिग्नल न बनाया जाए।</li></ul></section>
+<section class="panel"><h2>3. सिग्नल नियम</h2><ul><li>मुख्य Entry निर्णय पूरी तरह बंद 15-मिनट कैंडल पर।</li><li>1H, 2H और 4H व्यापक ट्रेंड का संदर्भ; 1H को अलग से अनिवार्य confirmation gate न बनाएं।</li><li>चुने गए indicator alignment और ADX &gt; 25 नियम को स्पष्ट रूप से रिपोर्ट करें।</li><li>Futures, Options और Zero Hero / Gamma Blast स्कैनर एक-दूसरे का डेटा न मिलने पर भी स्वतंत्र रूप से चलते रहें।</li><li>Strong / Trade-ready और WAIT / जानकारी वाले अलर्ट अलग दिखें।</li></ul></section>
+<section class="panel"><h2>4. Stop Loss और Target</h2><ul><li>SL और Target बाजार की वास्तविक चाल, volatility, ATR, structure और उपलब्ध liquidity के आधार पर adaptive हों।</li><li>किसी एक fixed percentage या fixed target दूरी को सभी ट्रेड पर लागू न करें।</li><li>Trailing Stop केवल जोखिम घटाने की दिशा में आगे बढ़े; पीछे ढीला न हो।</li><li>Entry, SL बदलाव, TP स्तर, Exit और Exit का कारण रिकॉर्ड हों।</li></ul></section>
+<section class="panel"><h2>5. Options और Zero Hero</h2><ul><li>Option chain में Expiry, Strike, CE/PE, Bid/Ask, Spread, liquidity, OI, Volume और उपलब्ध Greeks दिखें।</li><li>अनुपलब्ध Greeks या liquidity को अनुमान से न भरें; साफ़ “उपलब्ध नहीं” दिखाएं।</li><li>Zero Hero / Gamma Blast में ₹1–₹10 शुरुआती premium क्षेत्र भी स्कैन हो; अनावश्यक balance, volume या पुराने premium caps न लगें।</li><li>Entry के लिए 5m संदर्भ, SL के लिए 5m और Target/दिशा के लिए 15m नियम; तेज़ी से flip होने वाले 1m trigger पर निर्भरता नहीं।</li></ul></section>
+<section class="panel"><h2>6. Paper Trading और Accuracy</h2><ul><li>हर signal को timestamp, symbol, direction, entry, SL, target और data source के साथ सुरक्षित करें।</li><li>Open, TP, SL, trailing और closed स्थिति अलग-अलग दिखाएं।</li><li>Accuracy केवल बंद/परिणाम वाले ट्रेड से निकालें; खुले ट्रेड को जीत या हार न गिनें।</li><li>Win rate के साथ कुल ट्रेड, जीत, हार, breakeven, औसत लाभ/हानि और failed-trade कारण भी दिखाएं।</li><li>90% accuracy लक्ष्य है, गारंटी नहीं; पर्याप्त sample और स्वतंत्र सत्यापन जरूरी है।</li></ul></section>
+<section class="panel"><h2>7. Telegram और सिस्टम हेल्थ</h2><ul><li>Telegram alert में एक जानकारी प्रति लाइन: Coin, Direction, Entry, SL, Target, timeframe, source freshness और Paper/Read-only label।</li><li>पुराना signal engine तब तक बंद न हो जब तक नया engine live data के साथ सत्यापित न हो।</li><li>Auto-refresh, reconnect और health checks हों; refresh के बाद वही पेज/scroll स्थिति बनी रहे।</li><li>Auto-repair केवल सुरक्षित diagnostics/पुनः कनेक्शन करे; बिना अनुमति code या trading rules न बदले।</li><li>API secrets, broker credentials और Telegram token सार्वजनिक HTML/JavaScript में न रखें।</li></ul></section>
+<section class="panel"><h2>8. काम पूरा मानने की जाँच</h2><p><span class="tag">Live data verified</span><span class="tag">No stale signals</span><span class="tag">15m closed candle</span><span class="tag">Adaptive SL/TP</span><span class="tag">Telegram tested</span><span class="tag">Paper ledger audited</span><span class="tag">Mobile checked</span></p><p class="muted">किसी सुविधा को “पूरा” तभी मानें जब उसका वास्तविक API response, update time, error handling और test result उपलब्ध हो। यह नोट्स/चेकलिस्ट है—इससे अपने-आप trading engine या live data बदलता नहीं है।</p></section>
+</main>
+<footer>श्री जगदंबा शक्ति • Read-only / Paper Analysis</footer>
+</body>
+</html>
