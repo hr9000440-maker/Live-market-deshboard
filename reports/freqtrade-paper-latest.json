@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-18T19:58:22.772681+00:00",
+  "generated_at_utc": "2026-12-18T23:33:00.671722+00:00",
   "strategy": "Freqtrade-inspired trend-following breakout (paper only)",
   "timeframes": {
     "direction": "1h completed",
