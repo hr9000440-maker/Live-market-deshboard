@@ -24,7 +24,9 @@
       "tp2_hit": false,
       "tp3_hit": false,
       "signal_candle": 1797633000000
-    },
+    }
+  ],
+  "closed_trades": [
     {
       "id": "BNB:BUY:1797633000000",
       "coin": "BNB",
@@ -42,14 +44,17 @@
       "ema9": 444.04400787845134,
       "ema21": 443.01729786324347,
       "opened_at": "2026-12-18T22:58:10.721279+00:00",
-      "status": "OPEN",
-      "tp1_hit": false,
+      "status": "CLOSED",
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797633000000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1797633000000,
+      "tp1_hit_at": "2026-12-19T01:55:20.137251+00:00",
+      "exit": 450.21785714285716,
+      "exit_reason": "TARGET 3",
+      "closed_at": "2026-12-19T01:55:20.137251+00:00",
+      "pnl_inr": 6.37
+    },
     {
       "id": "ZEC:BUY:1797604200000",
       "coin": "ZEC",
@@ -4134,7 +4139,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-18T22:58:27.608732+00:00",
+  "last_update": "2026-12-19T01:55:31.332037+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1797604200000",
