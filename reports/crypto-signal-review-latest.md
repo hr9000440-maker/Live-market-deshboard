@@ -1,29 +1,29 @@
 # Crypto Paper Signal Outcome Review
 
-Report generated UTC: 2026-12-19T11:40:32.893789+00:00
-Trade data range UTC: 2026-11-29T04:18:00.966000+00:00 to 2026-12-19T07:50:59.743000+00:00
-Latest recorded signal age: 3.8 hours
+Report generated UTC: 2026-12-19T16:43:22.560900+00:00
+Trade data range UTC: 2026-11-29T04:18:00.966000+00:00 to 2026-12-19T13:45:54.012000+00:00
+Latest recorded signal age: 3.0 hours
 
 ## Data coverage (timeframe / signal type)
 
 | Recorded timeframe | Signals |
 |---|---:|
-| 15M | 135 |
+| 15M | 143 |
 | 1H | 1 |
 | NOT_RECORDED | 71 |
 
 | Signal type | Signals |
 |---|---:|
 | NOT_RECORDED | 71 |
-| SPOT_DIRECTION | 136 |
+| SPOT_DIRECTION | 144 |
 
 ## मुख्य परिणाम
-- कुल सिग्नल: **207**
+- कुल सिग्नल: **215**
 - निर्णायक परिणाम (TP2 या SL): **52**
 - TP2 सफल: **19**
 - SL असफल: **33**
 - TP2 दर (केवल निर्णायक परिणाम): **36.5%**
-- अभी खुले: **137**
+- अभी खुले: **145**
 - Mixed / ambiguous / unresolved: **18**
 
 ## Missed market movement audit
@@ -36,21 +36,21 @@ Latest recorded signal age: 3.8 hours
 
 | Coin | TP2 | SL | Mixed/Unresolved | Open |
 |---|---:|---:|---:|---:|
-| BNB | 2 | 4 | 1 | 17 |
-| BTC | 3 | 5 | 5 | 17 |
-| DOGE | 2 | 3 | 2 | 17 |
-| ETH | 2 | 2 | 4 | 18 |
-| HYPE | 0 | 0 | 0 | 17 |
-| SOL | 1 | 4 | 2 | 17 |
-| XRP | 4 | 9 | 3 | 17 |
-| ZEC | 5 | 6 | 1 | 17 |
+| BNB | 2 | 4 | 1 | 18 |
+| BTC | 3 | 5 | 5 | 18 |
+| DOGE | 2 | 3 | 2 | 18 |
+| ETH | 2 | 2 | 4 | 19 |
+| HYPE | 0 | 0 | 0 | 18 |
+| SOL | 1 | 4 | 2 | 18 |
+| XRP | 4 | 9 | 3 | 18 |
+| ZEC | 5 | 6 | 1 | 18 |
 
 ## BUY / SELL परिणाम
 
 | Side | TP2 | SL | Mixed/Unresolved | Open |
 |---|---:|---:|---:|---:|
-| BUY / LONG | 9 | 19 | 7 | 46 |
-| SELL / SHORT | 10 | 14 | 11 | 91 |
+| BUY / LONG | 9 | 19 | 7 | 48 |
+| SELL / SHORT | 10 | 14 | 11 | 97 |
 
 ## संभावित सुधार सुझाव
 
