@@ -25744,11 +25744,13 @@
     "atr": 0.0002107142857142858,
     "signal_candle": 1797763500000,
     "created_at": "2026-12-20T11:06:11.066654+00:00",
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "stage": 0,
     "last_snapshot_bucket": null,
     "last_snapshot_price": null,
     "peak_favorable_price": 0.0498,
-    "trail_sl": null
+    "trail_sl": null,
+    "closed_at": "2026-12-20T16:05:39.740019+00:00",
+    "exit_reason": "MARKET SL HIT"
   }
 ]
