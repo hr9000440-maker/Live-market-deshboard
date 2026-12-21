@@ -3,6 +3,52 @@
   "budget_inr": 500,
   "open_trades": [
     {
+      "id": "BNB:BUY:1797892200000",
+      "coin": "BNB",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "Gate.io USDT swap",
+      "entry": 441.65,
+      "sl": 439.95714285714286,
+      "tp1": 443.06071428571425,
+      "tp2": 444.47142857142853,
+      "tp3": 445.8821428571428,
+      "qty": 0.011917033611993304,
+      "budget_inr": 500,
+      "rsi": 65.24,
+      "ema9": 439.4529343904099,
+      "ema21": 439.01416785053414,
+      "opened_at": "2026-12-21T22:45:19.371311+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1797892200000
+    },
+    {
+      "id": "BTC:BUY:1797892200000",
+      "coin": "BTC",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "Gate.io USDT swap",
+      "entry": 45085.6,
+      "sl": 44894.26,
+      "tp1": 45245.049999999996,
+      "tp2": 45404.5,
+      "tp3": 45563.95,
+      "qty": 0.00011673700460317357,
+      "budget_inr": 500,
+      "rsi": 64.69,
+      "ema9": 44905.048459388316,
+      "ema21": 44881.66762226526,
+      "opened_at": "2026-12-21T22:45:19.371311+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1797892200000
+    },
+    {
       "id": "MNT:SELL:1797867000000",
       "coin": "MNT",
       "side": "SELL",
@@ -20,10 +66,11 @@
       "ema21": 0.1944810317793071,
       "opened_at": "2026-12-21T15:48:05.121973+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797867000000
+      "signal_candle": 1797867000000,
+      "tp1_hit_at": "2026-12-21T22:45:19.371311+00:00"
     }
   ],
   "closed_trades": [
@@ -4303,13 +4350,13 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-21T15:48:22.759844+00:00",
+  "last_update": "2026-12-21T22:45:35.907187+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1797700500000",
-    "BTC": "BTC:BUY:1797663600000",
+    "BTC": "BTC:BUY:1797892200000",
     "ETH": "ETH:BUY:1797663600000",
-    "BNB": "BNB:BUY:1797801300000",
+    "BNB": "BNB:BUY:1797892200000",
     "MNT": "MNT:SELL:1797867000000"
   }
 }
