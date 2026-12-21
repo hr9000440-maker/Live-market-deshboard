@@ -25963,11 +25963,13 @@
     "signal_candle": 1797844500000,
     "created_at": "2026-12-21T09:32:44.540480+00:00",
     "status": "ACTIVE",
-    "stage": 0,
-    "last_snapshot_bucket": null,
-    "last_snapshot_price": null,
-    "peak_favorable_price": 45297.8,
-    "trail_sl": null
+    "stage": 3,
+    "last_snapshot_bucket": "2026-12-21T19:20Z",
+    "last_snapshot_price": 44742.5,
+    "peak_favorable_price": 44742.5,
+    "trail_sl": 45062.518571428576,
+    "last_price": 44742.5,
+    "last_checked": "2026-12-21T19:24:20.614050+00:00"
   },
   {
     "id": "ZEC-1797844500000",
@@ -25985,11 +25987,13 @@
     "signal_candle": 1797844500000,
     "created_at": "2026-12-21T09:32:50.861349+00:00",
     "status": "ACTIVE",
-    "stage": 0,
-    "last_snapshot_bucket": null,
-    "last_snapshot_price": null,
-    "peak_favorable_price": 644.38,
-    "trail_sl": null
+    "stage": 4,
+    "last_snapshot_bucket": "2026-12-21T19:20Z",
+    "last_snapshot_price": 618.97,
+    "peak_favorable_price": 618.97,
+    "trail_sl": 623.878,
+    "last_price": 618.97,
+    "last_checked": "2026-12-21T19:24:20.614050+00:00"
   },
   {
     "id": "MNT-1797844500000",
@@ -26007,10 +26011,12 @@
     "signal_candle": 1797844500000,
     "created_at": "2026-12-21T09:33:10.389581+00:00",
     "status": "ACTIVE",
-    "stage": 0,
-    "last_snapshot_bucket": null,
-    "last_snapshot_price": null,
-    "peak_favorable_price": 0.196,
-    "trail_sl": null
+    "stage": 4,
+    "last_snapshot_bucket": "2026-12-21T19:20Z",
+    "last_snapshot_price": 0.1866,
+    "peak_favorable_price": 0.1866,
+    "trail_sl": 0.18817714285714285,
+    "last_price": 0.1866,
+    "last_checked": "2026-12-21T19:24:20.614050+00:00"
   }
 ]
