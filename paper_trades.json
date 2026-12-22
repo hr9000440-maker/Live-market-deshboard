@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "ZEC:SELL:1797959700000",
       "coin": "ZEC",
@@ -19,11 +20,15 @@
       "ema9": 604.308977434361,
       "ema21": 606.9216427332449,
       "opened_at": "2026-12-22T17:41:39.483530+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797959700000
+      "signal_candle": 1797959700000,
+      "exit": 606.214,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-22T22:27:52.821363+00:00",
+      "pnl_inr": -5.62
     },
     {
       "id": "BNB:SELL:1797959700000",
@@ -42,11 +47,15 @@
       "ema9": 441.48783355346916,
       "ema21": 442.13682234988295,
       "opened_at": "2026-12-22T17:41:39.483530+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797959700000
+      "signal_candle": 1797959700000,
+      "exit": 441.6042857142857,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-22T22:27:52.821363+00:00",
+      "pnl_inr": -2.74
     },
     {
       "id": "ETH:SELL:1797959700000",
@@ -65,11 +74,15 @@
       "ema9": 1467.5882303613778,
       "ema21": 1469.0727737118277,
       "opened_at": "2026-12-22T17:41:39.483530+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797959700000
+      "signal_candle": 1797959700000,
+      "exit": 1468.171142857143,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-22T22:27:52.821363+00:00",
+      "pnl_inr": -3.42
     },
     {
       "id": "BTC:SELL:1797959700000",
@@ -88,14 +101,16 @@
       "ema9": 45267.83157149787,
       "ema21": 45314.547452143095,
       "opened_at": "2026-12-22T17:41:39.483530+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1797959700000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1797959700000,
+      "exit": 45276.637142857144,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-22T22:27:52.821363+00:00",
+      "pnl_inr": -3.22
+    },
     {
       "id": "ZEC:BUY:1797934500000",
       "coin": "ZEC",
@@ -4483,7 +4498,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-22T17:41:56.794030+00:00",
+  "last_update": "2026-12-22T22:28:04.070545+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1797959700000",
