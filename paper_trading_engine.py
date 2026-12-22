@@ -177,6 +177,13 @@ def save(s):
 def close_trade(state,t,price,reason,now):
     qty=float(t["qty"])
     pnl=(price-float(t["entry"]))*qty*(1 if t["side"]=="BUY" else -1)*USD_INR
+    # Reaching TARGET 3 necessarily crosses TP1 and TP2 for a valid ordered
+    # trade. Record all three flags together so the paper ledger cannot say
+    # TARGET 3 while leaving tp2_hit/tp3_hit false.
+    if reason == "TARGET 3":
+        t["tp1_hit"] = True
+        t["tp2_hit"] = True
+        t["tp3_hit"] = True
     t.update({"status":"CLOSED","exit":price,"exit_reason":reason,"closed_at":now,"pnl_inr":round(pnl,2)})
     state["closed_trades"].insert(0,t)
     state["closed_trades"]=state["closed_trades"][:300]
