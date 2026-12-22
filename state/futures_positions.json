@@ -26348,14 +26348,16 @@
     "atr": 0.0001571428571428567,
     "signal_candle": 1797903000000,
     "created_at": "2026-12-22T01:45:17.903202+00:00",
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "stage": 0,
     "last_snapshot_bucket": "2026-12-22T15:45Z",
     "last_snapshot_price": 0.04772,
     "peak_favorable_price": 0.04702,
     "trail_sl": null,
     "last_price": 0.04772,
-    "last_checked": "2026-12-22T15:48:14.942707+00:00"
+    "last_checked": "2026-12-22T15:48:14.942707+00:00",
+    "closed_at": "2026-12-22T21:06:27.739018+00:00",
+    "exit_reason": "MARKET SL HIT"
   },
   {
     "id": "XRP-1797903000000",
@@ -26518,14 +26520,16 @@
     "atr": 0.00026928571428571296,
     "signal_candle": 1797925500000,
     "created_at": "2026-12-22T08:02:00.915642+00:00",
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "stage": 0,
     "last_snapshot_bucket": "2026-12-22T15:45Z",
     "last_snapshot_price": 0.04772,
     "peak_favorable_price": 0.04703,
     "trail_sl": null,
     "last_price": 0.04772,
-    "last_checked": "2026-12-22T15:48:14.942707+00:00"
+    "last_checked": "2026-12-22T15:48:14.942707+00:00",
+    "closed_at": "2026-12-22T21:06:27.739018+00:00",
+    "exit_reason": "MARKET SL HIT"
   },
   {
     "id": "XRP-1797925500000",
@@ -26566,13 +26570,15 @@
     "atr": 0.38035714285714406,
     "signal_candle": 1797925500000,
     "created_at": "2026-12-22T08:02:09.110761+00:00",
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "stage": 0,
     "last_snapshot_bucket": "2026-12-22T15:45Z",
     "last_snapshot_price": 65.292,
     "peak_favorable_price": 63.989,
     "trail_sl": null,
     "last_price": 65.292,
-    "last_checked": "2026-12-22T15:48:14.942707+00:00"
+    "last_checked": "2026-12-22T15:48:14.942707+00:00",
+    "closed_at": "2026-12-22T21:06:27.739018+00:00",
+    "exit_reason": "MARKET SL HIT"
   }
 ]
