@@ -26796,5 +26796,27 @@
     "trail_sl": null,
     "closed_at": "2026-12-23T15:09:12.128276+00:00",
     "exit_reason": "MARKET SL HIT"
+  },
+  {
+    "id": "MNT-1798037100000",
+    "coin": "MNT",
+    "symbol": "MNTUSDT",
+    "market": "USDT_PERPETUAL",
+    "side": "SELL / SHORT",
+    "entry": 0.1865,
+    "sl": 0.18829028571428572,
+    "tp1": 0.1862,
+    "tp2": 0.1847,
+    "tp3": 0.1829,
+    "tp4": 0.18147285714285716,
+    "atr": 0.0015857142857142817,
+    "signal_candle": 1798037100000,
+    "created_at": "2026-12-23T15:10:09.469413+00:00",
+    "status": "ACTIVE",
+    "stage": 0,
+    "last_snapshot_bucket": null,
+    "last_snapshot_price": null,
+    "peak_favorable_price": 0.1865,
+    "trail_sl": null
   }
 ]
