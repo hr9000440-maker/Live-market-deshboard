@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "ETH:BUY:1798123500000",
       "coin": "ETH",
@@ -19,14 +20,16 @@
       "ema9": 1568.2196373541935,
       "ema21": 1565.655863047225,
       "opened_at": "2026-12-24T15:12:20.464124+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1798123500000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1798123500000,
+      "exit": 1564.1794285714286,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2026-12-24T20:38:39.339873+00:00",
+      "pnl_inr": -3.21
+    },
     {
       "id": "ZEC:SELL:1798074900000",
       "coin": "ZEC",
@@ -4576,7 +4579,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-24T15:12:38.308476+00:00",
+  "last_update": "2026-12-24T20:38:58.633313+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1798074900000",
