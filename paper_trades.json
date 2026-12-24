@@ -1,7 +1,31 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [],
+  "open_trades": [
+    {
+      "id": "ZEC:SELL:1798074900000",
+      "coin": "ZEC",
+      "side": "SELL",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "Gate.io USDT swap",
+      "entry": 703.1,
+      "sl": 711.3817142857143,
+      "tp1": 696.1985714285714,
+      "tp2": 689.2971428571428,
+      "tp3": 682.3957142857143,
+      "qty": 0.007485646273271003,
+      "budget_inr": 500,
+      "rsi": 32.64,
+      "ema9": 708.8000071819013,
+      "ema21": 712.4161477286742,
+      "opened_at": "2026-12-24T01:43:49.554790+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1798074900000
+    }
+  ],
   "closed_trades": [
     {
       "id": "MNT:BUY:1798015500000",
@@ -4525,10 +4549,10 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-23T16:33:15.659601+00:00",
+  "last_update": "2026-12-24T01:44:01.480823+00:00",
   "errors": {},
   "last_signal": {
-    "ZEC": "ZEC:SELL:1797959700000",
+    "ZEC": "ZEC:SELL:1798074900000",
     "BTC": "BTC:SELL:1797959700000",
     "ETH": "ETH:SELL:1797959700000",
     "BNB": "BNB:SELL:1797959700000",
