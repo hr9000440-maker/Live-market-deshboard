@@ -48371,8 +48371,47 @@
       },
       "range_pct": 1.329,
       "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
+    },
+    "ZEC:1798089300000": {
+      "body_move_pct": 0.95,
+      "candle_time": 1798089300000,
+      "close": 722.6,
+      "close_time": 1798090200000,
+      "coin": "ZEC",
+      "detected_at": "2026-12-24T08:19:39.814704+00:00",
+      "direction": "BUY / LONG",
+      "pro_1h": {
+        "adx14": 18.94,
+        "as_of_utc": "2026-12-24T05:30:00+00:00",
+        "buy_core": false,
+        "close": 714.4,
+        "ema200": 677.1686058847082,
+        "ema21": 708.5805041457277,
+        "ema50": 693.4348837913892,
+        "ema9": 710.0729678253964,
+        "expected_core_pass": false,
+        "expected_side": "BUY",
+        "hourly_candle_close_utc": "2026-12-24T05:00:00+00:00",
+        "macd": 3.9986094757354067,
+        "macd_signal": 6.314839062254148,
+        "minus_di14": 18.75,
+        "note": "Independent Wilder ADX14 and standard Supertrend(3,10) estimates from completed 1H OHLC; verify against the exact TradingView feed/settings.",
+        "observable_failures": [
+          "BUY MACD confirmation fail",
+          "BUY ADX14 not above 25",
+          "BUY Supertrend(3,10) not bullish"
+        ],
+        "plus_di14": 26.68,
+        "ready": true,
+        "rsi14": 54.45,
+        "sell_core": false,
+        "supertrend_direction": "SELL",
+        "supertrend_line": 748.4071197483006
+      },
+      "range_pct": 1.398,
+      "status": "MISSED_MOVE_NO_MATCHING_SIGNAL"
     }
   },
   "reported_batches": 0,
-  "updated_at": "2026-12-24T02:01:02.232754+00:00"
+  "updated_at": "2026-12-24T08:23:57.043322+00:00"
 }
