@@ -1,34 +1,34 @@
 # Crypto Paper Signal Outcome Review
 
-Report generated UTC: 2026-12-25T13:19:48.135809+00:00
-Trade data range UTC: 2026-11-29T04:18:00.966000+00:00 to 2026-12-25T07:28:24.318000+00:00
-Latest recorded signal age: 5.9 hours
+Report generated UTC: 2026-12-25T22:36:21.968006+00:00
+Trade data range UTC: 2026-11-29T04:18:00.966000+00:00 to 2026-12-25T20:25:43.717000+00:00
+Latest recorded signal age: 2.2 hours
 
 ## Data coverage (timeframe / signal type)
 
 | Recorded timeframe | Signals |
 |---|---:|
-| 15M | 346 |
+| 15M | 362 |
 | 1H | 1 |
 | NOT_RECORDED | 71 |
 
 | Signal type | Signals |
 |---|---:|
 | NOT_RECORDED | 71 |
-| SPOT_DIRECTION | 347 |
+| SPOT_DIRECTION | 363 |
 
 ## मुख्य परिणाम
-- कुल सिग्नल: **418**
+- कुल सिग्नल: **434**
 - निर्णायक परिणाम (TP2 या SL): **52**
 - TP2 सफल: **19**
 - SL असफल: **33**
 - TP2 दर (केवल निर्णायक परिणाम): **36.5%**
-- अभी खुले: **348**
+- अभी खुले: **364**
 - Mixed / ambiguous / unresolved: **18**
 
 ## Missed market movement audit
-- Detected large completed 15m moves: **1318**
-- No matching same-direction signal: **1242**
+- Detected large completed 15m moves: **1329**
+- No matching same-direction signal: **1250**
 - Detection threshold: 15m body move ≥0.75% or high-low range ≥1.20%.
 - These are missed-movement review flags, not proof that every move was safely tradable.
 
@@ -36,21 +36,21 @@ Latest recorded signal age: 5.9 hours
 
 | Coin | TP2 | SL | Mixed/Unresolved | Open |
 |---|---:|---:|---:|---:|
-| BNB | 2 | 4 | 1 | 43 |
-| BTC | 3 | 5 | 5 | 44 |
-| DOGE | 2 | 3 | 2 | 43 |
-| ETH | 2 | 2 | 4 | 45 |
-| HYPE | 0 | 0 | 0 | 42 |
-| SOL | 1 | 4 | 2 | 43 |
-| XRP | 4 | 9 | 3 | 44 |
-| ZEC | 5 | 6 | 1 | 44 |
+| BNB | 2 | 4 | 1 | 45 |
+| BTC | 3 | 5 | 5 | 46 |
+| DOGE | 2 | 3 | 2 | 45 |
+| ETH | 2 | 2 | 4 | 47 |
+| HYPE | 0 | 0 | 0 | 44 |
+| SOL | 1 | 4 | 2 | 45 |
+| XRP | 4 | 9 | 3 | 46 |
+| ZEC | 5 | 6 | 1 | 46 |
 
 ## BUY / SELL परिणाम
 
 | Side | TP2 | SL | Mixed/Unresolved | Open |
 |---|---:|---:|---:|---:|
 | BUY / LONG | 9 | 19 | 7 | 158 |
-| SELL / SHORT | 10 | 14 | 11 | 190 |
+| SELL / SHORT | 10 | 14 | 11 | 206 |
 
 ## संभावित सुधार सुझाव
 
