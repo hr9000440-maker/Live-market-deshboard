@@ -3,6 +3,29 @@
   "budget_inr": 500,
   "open_trades": [
     {
+      "id": "ZEC:BUY:1798181100000",
+      "coin": "ZEC",
+      "side": "BUY",
+      "timeframe": "15m CONFIRMED",
+      "data_source": "Gate.io USDT swap",
+      "entry": 814.6,
+      "sl": 807.1,
+      "tp1": 820.85,
+      "tp2": 827.1,
+      "tp3": 833.35,
+      "qty": 0.006461033506919767,
+      "budget_inr": 500,
+      "rsi": 53.72,
+      "ema9": 812.930022471744,
+      "ema21": 810.0755854817355,
+      "opened_at": "2026-12-25T07:01:19.319329+00:00",
+      "status": "OPEN",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "tp3_hit": false,
+      "signal_candle": 1798181100000
+    },
+    {
       "id": "BNB:BUY:1798157700000",
       "coin": "BNB",
       "side": "BUY",
@@ -20,10 +43,11 @@
       "ema21": 461.6510478763079,
       "opened_at": "2026-12-25T00:43:40.211818+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1798157700000
+      "signal_candle": 1798157700000,
+      "tp1_hit_at": "2026-12-25T07:01:19.319329+00:00"
     },
     {
       "id": "ETH:BUY:1798157700000",
@@ -43,10 +67,11 @@
       "ema21": 1555.4573946407434,
       "opened_at": "2026-12-25T00:43:40.211818+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1798157700000
+      "signal_candle": 1798157700000,
+      "tp1_hit_at": "2026-12-25T07:01:19.319329+00:00"
     },
     {
       "id": "BTC:BUY:1798157700000",
@@ -66,10 +91,11 @@
       "ema21": 48952.961401097324,
       "opened_at": "2026-12-25T00:43:40.211818+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1798157700000
+      "signal_candle": 1798157700000,
+      "tp1_hit_at": "2026-12-25T07:01:19.319329+00:00"
     }
   ],
   "closed_trades": [
@@ -4649,10 +4675,10 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-25T00:43:58.959235+00:00",
+  "last_update": "2026-12-25T07:01:32.999484+00:00",
   "errors": {},
   "last_signal": {
-    "ZEC": "ZEC:SELL:1798074900000",
+    "ZEC": "ZEC:BUY:1798181100000",
     "BTC": "BTC:BUY:1798157700000",
     "ETH": "ETH:BUY:1798157700000",
     "BNB": "BNB:BUY:1798157700000",
