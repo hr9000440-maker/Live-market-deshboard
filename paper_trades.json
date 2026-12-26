@@ -43,10 +43,11 @@
       "ema21": 463.5609205641565,
       "opened_at": "2026-12-26T10:36:57.629949+00:00",
       "status": "OPEN",
-      "tp1_hit": false,
+      "tp1_hit": true,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1798280100000
+      "signal_candle": 1798280100000,
+      "tp1_hit_at": "2026-12-26T16:37:49.690866+00:00"
     },
     {
       "id": "ZEC:SELL:1798208100000",
@@ -4871,7 +4872,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2026-12-26T10:37:14.264175+00:00",
+  "last_update": "2026-12-26T16:38:06.966976+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:SELL:1798208100000",
