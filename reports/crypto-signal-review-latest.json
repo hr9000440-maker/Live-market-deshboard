@@ -1,29 +1,29 @@
 {
-  "generated_at_utc": "2026-12-27T12:51:30.182901+00:00",
-  "total_signals": 489,
+  "generated_at_utc": "2026-12-27T21:58:13.329570+00:00",
+  "total_signals": 504,
   "data_range_utc": {
     "first_trade": "2026-11-29T04:18:00.966000+00:00",
-    "last_trade": "2026-12-27T07:37:03.208000+00:00"
+    "last_trade": "2026-12-27T19:22:18.902000+00:00"
   },
-  "latest_trade_age_hours": 5.2,
+  "latest_trade_age_hours": 2.6,
   "performance_data_stale": false,
   "timeframe_counts": {
-    "15M": 417,
+    "15M": 432,
     "1H": 1,
     "NOT_RECORDED": 71
   },
   "signal_type_counts": {
     "NOT_RECORDED": 71,
-    "SPOT_DIRECTION": 418
+    "SPOT_DIRECTION": 433
   },
   "missed_move_audit": {
-    "detected_large_moves": 1343,
-    "missed_moves_without_matching_signal": 1263,
+    "detected_large_moves": 1347,
+    "missed_moves_without_matching_signal": 1267,
     "by_coin": {
       "BNB": 135,
-      "BTC": 224,
-      "ETH": 183,
-      "ZEC": 721
+      "BTC": 225,
+      "ETH": 184,
+      "ZEC": 723
     },
     "thresholds": {
       "15m_body_move_pct": 0.75,
@@ -36,65 +36,65 @@
     "SL HIT": 33,
     "BREAKEVEN AFTER TP1": 7,
     "TP1 HIT": 1,
-    "OPEN": 419
+    "OPEN": 434
   },
   "outcome_counts": {
     "WIN": 19,
     "MIXED_OR_UNRESOLVED": 18,
     "LOSS": 33,
-    "OPEN": 419
+    "OPEN": 434
   },
   "decisive_tp2_vs_sl": 52,
   "tp2_wins": 19,
   "sl_losses": 33,
   "tp2_rate_pct_among_decisive": 36.5,
-  "open_signals": 419,
+  "open_signals": 434,
   "mixed_or_unresolved": 18,
   "by_coin": {
     "BNB": {
       "LOSS": 4,
       "WIN": 2,
       "MIXED_OR_UNRESOLVED": 1,
-      "OPEN": 52
+      "OPEN": 54
     },
     "BTC": {
       "MIXED_OR_UNRESOLVED": 5,
       "LOSS": 5,
       "WIN": 3,
-      "OPEN": 53
+      "OPEN": 55
     },
     "DOGE": {
       "LOSS": 3,
       "MIXED_OR_UNRESOLVED": 2,
       "WIN": 2,
-      "OPEN": 52
+      "OPEN": 54
     },
     "ETH": {
       "MIXED_OR_UNRESOLVED": 4,
       "LOSS": 2,
       "WIN": 2,
-      "OPEN": 54
+      "OPEN": 56
     },
     "HYPE": {
-      "OPEN": 50
+      "OPEN": 52
     },
     "SOL": {
       "MIXED_OR_UNRESOLVED": 2,
       "WIN": 1,
       "LOSS": 4,
-      "OPEN": 52
+      "OPEN": 53
     },
     "XRP": {
       "WIN": 4,
       "MIXED_OR_UNRESOLVED": 3,
       "LOSS": 9,
-      "OPEN": 53
+      "OPEN": 55
     },
     "ZEC": {
       "LOSS": 6,
       "MIXED_OR_UNRESOLVED": 1,
       "WIN": 5,
-      "OPEN": 53
+      "OPEN": 55
     }
   },
   "by_side": {
@@ -102,13 +102,13 @@
       "MIXED_OR_UNRESOLVED": 7,
       "LOSS": 19,
       "WIN": 9,
-      "OPEN": 178
+      "OPEN": 188
     },
     "SELL / SHORT": {
       "WIN": 10,
       "MIXED_OR_UNRESOLVED": 11,
       "LOSS": 14,
-      "OPEN": 241
+      "OPEN": 246
     }
   },
   "cohort_comparisons": [
