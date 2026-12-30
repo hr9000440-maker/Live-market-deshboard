@@ -26624,12 +26624,12 @@
     "created_at": "2026-12-23T01:21:09.783581+00:00",
     "status": "ACTIVE",
     "stage": 4,
-    "last_snapshot_bucket": "2026-12-30T15:20Z",
-    "last_snapshot_price": 962.07,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 954.28,
     "peak_favorable_price": 962.07,
     "trail_sl": 936.6205714285715,
-    "last_price": 962.07,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_price": 954.28,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   },
   {
     "id": "BNB-1797987600000",
@@ -26648,12 +26648,12 @@
     "created_at": "2026-12-23T01:21:13.745825+00:00",
     "status": "ACTIVE",
     "stage": 0,
-    "last_snapshot_bucket": "2026-12-30T15:20Z",
-    "last_snapshot_price": 460.6,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 458.35,
     "peak_favorable_price": 471.9,
     "trail_sl": null,
-    "last_price": 460.6,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_price": 458.35,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   },
   {
     "id": "BTC-1798010100000",
@@ -26866,12 +26866,12 @@
     "created_at": "2026-12-23T20:43:13.992339+00:00",
     "status": "ACTIVE",
     "stage": 1,
-    "last_snapshot_bucket": "2026-12-30T15:20Z",
-    "last_snapshot_price": 460.6,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 458.35,
     "peak_favorable_price": 471.9,
     "trail_sl": 453.9,
-    "last_price": 460.6,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_price": 458.35,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   },
   {
     "id": "SOL-1798056900000",
@@ -28556,14 +28556,16 @@
     "atr": 4.776428571428547,
     "signal_candle": 1798514100000,
     "created_at": "2026-12-29T03:36:21.570125+00:00",
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "stage": 4,
     "last_snapshot_bucket": "2026-12-30T15:20Z",
     "last_snapshot_price": 962.07,
     "peak_favorable_price": 962.07,
     "trail_sl": 956.3382857142858,
     "last_price": 962.07,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_checked": "2026-12-30T15:20:41.921531+00:00",
+    "closed_at": "2026-12-30T21:31:27.352748+00:00",
+    "exit_reason": "TRAILING SL HIT"
   },
   {
     "id": "BTC-1798542900000",
@@ -28790,12 +28792,12 @@
     "created_at": "2026-12-29T19:12:10.706488+00:00",
     "status": "ACTIVE",
     "stage": 4,
-    "last_snapshot_bucket": "2026-12-30T15:20Z",
-    "last_snapshot_price": 962.07,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 954.28,
     "peak_favorable_price": 962.07,
     "trail_sl": 943.2420000000001,
-    "last_price": 962.07,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_price": 954.28,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   },
   {
     "id": "BNB-1798569900000",
@@ -28916,12 +28918,12 @@
     "created_at": "2026-12-29T19:12:28.288427+00:00",
     "status": "ACTIVE",
     "stage": 0,
-    "last_snapshot_bucket": "2026-12-30T15:20Z",
-    "last_snapshot_price": 65.248,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 65.228,
     "peak_favorable_price": 64.198,
     "trail_sl": null,
-    "last_price": 65.248,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_price": 65.228,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   },
   {
     "id": "MNT-1798569900000",
@@ -28964,12 +28966,12 @@
     "created_at": "2026-12-30T00:45:40.122642+00:00",
     "status": "ACTIVE",
     "stage": 4,
-    "last_snapshot_bucket": "2026-12-30T15:20Z",
-    "last_snapshot_price": 962.07,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 954.28,
     "peak_favorable_price": 962.07,
     "trail_sl": 952.3174285714286,
-    "last_price": 962.07,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_price": 954.28,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   },
   {
     "id": "BNB-1798590600000",
@@ -29058,14 +29060,16 @@
     "atr": 0.6342857142857099,
     "signal_candle": 1798590600000,
     "created_at": "2026-12-30T00:46:04.830915+00:00",
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "stage": 0,
     "last_snapshot_bucket": "2026-12-30T15:20Z",
     "last_snapshot_price": 151.86,
     "peak_favorable_price": 150.36,
     "trail_sl": null,
     "last_price": 151.86,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_checked": "2026-12-30T15:20:41.921531+00:00",
+    "closed_at": "2026-12-30T21:31:27.352748+00:00",
+    "exit_reason": "MARKET SL HIT"
   },
   {
     "id": "ZEC-1798614000000",
@@ -29084,12 +29088,12 @@
     "created_at": "2026-12-30T07:24:27.667761+00:00",
     "status": "ACTIVE",
     "stage": 2,
-    "last_snapshot_bucket": "2026-12-30T15:20Z",
-    "last_snapshot_price": 962.07,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 954.28,
     "peak_favorable_price": 962.07,
     "trail_sl": 944.56,
-    "last_price": 962.07,
-    "last_checked": "2026-12-30T15:20:41.921531+00:00"
+    "last_price": 954.28,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   },
   {
     "id": "ETH-1798642800000",
@@ -29106,12 +29110,14 @@
     "atr": 7.637142857142862,
     "signal_candle": 1798642800000,
     "created_at": "2026-12-30T15:27:14.248662+00:00",
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "stage": 0,
     "last_snapshot_bucket": null,
     "last_snapshot_price": null,
     "peak_favorable_price": 1582.38,
-    "trail_sl": null
+    "trail_sl": null,
+    "closed_at": "2026-12-30T21:31:27.352748+00:00",
+    "exit_reason": "MARKET SL HIT"
   },
   {
     "id": "ZEC-1798642800000",
@@ -29130,10 +29136,12 @@
     "created_at": "2026-12-30T15:27:18.486532+00:00",
     "status": "ACTIVE",
     "stage": 0,
-    "last_snapshot_bucket": null,
-    "last_snapshot_price": null,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 954.28,
     "peak_favorable_price": 959.83,
-    "trail_sl": null
+    "trail_sl": null,
+    "last_price": 954.28,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   },
   {
     "id": "HYPE-1798642800000",
@@ -29150,12 +29158,14 @@
     "atr": 0.3103571428571418,
     "signal_candle": 1798642800000,
     "created_at": "2026-12-30T15:27:33.354220+00:00",
-    "status": "ACTIVE",
+    "status": "STOPPED",
     "stage": 0,
     "last_snapshot_bucket": null,
     "last_snapshot_price": null,
     "peak_favorable_price": 65.136,
-    "trail_sl": null
+    "trail_sl": null,
+    "closed_at": "2026-12-30T21:31:27.352748+00:00",
+    "exit_reason": "MARKET SL HIT"
   },
   {
     "id": "MNT-1798642800000",
@@ -29173,10 +29183,12 @@
     "signal_candle": 1798642800000,
     "created_at": "2026-12-30T15:27:36.566687+00:00",
     "status": "ACTIVE",
-    "stage": 0,
-    "last_snapshot_bucket": null,
-    "last_snapshot_price": null,
-    "peak_favorable_price": 0.1815,
-    "trail_sl": null
+    "stage": 4,
+    "last_snapshot_bucket": "2026-12-30T21:30Z",
+    "last_snapshot_price": 0.1787,
+    "peak_favorable_price": 0.1787,
+    "trail_sl": 0.18009714285714284,
+    "last_price": 0.1787,
+    "last_checked": "2026-12-30T21:31:27.352748+00:00"
   }
 ]
