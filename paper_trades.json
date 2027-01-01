@@ -1,7 +1,8 @@
 {
   "mode": "PAPER ONLY",
   "budget_inr": 500,
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "BNB:BUY:1798809300000",
       "coin": "BNB",
@@ -19,11 +20,15 @@
       "ema9": 463.93689498740616,
       "ema21": 463.6330722110315,
       "opened_at": "2027-01-01T13:42:56.718158+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1798809300000
+      "signal_candle": 1798809300000,
+      "exit": 464.1942857142857,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2027-01-01T21:01:07.426322+00:00",
+      "pnl_inr": -1.03
     },
     {
       "id": "ETH:BUY:1798809300000",
@@ -42,14 +47,16 @@
       "ema9": 1616.8802245177471,
       "ema21": 1612.5358941976392,
       "opened_at": "2027-01-01T13:42:56.718158+00:00",
-      "status": "OPEN",
+      "status": "CLOSED",
       "tp1_hit": false,
       "tp2_hit": false,
       "tp3_hit": false,
-      "signal_candle": 1798809300000
-    }
-  ],
-  "closed_trades": [
+      "signal_candle": 1798809300000,
+      "exit": 1617.2751428571428,
+      "exit_reason": "STOP LOSS",
+      "closed_at": "2027-01-01T21:01:07.426322+00:00",
+      "pnl_inr": -1.76
+    },
     {
       "id": "MNT:SELL:1798741800000",
       "coin": "MNT",
@@ -5233,7 +5240,7 @@
       "pnl_inr": 12.36
     }
   ],
-  "last_update": "2027-01-01T13:43:15.878038+00:00",
+  "last_update": "2027-01-01T21:01:24.045305+00:00",
   "errors": {},
   "last_signal": {
     "ZEC": "ZEC:BUY:1798714800000",
