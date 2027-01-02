@@ -1,15 +1,15 @@
 # Option Signal Checker — latest audit
 
-Generated (UTC): 2027-01-02T01:55:16.694859+00:00
+Generated (UTC): 2027-01-02T08:59:31.826824+00:00
 
 ## Summary
-- Total tracked signals: **269**
+- Total tracked signals: **270**
 - Active: **0**
 - STOPPED: **149**
 - Trailing SL stopped: **17**
 - Final target hit: **9**
-- Other statuses: **94**
-- Records with quality metrics: **249/269**
+- Other statuses: **95**
+- Records with quality metrics: **250/270**
 - Records missing a valid entry: **0**
 
 ## By coin
@@ -18,7 +18,7 @@ Generated (UTC): 2027-01-02T01:55:16.694859+00:00
 |---|---:|---:|---:|---:|---:|
 | BTC | 0 | 73 | 8 | 6 | 51 |
 | DOGE | 0 | 1 | 0 | 0 | 0 |
-| ETH | 0 | 75 | 9 | 3 | 43 |
+| ETH | 0 | 75 | 9 | 3 | 44 |
 
 ## Per-signal detail
 
@@ -293,6 +293,7 @@ Generated (UTC): 2027-01-02T01:55:16.694859+00:00
 | ETH | ETH-14DEC26-1480-P | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | -46.62% | 36.3 | 1.10 | 27% | 41.6 | -1.81205 | 0.35% | GOOD — ADX/MACD/Volume aligned |
 | BTC | BTC-14DEC26-47000-C | STOPPED | 0 | +0.00% | -19.32% | 52.1 | 0.52 | 35% | 56.4 | 35.52730 | 0.35% | CAUTION — Volume average से कम: participation कमजोर |
 | BTC | BTC-14DEC26-47500-P | STOPPED | 0 | +0.00% | -14.28% | missing | missing | missing | missing | missing | missing | missing |
+| ETH | ETH-2JAN27-1520-P | EXPIRED_BEFORE_ENTRY | 0 | +0.00% | n/a | 48.8 | 0.39 | 43% | 54.9 | 2.51359 | 0.53% | CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं |
 
 ## Audit limitations
 

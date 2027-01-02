@@ -1,16 +1,16 @@
 {
-  "generated_at_utc": "2027-01-02T01:55:16.694859+00:00",
-  "total_signals": 269,
+  "generated_at_utc": "2027-01-02T08:59:31.826824+00:00",
+  "total_signals": 270,
   "status_counts": {
     "STOPPED": 149,
     "TRAIL_STOPPED": 17,
     "TARGET_HIT": 9,
     "EXPIRED": 18,
-    "EXPIRED_BEFORE_ENTRY": 76
+    "EXPIRED_BEFORE_ENTRY": 77
   },
   "active_signals": 0,
-  "closed_or_resolved_signals": 269,
-  "signals_with_quality_metrics": 249,
+  "closed_or_resolved_signals": 270,
+  "signals_with_quality_metrics": 250,
   "legacy_or_incomplete_metric_records": 20,
   "records_missing_valid_entry": 0,
   "by_coin": {
@@ -29,7 +29,7 @@
       "TARGET_HIT": 3,
       "EXPIRED": 6,
       "TRAIL_STOPPED": 9,
-      "EXPIRED_BEFORE_ENTRY": 37
+      "EXPIRED_BEFORE_ENTRY": 38
     }
   },
   "positions": [
@@ -7025,6 +7025,32 @@
       "atr_pct": null,
       "confirmation": null,
       "market_data_source": "",
+      "option_quote_source": "Deribit public options API"
+    },
+    {
+      "coin": "ETH",
+      "contract": "ETH-2JAN27-1520-P",
+      "direction": "STRONG BUY PUT",
+      "status": "EXPIRED_BEFORE_ENTRY",
+      "stage": 0,
+      "entry": 6.618431,
+      "peak": 6.618431,
+      "last_premium": null,
+      "max_favorable_pct": 0.0,
+      "last_mark_pct": null,
+      "signal_time": "2027-01-02T03:04:47.045181+00:00",
+      "has_quality_metrics": true,
+      "rsi": 48.79129734085411,
+      "volume_ratio": 0.39102881158658076,
+      "candle_body_ratio": 0.42857142857142855,
+      "macd": 2.51359265669039,
+      "macd_signal": 0.0,
+      "macd_hist": 2.51359265669039,
+      "adx": 54.931698519160456,
+      "atr": 8.190000000000007,
+      "atr_pct": 0.530292729356462,
+      "confirmation": "CAUTION — Volume average से कम: participation कमजोर; MACD momentum signal की दिशा में confirm नहीं",
+      "market_data_source": "multi-timeframe market movement",
       "option_quote_source": "Deribit public options API"
     }
   ],
