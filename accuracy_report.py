@@ -96,10 +96,25 @@ def build_accuracy_report(path="state/option_positions.json", day=None, coin=Non
                 stats["legacy_target_hits"] += 1
                 s["legacy_target_hits"] += 1
         elif status in CLOSED_LOSS:
+            # STOPPED can also mean a profit-protecting trailing stop. If the
+            # recorded stop is at/above the confirmed paper entry, the exit is
+            # non-loss-making and must not be counted as a losing trade.
+            profitable_stop = False
+            if status == "STOPPED":
+                try:
+                    entry_price = float(p.get("paper_entry_price") or p.get("entry") or 0)
+                    stop_price = float(p.get("sl") or 0)
+                    profitable_stop = entry_price > 0 and stop_price >= entry_price
+                except (TypeError, ValueError):
+                    profitable_stop = False
             stats["resolved"] += 1
-            stats["losses"] += 1
             s["resolved"] += 1
-            s["losses"] += 1
+            if profitable_stop:
+                stats["wins"] += 1
+                s["wins"] += 1
+            else:
+                stats["losses"] += 1
+                s["losses"] += 1
         elif status in EXPIRED:
             if status == "EXPIRED_BEFORE_ENTRY":
                 continue
@@ -120,6 +135,6 @@ def build_accuracy_report(path="state/option_positions.json", day=None, coin=Non
     return {
         "status": "OK", "date": target_day, "timezone": "Asia/Kolkata",
         **stats, "strategies": dict(by_strategy),
-        "method": "Accuracy = resolved paper trades won / resolved paper trades × 100. STOPPED before TP1 is a loss; TRAIL_STOPPED is a win after a target stage; legacy TARGET_HIT is a terminal target win. Pending, active, and expired-before-entry are excluded. Expired after entry but before TP1 remains unresolved until settlement data is available.",
+        "method": "Accuracy = resolved paper trades won / resolved paper trades × 100. STOPPED below entry is a loss; STOPPED at/above the confirmed paper entry is a profit-protecting stop and a win; TRAIL_STOPPED is a win after a target stage; legacy TARGET_HIT is a terminal target win. Pending, active, and expired-before-entry are excluded. Expired after entry but before TP1 remains unresolved until settlement data is available.",
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
